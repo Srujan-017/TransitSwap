@@ -8,6 +8,7 @@ Prepared for the **International Journal of Research and Scientific Innovation (
 |---|---|
 | `TransitSwap_IJRSI.docx` | **The manuscript to submit** (IJRSI accepts DOC, DOCX or RTF) |
 | `TransitSwap_IJRSI.pdf` | PDF preview of the same file (13 pages) |
+| `TransitSwap_IJRSI_two_column.docx` / `.pdf` | The same paper in two columns (12 pages): IJRSI typography, full-width title block and abstract, wide figures and tables spanning both columns. Build with `python docs/paper/ijrsi/build_ijrsi.py --two-column`. IJRSI's own two-column sample link is broken (404), so the one-column file matches the template the journal currently publishes. **Submit only one of the two versions.** |
 | `IJRSI_Author_Declaration_form.pdf` | The journal's declaration form: print, fill by hand, sign and upload at the final-submission stage |
 | `build_ijrsi.py` | Builds the .docx from the paper text (`python docs/paper/ijrsi/build_ijrsi.py`; Word is used only for the PDF preview) |
 | `figures/` | Figures 1–5 (Figures 1, 3, 4, 5 are the IEEE paper's figures; Figure 2 shows the deployed app) and the rendered equations |

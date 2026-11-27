@@ -32,7 +32,9 @@ from docx.shared import Inches, Pt, RGBColor  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, "figures")
 BIB = os.path.join(HERE, "..", "ieee", "references.bib")
-OUT_DOCX = os.path.join(HERE, "TransitSwap_IJRSI.docx")
+TWO = "--two-column" in sys.argv          # same text, two-column layout
+OUT_DOCX = os.path.join(HERE, "TransitSwap_IJRSI_two_column.docx" if TWO else "TransitSwap_IJRSI.docx")
+COL_W = 3.45                               # column width in inches (two-column mode)
 TEXT_W = 8.27 - 0.42 - 0.42          # usable width in inches
 
 # ----------------------------------------------------------------------------- references (APA 7)
@@ -181,6 +183,29 @@ plt.rcParams["mathtext.fontset"] = "stix"
 plt.rcParams["font.family"] = "STIXGeneral"
 
 
+def equation_lines_png(lines, name):
+    """Several lines of mathematics in one image (for narrow columns): each line is rendered on its own at the
+    same font size and the images are stacked, left-aligned, with continuation lines indented."""
+    from PIL import Image as _Img
+    parts = []
+    for i, (indent, tex) in enumerate(lines):
+        part = equation_png(tex, f"_{name}_{i}.png")
+        parts.append((indent, _Img.open(part).convert("RGB")))
+    line_h = max(im.height for _, im in parts)
+    indent_px = int(0.35 * 600)                            # 0.35 inch at 600 dpi
+    width = max((indent_px if ind else 0) + im.width for ind, im in parts)
+    out = _Img.new("RGB", (width, line_h * len(parts) + 20 * (len(parts) - 1)), "white")
+    y = 0
+    for ind, im in parts:
+        out.paste(im, (indent_px if ind else 0, y + (line_h - im.height) // 2))
+        y += line_h + 20
+    path = os.path.join(FIG, name)
+    out.save(path, dpi=(600, 600))
+    for i in range(len(parts)):
+        os.remove(os.path.join(FIG, f"_{name}_{i}.png"))
+    return path
+
+
 def equation_png(tex, name):
     path = os.path.join(FIG, name)
     fig = plt.figure(figsize=(0.01, 0.01))
@@ -197,6 +222,9 @@ EQ = {
         r"{\max\left(\max_{\mathcal{R}}\, x - \min_{\mathcal{R}}\, x,\ \delta\right)},\ 0,\ 1\right)$"),
     3: r"$P(i \succ j)\ =\ \sigma\left(\mathbf{w}^{\mathsf{T}}\, \Delta\mathbf{x}\right)$",
 }
+EQ1_LINES = [(0.0, r"$F_p(r)\ =\ \left[\forall s \in S(r):\ \neg\, g_p(\mathbf{a}_s)\right]$"),
+             (0.012, r"$\wedge\ \left[W(r) \leq W_p^{\mathrm{max}}\right]$"),
+             (0.012, r"$\wedge\ \left[p \notin P_c\ \vee\ c(r) \neq \mathrm{HIGH}\right]$")]
 
 # ----------------------------------------------------------------------------- document helpers
 doc = Document()
@@ -221,6 +249,37 @@ for s in ("Heading 1", "Heading 2", "Title", "Caption", "List Bullet"):
         st.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
     except KeyError:
         pass
+
+def set_cols(section, n):
+    sp = section._sectPr
+    for c in sp.findall(qn("w:cols")):
+        sp.remove(c)
+    cols = OxmlElement("w:cols")
+    cols.set(qn("w:num"), str(n))
+    cols.set(qn("w:space"), "360")          # 0.25 inch between columns
+    sp.append(cols)
+
+
+def new_section(ncols):
+    s_ = doc.add_section(WD_SECTION.CONTINUOUS)
+    s_.page_width, s_.page_height = Inches(8.27), Inches(11.69)
+    s_.top_margin, s_.bottom_margin = Inches(0.75), Inches(0.42)
+    s_.left_margin, s_.right_margin = Inches(0.42), Inches(0.42)
+    s_.header_distance, s_.footer_distance = Inches(0.24), Inches(0.28)
+    set_cols(s_, ncols)
+    return s_
+
+
+class Wide:
+    """In two-column mode, put a figure/table across the full page width."""
+    def __enter__(self):
+        if TWO:
+            new_section(1)
+
+    def __exit__(self, *a):
+        if TWO:
+            new_section(2)
+
 
 TOKEN = re.compile(r"(\[@@?[^\]]+\]|\*\*.+?\*\*|\*.+?\*|_\{.+?\}|\^\{(?:[^{}]|\{STAR\})+\})")
 
@@ -285,7 +344,16 @@ FIG_N = [0]
 TAB_N = [0]
 
 
-def figure(fname, caption, width):
+def figure(fname, caption, width, wide=False):
+    if TWO and wide:
+        with Wide():
+            return figure_body(fname, caption, width)
+    if TWO:
+        width = min(width, COL_W)
+    return figure_body(fname, caption, width)
+
+
+def figure_body(fname, caption, width):
     FIG_N[0] += 1
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -297,12 +365,21 @@ def figure(fname, caption, width):
 
 
 def equation(n, height_in):
-    path = equation_png(EQ[n], f"eq{n}.png")
+    from PIL import Image as _Img
+    if TWO and n == 1:
+        path = equation_lines_png(EQ1_LINES, "eq1_two_column.png")
+        height_in = 0.85
+    else:
+        path = equation_png(EQ[n], f"eq{n}.png")
+    width_avail = COL_W if TWO else TEXT_W
+    w_px, h_px = _Img.open(path).size
+    if height_in * w_px / h_px > width_avail - 0.45:      # leave room for the equation number
+        height_in = (width_avail - 0.45) * h_px / w_px
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     ts = p.paragraph_format.tab_stops
-    ts.add_tab_stop(Inches(TEXT_W / 2), WD_TAB_ALIGNMENT.CENTER)
-    ts.add_tab_stop(Inches(TEXT_W - 0.01), WD_TAB_ALIGNMENT.RIGHT)
+    ts.add_tab_stop(Inches(width_avail / 2), WD_TAB_ALIGNMENT.CENTER)
+    ts.add_tab_stop(Inches(width_avail - 0.01), WD_TAB_ALIGNMENT.RIGHT)
     p.add_run("\t")
     p.add_run().add_picture(path, height=Inches(height_in))
     r = p.add_run(f"\t({n})")
@@ -324,6 +401,13 @@ def set_cell_borders(table):
 
 
 def table(caption, header, rows, widths, note=None):
+    if TWO:
+        with Wide():
+            return table_body(caption, header, rows, widths, note)
+    return table_body(caption, header, rows, widths, note)
+
+
+def table_body(caption, header, rows, widths, note=None):
     TAB_N[0] += 1
     para(f"**Table {TAB_N[0]}:** {caption}", align=WD_ALIGN_PARAGRAPH.LEFT, before=12, after=6, keep_next=True)
     t = doc.add_table(rows=1 + len(rows), cols=len(header))
@@ -405,6 +489,8 @@ def build():
     para("ABSTRACT", align=WD_ALIGN_PARAGRAPH.LEFT, size=14, bold=True, keep_next=True)
     para(ABSTRACT)
     para("**Keywords:** " + KEYWORDS)
+    if TWO:
+        new_section(2)
 
     # ---------------- INTRODUCTION
     heading("Introduction")
@@ -541,9 +627,9 @@ def build():
          "Express/TypeScript application programming interface and a MongoDB database; without a database the "
          "backend degrades to seeded demonstration data, the mode used in the experiments. Hard constraints act "
          "before ranking, and every exclusion keeps a typed reason.")
-    figure("fig_pipeline.png", "TransitSwap pipeline. Hard constraints act before ranking; the crowd rule runs "
+    figure(wide=True, fname="fig_pipeline.png", caption="TransitSwap pipeline. Hard constraints act before ranking; the crowd rule runs "
            "after enrichment because crowd estimates are computed per candidate. Every exclusion keeps a typed "
-           "reason.", 7.2)
+           "reason.", width=7.2)
     subheading("Candidate generation")
     para("Candidates come from four fixed journey patterns (for example walk–metro–walk and walk–metro–auto) and "
          "from a bounded multi-criteria label search over a stop graph with in-vehicle edges along each metro "
@@ -594,9 +680,9 @@ def build():
          "receives an explicit “no accessible route” response for the selected profile instead of an unsuitable "
          "journey. A voice-guided navigation mode narrates each leg with the Web Speech API and adapts its "
          "phrasing to the profile (“wheel toward” for wheelchair users). Figure 2 shows the deployed prototype.")
-    figure("fig_screens.png", "The deployed TransitSwap prototype: (a) ranked multimodal routes on the map, (b) "
+    figure(wide=True, fname="fig_screens.png", caption="The deployed TransitSwap prototype: (a) ranked multimodal routes on the map, (b) "
            "live navigation, (c) excluded routes, each with a typed reason, and (d) a verified “why recommended” "
-           "explanation for a wheelchair user.", 5.6)
+           "explanation for a wheelchair user.", width=5.6)
     subheading("Experimental setup")
     para("**Network and data.** The experiments use TransitSwap’s seeded Bengaluru demonstration network: three "
          "metro lines with 41 stations and two interchanges (Majestic and RV Road), ten bus routes with 24 stops, "
