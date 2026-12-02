@@ -1,5 +1,5 @@
 import { METRO_STATIONS, BUS_STOPS } from "./transitData"
-import { URBAN_METRO_STATIONS, URBAN_BUS_STOPS } from "./transitDataUrban"
+import osmStations from "./metroStationsOsm.json"
 import type { AccessibilityRecord, AccessibilityStatus } from "../types/intelligence"
 
 /**
@@ -79,6 +79,8 @@ function busRecord(
     status,
     notes: "Synthetic prototype accessibility record for bus stop.",
     ...overrides,
+    // Hand-written notes begin "<seed stop name> — ..."; the stop is now the real BMTC stop, so lead with its real name.
+    ...(overrides.notes ? { notes: overrides.notes.replace(/^[^—]+—/, `${stop.name} —`) } : {}),
   }
 }
 
@@ -94,15 +96,16 @@ function stableHash(text: string): number {
 }
 
 /**
- * Records for the Bengaluru Urban extension (transitDataUrban.ts): one per new station/stop, with the same kind of
+ * Records for every station/stop without a hand-written record (the metro extension and the real BMTC stops beyond
+ * b-01..b-50): one each, with the same kind of
  * deliberate variety as the hand-written records above, chosen deterministically from the id. Still SYNTHETIC —
  * nothing was surveyed. Metro: ~75% fully accessible, ~25% partially (no escalator / lift out of service).
  * Bus stops: ~20% accessible, ~50% partial, ~15% not accessible, ~15% unknown — so that every accessibility profile
  * (wheelchair, visual, elderly, ...) meets all four statuses in the new areas too.
  */
-function urbanAccessibilityRecords(): AccessibilityRecord[] {
+function generatedAccessibilityRecords(handWritten: ReadonlySet<string>): AccessibilityRecord[] {
   const out: AccessibilityRecord[] = []
-  for (const st of URBAN_METRO_STATIONS) {
+  for (const st of METRO_STATIONS.filter((station) => !handWritten.has(station.id))) {
     const h = stableHash(st.id) % 100
     if (h < 25) {
       out.push(metroRecord(st.id, {
@@ -113,7 +116,7 @@ function urbanAccessibilityRecords(): AccessibilityRecord[] {
       out.push(metroRecord(st.id, { notes: `${st.name} — fully accessible (synthetic).` }))
     }
   }
-  for (const stop of URBAN_BUS_STOPS) {
+  for (const stop of BUS_STOPS.filter((busStop) => !handWritten.has(busStop.id))) {
     const h = stableHash(stop.id) % 100
     if (h < 20) {
       out.push(busRecord(stop.id, {
@@ -148,7 +151,7 @@ function urbanAccessibilityRecords(): AccessibilityRecord[] {
  * - Unknown status stations (data genuinely unavailable — still a record,
  *   distinct from a station having NO record at all)
  */
-export const DEMO_ACCESSIBILITY_DATA: AccessibilityRecord[] = [
+const HAND_WRITTEN_ACCESSIBILITY: AccessibilityRecord[] = [
   // ── Purple Line ─────────────────────────────────────────────────────────
 
   metroRecord("pl-01", { accessibleToilet: true, notes: "Whitefield Metro — eastern terminus, fully accessible with accessible toilet." }),
@@ -423,6 +426,48 @@ export const DEMO_ACCESSIBILITY_DATA: AccessibilityRecord[] = [
   busRecord("b-49", { notes: "Kadugodi Bus Stand — ramp available, partially accessible." }),
   busRecord("b-50", { notes: "Bettahalasur Cross Bus Stop — ramp available, partially accessible." }),
 
-  // ── Bengaluru Urban extension (generated stations/stops, see urbanAccessibilityRecords) ──
-  ...urbanAccessibilityRecords(),
 ]
+
+interface OsmStationFacts { osmName: string; wheelchair: string | null; lifts: number; escalators: number; entrances: number; accessibleToilets: number }
+const OSM_FACTS = osmStations.stations as Record<string, OsmStationFacts>
+// Reported in the press (Deccan Herald, 2025): escalators at these stations do not run in both directions.
+const ESCALATOR_GAPS: Record<string, string> = {
+  "gl-12": "Escalators here do not connect every level in both directions (reported by Deccan Herald, 2025) — use the lift.",
+  "gl-14": "Escalators here do not connect every level in both directions (reported by Deccan Herald, 2025) — use the lift.",
+}
+
+/**
+ * Metro stations: OpenStreetMap's mapped facts replace the synthetic ones wherever OSM says something
+ * (wheelchair=yes -> step-free and accessible; a mapped lift -> lift; a mapped escalator -> escalator; a mapped
+ * wheelchair toilet -> accessible toilet). What OSM does not say keeps the earlier value, and the note says which is which.
+ */
+export function withOsmFacts(record: AccessibilityRecord): AccessibilityRecord {
+  const osm = OSM_FACTS[record.stationId]
+  if (!osm || record.transportMode !== "metro") return record
+  const facts: string[] = []
+  const next: AccessibilityRecord = { ...record, verificationSource: "external_dataset", lastVerified: osmStations.fetched }
+  if (osm.wheelchair === "yes") {
+    Object.assign(next, { status: "accessible", wheelchairAccessible: true, stepFreeEntrance: true, stepFreePlatform: true, hasRamp: true, stairCount: 0 })
+    facts.push("wheelchair=yes")
+  } else if (osm.wheelchair === "limited") {
+    Object.assign(next, { status: "partially_accessible", wheelchairAccessible: true })
+    facts.push("wheelchair=limited")
+  } else if (osm.wheelchair === "no") {
+    Object.assign(next, { status: "not_accessible", wheelchairAccessible: false })
+    facts.push("wheelchair=no")
+  }
+  if (osm.lifts > 0) { next.hasLift = true; facts.push(`${osm.lifts} lift${osm.lifts === 1 ? "" : "s"} mapped`) }
+  else if (osm.wheelchair === "yes") { next.hasLift = true; facts.push("lift implied by wheelchair=yes (not individually mapped)") }
+  if (osm.escalators > 0) { next.hasEscalator = true; facts.push(`${osm.escalators} escalator${osm.escalators === 1 ? "" : "s"} mapped`) }
+  if (osm.accessibleToilets > 0) { next.accessibleToilet = true; facts.push("wheelchair toilet mapped") }
+  const source = facts.length > 0 ? `OpenStreetMap: ${facts.join(", ")}.` : "OpenStreetMap has no accessibility tags for this station yet."
+  const rest = osm.escalators > 0 && osm.accessibleToilets > 0 ? "" : " Other details are from the synthetic demo dataset."
+  next.notes = `${record.stationName} — ${source}${rest}${ESCALATOR_GAPS[record.stationId] ? " " + ESCALATOR_GAPS[record.stationId] : ""}`
+  return next
+}
+
+export const DEMO_ACCESSIBILITY_DATA: AccessibilityRecord[] = [
+  ...HAND_WRITTEN_ACCESSIBILITY,
+  // Every other station/stop (the metro extension and the real BMTC stops), generated — see generatedAccessibilityRecords.
+  ...generatedAccessibilityRecords(new Set(HAND_WRITTEN_ACCESSIBILITY.map((record) => record.stationId))),
+].map(withOsmFacts)

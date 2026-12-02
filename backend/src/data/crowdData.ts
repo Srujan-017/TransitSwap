@@ -1,5 +1,6 @@
 import type { CrowdLevel } from "../types/intelligence"
 import { METRO_STATIONS, BUS_STOPS, BUS_ROUTES } from "./transitData"
+import realMetro from "./metroCrowdReal.json"
 
 export interface DemoCrowdRecord {
   stationId: string
@@ -11,7 +12,12 @@ export interface DemoCrowdRecord {
 }
 
 // ── What this data is ────────────────────────────────────────────────────────
-// SYNTHETIC. No station was counted. Real crowd signal comes from authenticated
+// METRO STATIONS: REAL. Every Namma Metro station in the network uses BMRCL's own hourly ridership (boardings + exits
+// per hour, 1-18 Aug and Sep 2025, released under RTI; metroCrowdReal.json, built by scripts/build-metro-crowd.py), and
+// a metro LEG's crowd is how full the trains are on the stretch of track it rides (from BMRCL's station-pair trips).
+// BUS STOPS: still SYNTHETIC, as described below — no bus stop was counted.
+//
+// (Original note for the synthetic part:) SYNTHETIC. No station was counted. Real crowd signal comes from authenticated
 // user reports (CrowdReport), which are blended in on top of this baseline.
 //
 // Before the feature-upgrade (phase 2) the table held just 16 spot readings for
@@ -119,11 +125,101 @@ export function levelFromLoad(load: number): CrowdLevel {
 
 /** Load (0..1) of one station/stop at an hour of day, before the fixed anchors are applied. */
 export function stationLoad(stationId: string, dayType: DayType, hour: number): number {
+  const real = REAL_STATIONS[stationId]
+  if (real) return real[dayType][hour]
   const base = CURVES[stationTypeOf(stationId)][dayType][hour]
   return Math.max(0, Math.min(1, base + stableUnit(`${stationId}|${dayType}|${hour}`) * 0.04))
 }
 
+// ── Real metro ridership (BMRCL, RTI) ─────────────────────────────────────────
+interface RealStation { name: string; weekday: number[]; weekend: number[]; weekdayRiders: number[]; weekendRiders: number[] }
+interface RealSection { from: string; to: string; weekday: number[]; weekend: number[]; weekdayRiders: number[]; weekendRiders: number[] }
+const REAL_STATIONS = realMetro.stations as Record<string, RealStation>
+const ID_TO_REAL = realMetro.idToReal as Record<string, string>
+
+/** Where the real metro figures come from — shown wherever they are used. */
+export const REAL_METRO_SOURCE = realMetro.source
+export const REAL_METRO_LABEL = "BMRCL ridership, Aug–Sep 2025 (RTI)"
+
+const SECTION_BY_KEY = new Map<string, RealSection>()
+const REAL_ADJ = new Map<string, string[]>()
+for (const [line, seq] of Object.entries(realMetro.lines as Record<string, string[]>)) {
+  for (let i = 0; i + 1 < seq.length; i++) {
+    for (const [a, b] of [[seq[i], seq[i + 1]], [seq[i + 1], seq[i]]]) {
+      const list = REAL_ADJ.get(a)
+      if (list) { if (!list.includes(b)) list.push(b) } else REAL_ADJ.set(a, [b])
+    }
+  }
+  const sections = (realMetro.sections as Record<string, { forward: RealSection[]; backward: RealSection[] }>)[line]
+  for (const section of [...sections.forward, ...sections.backward]) SECTION_BY_KEY.set(`${section.from}>${section.to}`, section)
+}
+
+/** True when this station's crowd comes from real BMRCL ridership. */
+export function hasRealMetroData(stationId: string): boolean {
+  return stationId in REAL_STATIONS
+}
+
+/** Riders entering or leaving the station in that hour (BMRCL average for the day type), or undefined. */
+export function realStationRiders(stationId: string, dayType: DayType, hour: number): number | undefined {
+  const station = REAL_STATIONS[stationId]
+  return station ? station[dayType === "weekday" ? "weekdayRiders" : "weekendRiders"][hour] : undefined
+}
+
+const realPathCache = new Map<string, string[]>()
+function realPath(from: string, to: string): string[] | undefined {
+  const key = `${from}>${to}`
+  const cached = realPathCache.get(key)
+  if (cached) return cached
+  const prev = new Map<string, string | null>([[from, null]])
+  const queue = [from]
+  while (queue.length > 0) {
+    const x = queue.shift()!
+    if (x === to) break
+    for (const y of REAL_ADJ.get(x) ?? []) if (!prev.has(y)) { prev.set(y, x); queue.push(y) }
+  }
+  if (!prev.has(to)) return undefined
+  const out = [to]
+  while (prev.get(out[out.length - 1])) out.push(prev.get(out[out.length - 1])!)
+  out.reverse()
+  realPathCache.set(key, out)
+  return out
+}
+
+export interface MetroOnboardCrowd {
+  /** 0..1: riders on the busiest stretch / comfortable capacity of the trains that hour. */
+  load: number
+  level: CrowdLevel
+  ridersPerHour: number
+  /** The busiest stretch, e.g. "Nadaprabhu Kempegowda Station, Majestic → Sir M. Visvesvaraya Stn., Central College". */
+  busiestStretch: string
+}
+
+/**
+ * How full the trains are between two stations at an hour: the busiest stretch of track on the way, from BMRCL's
+ * station-pair trips (every trip laid along the line, changing at Majestic / RV Road), against the comfortable capacity
+ * of the trains scheduled that hour. Undefined if either station is not in the real data.
+ */
+export function metroOnboardCrowd(fromStationId: string, toStationId: string, dayType: DayType, hour: number): MetroOnboardCrowd | undefined {
+  const from = ID_TO_REAL[fromStationId]
+  const to = ID_TO_REAL[toStationId]
+  if (!from || !to || from === to) return undefined
+  const path = realPath(from, to)
+  if (!path) return undefined
+  let best: MetroOnboardCrowd | undefined
+  for (let i = 0; i + 1 < path.length; i++) {
+    const section = SECTION_BY_KEY.get(`${path[i]}>${path[i + 1]}`)
+    if (!section) continue
+    const load = section[dayType][hour]
+    if (!best || load > best.load) {
+      best = { load, level: levelFromLoad(load), ridersPerHour: section[dayType === "weekday" ? "weekdayRiders" : "weekendRiders"][hour], busiestStretch: `${section.from} → ${section.to}` }
+    }
+  }
+  return best
+}
+
 function legacyAnchor(stationId: string, dayType: DayType, hour: number): CrowdLevel | undefined {
+  // Real ridership replaces the old hand-written spot readings for metro stations.
+  if (hasRealMetroData(stationId)) return undefined
   const slot = `${String(hour).padStart(2, "0")}:00`
   return LEGACY_CROWD_DATA.find((r) => r.stationId === stationId && r.dayType === dayType && r.timeSlot === slot)?.crowdLevel
 }

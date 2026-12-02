@@ -1,9 +1,10 @@
 import { BUS_ROUTES, getStop, type BusRoute } from "../data/transitData"
 
 /**
- * A synthetic bus timetable, generated from each route's own schedule fields (transitData.ts).
- * Nothing here is BMTC data — it exists so the app can say "bus 500D leaves Hebbal at 08:42, 08:48
- * and 08:54, and reaches Silk Board at 09:31" instead of only "runs every ~10 min".
+ * A bus timetable generated from each route's schedule fields. For the real BMTC routes (transitDataBmtc.ts) those
+ * fields come from BMTC's own timetable in the community GTFS feed — weekday first/last bus, peak and off-peak
+ * headways, scheduled minutes between stops — so "bus 226-NA leaves Kumbalagodu at 08:42, 08:47..." uses BMTC's
+ * figures (approximate: the source app's timings are known to be inaccurate). Departures are spaced evenly by headway.
  *
  * Model:
  *  - buses leave a route's first stop from `firstBus` to `lastBus` (default 05:30-22:30), spaced by
@@ -67,8 +68,13 @@ export function serviceWindow(route: BusRoute): { first: string; last: string } 
   return { first: route.firstBus ?? DEFAULT_FIRST, last: route.lastBus ?? DEFAULT_LAST }
 }
 
-/** Minutes a bus takes from the route's first stop to the stop at `index`. */
+/**
+ * Minutes a bus takes from the point its departures are timed at to the stop at `index`. Real BMTC routes carry
+ * scheduled minutes from their first departure point (which can lie before the first stop TransitSwap keeps); other
+ * routes use the distance model from their first stop.
+ */
 export function minutesFromFirstStop(route: BusRoute, index: number): number {
+  if (route.stopMinutes && route.stopMinutes.length === route.stops.length) return route.stopMinutes[index] ?? Infinity
   let meters = 0
   for (let i = 0; i < index; i++) {
     const from = getStop(route.stops[i])

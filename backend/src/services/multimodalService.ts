@@ -5,6 +5,7 @@ import {
   BUS_ROUTES,
   METRO_LINES,
   FARE_CONFIG,
+  metroFareForDistance,
   getStation,
   getStop,
   stationsOnPath,
@@ -457,6 +458,25 @@ function busStopPath(routeStops: string[], fromIndex: number, toIndex: number): 
     : routeStops.slice(toIndex, fromIndex + 1).reverse()
 }
 
+/**
+ * Ride time between two stops of a route: BMTC's scheduled minutes when the route has them (real timetable,
+ * approximate), otherwise distance at the modelled bus speed.
+ */
+function busRideSeconds(route: (typeof BUS_ROUTES)[0], originIndex: number, destinationIndex: number, distanceMeters: number): number {
+  const minutes = route.stopMinutes
+  if (minutes && minutes.length === route.stops.length) {
+    return Math.max(60, Math.round(Math.abs(minutes[destinationIndex] - minutes[originIndex]) * 60))
+  }
+  return Math.round(distanceMeters / ROUTING_CONSTANTS.BUS_SPEED_MPS)
+}
+
+/** BMTC's fare between two stops of a route (either direction), or the distance-based estimate. */
+function busFare(route: (typeof BUS_ROUTES)[0], fromId: string, toId: string, distanceMeters: number): number {
+  const real = route.fares?.[`${fromId}>${toId}`] ?? route.fares?.[`${toId}>${fromId}`]
+  if (typeof real === "number" && real > 0) return real
+  return Math.round(FARE_CONFIG.bus.basefare + (distanceMeters / 1000) * FARE_CONFIG.bus.perKm)
+}
+
 function selectBusRoute(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[0]) {
   const candidates = BUS_ROUTES.map((route) => {
     const originIndex = route.stops.indexOf(fromStop.id)
@@ -464,11 +484,13 @@ function selectBusRoute(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STO
     if (originIndex === -1 || destinationIndex === -1 || originIndex === destinationIndex) return null
     const stopPath = busStopPath(route.stops, originIndex, destinationIndex)
     if (!stopPath.every((stopId) => Boolean(getStop(stopId)))) return null
+    const distanceMeters = busPathDistance(stopPath)
     return {
       route,
       stopPath,
       stopCount: Math.abs(destinationIndex - originIndex),
-      distanceMeters: busPathDistance(stopPath),
+      distanceMeters,
+      rideSeconds: busRideSeconds(route, originIndex, destinationIndex, distanceMeters),
       // Which end of the route's own stop list this boarding direction heads
       // toward — real buses display their final terminus on the headboard,
       // not the rider's own alighting stop, so that's what we surface too.
@@ -480,7 +502,7 @@ function selectBusRoute(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STO
   // the ride. Used to be fewest stops, which ignored that a route with a bus every 7 minutes beats one
   // every 16 even when it makes a stop or two more.
   const effectiveSeconds = (candidate: (typeof candidates)[number]) =>
-    candidate.route.frequencyMinutes * 60 + candidate.distanceMeters / ROUTING_CONSTANTS.BUS_SPEED_MPS
+    candidate.route.frequencyMinutes * 60 + candidate.rideSeconds
   candidates.sort((a, b) => (
     effectiveSeconds(a) - effectiveSeconds(b) ||
     a.stopCount - b.stopCount ||
@@ -562,7 +584,8 @@ function metroSegment(fromId: string, toId: string, stationPath: string[]): Rout
   const boardingLine = metroLineForHop(stationPath[0], stationPath[1])!
   const waitSeconds = boardingLine.frequencyMinutes * 60
   const durationSeconds = Math.round(waitSeconds + stopCount * ROUTING_CONSTANTS.METRO_MIN_PER_STOP * 60)
-  const fare = FARE_CONFIG.metro.basefare + stopCount * FARE_CONFIG.metro.perStation
+  // Real BMRCL distance-slab fare for the length of this ride.
+  const fare = metroFareForDistance(distanceMeters)
   const lineDetails = metroLineDetails(stationPath)
   if (!lineDetails) return null
 
@@ -594,16 +617,17 @@ function busSegment(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[
   // Phase 5 — boarding wait is this specific route's own frequencyMinutes,
   // instead of the previous flat BUS_WAIT_SEC constant applied to every bus.
   const waitSeconds = selected.route.frequencyMinutes * 60
-  const durationSeconds = Math.round(waitSeconds + distanceMeters / ROUTING_CONSTANTS.BUS_SPEED_MPS)
-  const fare = Math.round(FARE_CONFIG.bus.basefare + (distanceMeters / 1000) * FARE_CONFIG.bus.perKm)
+  const durationSeconds = Math.round(waitSeconds + selected.rideSeconds)
+  const fare = busFare(selected.route, fromStop.id, toStop.id, distanceMeters)
   const stopNames = selected.stopPath.map((id) => getStop(id)?.name ?? id)
-  // The terminus a rider should look for on the bus's headboard — the real
-  // end of the route in this boarding direction, not just their own stop
-  // (the same physical stop serves both directions of a route).
+  // The destination a rider should look for on the bus's headboard: BMTC's own headsign for this direction when known,
+  // otherwise the end of the route in this boarding direction (the same physical stop serves both directions).
   const terminusStopId = selected.forward
     ? selected.route.stops[selected.route.stops.length - 1]
     : selected.route.stops[0]
-  const towards = getStop(terminusStopId)?.name
+  const towards = selected.route.headsigns
+    ? (selected.forward ? selected.route.headsigns.forward : selected.route.headsigns.backward)
+    : getStop(terminusStopId)?.name
 
   return {
     id: crypto.randomUUID(),
@@ -613,7 +637,7 @@ function busSegment(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[
     distanceMeters,
     durationSeconds,
     estimatedFare: fare,
-    instruction: `Take ${selected.route.name} from ${fromStop.name} to ${toStop.name}`,
+    instruction: `Take bus ${selected.route.number}${towards ? ` (towards ${towards})` : ""} from ${fromStop.name} to ${toStop.name}`,
     geometry: busGeometry(selected.stopPath),
     transitDetails: {
       lineName: selected.route.name,
@@ -623,6 +647,7 @@ function busSegment(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[
       waitMinutes: Math.round(waitSeconds / 60),
       towards,
       routeNumber: selected.route.number,
+      ...(selected.route.serviceType ? { serviceType: selected.route.serviceType } : {}),
       routeId: selected.route.id,
       stopPoints: selected.stopPath.map((id) => ({ name: getStop(id)!.name, latitude: getStop(id)!.latitude, longitude: getStop(id)!.longitude })),
     },
@@ -923,6 +948,9 @@ function attachBoardingEstimates(route: MultimodalRoute, departureDate: Date | n
  * stop (the last bus has gone). Walks the candidate in order, following the real bus arrivals like
  * attachBoardingEstimates() does. Only used when the rider chose a departure time.
  */
+// A bus the rider would have to wait longer than this for (e.g. the first bus tomorrow morning) is not an option tonight.
+const MAX_BUS_WAIT_MS = 90 * 60 * 1000
+
 function busServiceAvailable(segments: RouteSegment[], departureDate: Date): boolean {
   let cursorMs = departureDate.getTime()
   for (const segment of segments) {
@@ -932,6 +960,7 @@ function busServiceAvailable(segments: RouteSegment[], departureDate: Date): boo
       const to = stopByName(segment.to.name)
       const buses = from && to ? nextBuses(details.routeId, from.id, to.id, new Date(cursorMs), 1) : []
       if (buses.length === 0) return false
+      if (buses[0].board.getTime() - cursorMs > MAX_BUS_WAIT_MS) return false
       cursorMs = buses[0].arrive.getTime()
     } else {
       cursorMs += segment.durationSeconds * 1000

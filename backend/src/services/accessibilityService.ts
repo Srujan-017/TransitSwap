@@ -636,49 +636,71 @@ export const accessibilityService = {
   },
 
   /**
-   * Seeds synthetic demo accessibility records into MongoDB if the collection is empty.
-   * Uses upsert to avoid duplicate records on repeated execution.
+   * Keeps the stored accessibility records in step with the dataset in code, at every startup. It used to seed only an
+   * EMPTY collection, so a database seeded once never received later stations — new stops then had no record at all,
+   * and renamed stops stopped matching. Now:
+   *  - a station/stop missing from the database is inserted;
+   *  - a stored record an admin never touched is updated to the dataset (name, position, facilities, source), so real
+   *    data (OpenStreetMap facts, the real BMTC stops) reaches the live site;
+   *  - an untouched stored record whose station no longer exists is removed;
+   *  - anything an admin created or edited (editedByAdmin) is left exactly as it is.
    */
-  async seedDemoAccessibilityIfEmpty(): Promise<number> {
-    if (mongoose.connection.readyState !== 1) return 0
+  async syncDemoAccessibility(): Promise<{ inserted: number; updated: number; removed: number }> {
+    const result = { inserted: 0, updated: 0, removed: 0 }
+    if (mongoose.connection.readyState !== 1) return result
     try {
-      const count = await Accessibility.countDocuments()
-      if (count > 0) return count
-
+      const stored = await Accessibility.find().select("stationId editedByAdmin")
+      const storedById = new Map(stored.map((record) => [record.stationId, record]))
+      const datasetIds = new Set(DEMO_ACCESSIBILITY_DATA.map((record) => record.stationId))
+      const fields = (record: AccessibilityRecord) => ({
+        stationId: record.stationId,
+        stationName: record.stationName,
+        transportMode: record.transportMode,
+        latitude: record.latitude,
+        longitude: record.longitude,
+        hasLift: record.hasLift,
+        hasRamp: record.hasRamp,
+        hasEscalator: record.hasEscalator,
+        stairCount: record.stairCount,
+        tactilePaving: record.tactilePaving,
+        accessibleToilet: record.accessibleToilet,
+        wheelchairAccessible: record.wheelchairAccessible,
+        stepFreeEntrance: record.stepFreeEntrance,
+        stepFreePlatform: record.stepFreePlatform,
+        lastVerified: new Date(record.lastVerified),
+        verificationSource: record.verificationSource,
+        status: record.status,
+        notes: record.notes,
+      })
+      const ops: Parameters<typeof Accessibility.bulkWrite>[0] = []
       for (const record of DEMO_ACCESSIBILITY_DATA) {
-        await Accessibility.updateOne(
-          { stationId: record.stationId },
-          {
-            $setOnInsert: {
-              stationId: record.stationId,
-              stationName: record.stationName,
-              transportMode: record.transportMode,
-              latitude: record.latitude,
-              longitude: record.longitude,
-              hasLift: record.hasLift,
-              hasRamp: record.hasRamp,
-              hasEscalator: record.hasEscalator,
-              stairCount: record.stairCount,
-              tactilePaving: record.tactilePaving,
-              accessibleToilet: record.accessibleToilet,
-              wheelchairAccessible: record.wheelchairAccessible,
-              stepFreeEntrance: record.stepFreeEntrance,
-              stepFreePlatform: record.stepFreePlatform,
-              lastVerified: new Date(record.lastVerified),
-              verificationSource: record.verificationSource,
-              status: record.status,
-              notes: record.notes,
-            },
-          },
-          { upsert: true },
-        )
+        const existing = storedById.get(record.stationId)
+        if (!existing) {
+          ops.push({ insertOne: { document: { ...fields(record), active: true, editedByAdmin: false } } })
+          result.inserted++
+        } else if (!existing.editedByAdmin) {
+          ops.push({ updateOne: { filter: { stationId: record.stationId }, update: { $set: fields(record) } } })
+          result.updated++
+        }
       }
-
-      console.log(`✅ Seeded ${DEMO_ACCESSIBILITY_DATA.length} synthetic accessibility records into MongoDB.`)
-      return DEMO_ACCESSIBILITY_DATA.length
+      for (const record of stored) {
+        if (!datasetIds.has(record.stationId) && !record.editedByAdmin) {
+          ops.push({ deleteOne: { filter: { stationId: record.stationId } } })
+          result.removed++
+        }
+      }
+      if (ops.length > 0) await Accessibility.bulkWrite(ops, { ordered: false })
+      console.log(`✅ Accessibility records synced: ${result.inserted} inserted, ${result.updated} updated, ${result.removed} removed.`)
     } catch (err) {
-      console.warn("⚠️ Could not seed accessibility data:", err)
-      return 0
+      console.warn("⚠️ Could not sync accessibility data:", err)
     }
+    return result
+  },
+
+  /** Kept for existing callers: now a full sync (see syncDemoAccessibility), returning the number of records. */
+  async seedDemoAccessibilityIfEmpty(): Promise<number> {
+    await this.syncDemoAccessibility()
+    if (mongoose.connection.readyState !== 1) return 0
+    return Accessibility.countDocuments()
   },
 }

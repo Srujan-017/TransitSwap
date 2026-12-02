@@ -81,7 +81,9 @@ async function runAccessibilityTests() {
     assert(record.transportMode === "metro" || record.transportMode === "bus", `transportMode is valid for ${record.stationId}`)
     assert(typeof record.latitude === "number" || record.latitude === null, `latitude is valid for ${record.stationId}`)
     assert(typeof record.longitude === "number" || record.longitude === null, `longitude is valid for ${record.stationId}`)
-    assert(record.verificationSource === "synthetic_demo", `verificationSource is synthetic_demo for ${record.stationId}`)
+    // Metro stations carry OpenStreetMap facts (external_dataset); bus stops are still synthetic.
+    const expectedSource = record.transportMode === "metro" ? "external_dataset" : "synthetic_demo"
+    assert(record.verificationSource === expectedSource, `verificationSource is ${expectedSource} for ${record.stationId}`)
     assert(typeof record.notes === "string", `notes is present for ${record.stationId}`)
     assert(["accessible", "partially_accessible", "not_accessible", "unknown"].includes(record.status), `status is valid enum for ${record.stationId}`)
   }
@@ -108,9 +110,19 @@ async function runAccessibilityTests() {
 
   const trinity = await accessibilityService.getStation("pl-07")
   assert(trinity !== null, "getStation('pl-07') returns Trinity Metro")
-  assert(trinity!.status === "not_accessible", "Trinity is not accessible")
-  assert(trinity!.hasLift === false, "Trinity has no lift")
-  assert(trinity!.stairCount === 38, "Trinity has 38 stairs")
+  assert(trinity!.status === "accessible" && trinity!.verificationSource === "external_dataset", "Trinity: OpenStreetMap marks it wheelchair-accessible (real data)")
+
+  // The blocking rules below are tested on a FIXTURE: the real dataset with Trinity recorded as not accessible
+  // (no lift, 38 stairs) — the situation an admin edit or a confirmed lift outage creates. Real OSM data says Trinity
+  // is accessible, so the dataset itself can no longer serve as the "inaccessible station" example.
+  // City Railway Station gets the same treatment (no lift, 44 stairs) for the second diversity scenario.
+  const FIXTURE_STAIRS: Record<string, number> = { "pl-07": 38, "pl-13": 44 }
+  const fixture = DEMO_ACCESSIBILITY_DATA.map((record) => !(record.stationId in FIXTURE_STAIRS) ? record : {
+    ...record, status: "not_accessible" as const, hasLift: false, hasRamp: false, hasEscalator: false, stairCount: FIXTURE_STAIRS[record.stationId],
+    wheelchairAccessible: false, stepFreeEntrance: false, stepFreePlatform: false, notes: "Test fixture: recorded as not accessible.",
+  })
+  const realListStations = accessibilityService.listStations
+  accessibilityService.listStations = async () => fixture
 
   const notFound = await accessibilityService.getStation("nonexistent")
   assert(notFound === null, "Nonexistent station returns null")
@@ -216,7 +228,8 @@ async function runAccessibilityTests() {
   // ── Test 11: Data Source ───────────────────────────────────────────────
 
   console.log("1️⃣1️⃣ Testing Data Source Identification...")
-  assert(fullEval.dataSource === "synthetic_demo", `Data source is "${fullEval.dataSource}" (expected synthetic_demo)`)
+  // Both stations are metro stations whose facts come from OpenStreetMap.
+  assert(fullEval.dataSource === "external_dataset", `Data source is "${fullEval.dataSource}" (expected external_dataset)`)
   console.log("   ✅ Data source identification passed.\n")
 
   // ── Test 12: Transfer Station Accessibility Check ────────────────────────────
@@ -349,6 +362,8 @@ async function runAccessibilityTests() {
   } else {
     console.log(`⚠️  ${passed} PASSED, ${failed} FAILED`)
   }
+  accessibilityService.listStations = realListStations
+
   console.log("═══════════════════════════════════════════════════════\n")
 
   if (failed > 0) process.exit(1)

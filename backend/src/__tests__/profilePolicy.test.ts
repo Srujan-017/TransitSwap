@@ -1,6 +1,8 @@
 import { setMultimodalRoadLegProviderForTesting, type RoadLegProvider } from "../services/multimodalService"
 import { planTrip } from "../services/tripPlanner"
 import { AppError } from "../middleware/errorHandler"
+import { accessibilityService } from "../services/accessibilityService"
+import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import {
   PROFILE_POLICIES, POLICY_PROFILES, evaluatePolicy, fitKey, compareKeys, coreSignature, suitabilityTier, isPolicyProfile,
 } from "../services/profilePolicy"
@@ -218,8 +220,15 @@ async function run() {
     console.log(`   ✅ ${cases} cases, all answered and rule-abiding\n`)
 
     console.log("7️⃣ Specific scenarios...")
-    const t1 = TRIPS[1] // Indiranagar -> Cubbon Park: the Indiranagar station is not wheelchair accessible
+    const t1 = TRIPS[1] // Indiranagar -> Cubbon Park
+    // Real OSM data marks Indiranagar wheelchair-accessible, so the station rule is exercised on a fixture where its
+    // record says otherwise (as an admin edit or a confirmed lift outage would).
+    const realListStations = accessibilityService.listStations
+    accessibilityService.listStations = async () => DEMO_ACCESSIBILITY_DATA.map((r) => r.stationId !== "pl-05" ? r : {
+      ...r, status: "not_accessible" as const, hasLift: false, wheelchairAccessible: false, stepFreeEntrance: false, stepFreePlatform: false,
+    })
     const wc = await planTrip({ origin: t1.from, destination: t1.to, profile: "wheelchair", departureTime: "2026-11-16T14:30" })
+    accessibilityService.listStations = realListStations
     assert(wc.rankedRoutes[0].segments.some((s) => s.mode === "auto" && /accessible cab/.test(s.instruction)), "wheelchair: autos are described as accessible cabs")
     assert(wc.excludedRoutes.some((e) => e.reasonType === "station"), "wheelchair: the inaccessible station route is listed as excluded")
 

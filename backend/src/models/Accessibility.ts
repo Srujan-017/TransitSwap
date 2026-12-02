@@ -23,6 +23,8 @@ export interface IAccessibility extends Document {
   // Problem 23 — admin station status. An inactive station is preserved (not
   // deleted) but excluded from route generation's station lookups.
   active: boolean
+  // Set when an admin creates or edits the station: the startup dataset sync never overwrites or removes it.
+  editedByAdmin: boolean
 }
 
 const accessibilitySchema = new Schema<IAccessibility>(
@@ -64,6 +66,7 @@ const accessibilitySchema = new Schema<IAccessibility>(
     },
     notes: { type: String, default: null, trim: true, maxlength: 500 },
     active: { type: Boolean, default: true },
+    editedByAdmin: { type: Boolean, default: false },
   },
   { timestamps: true },
 )

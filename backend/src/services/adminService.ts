@@ -105,6 +105,7 @@ export const adminService = {
       lastVerified: new Date(),
       verificationSource: "synthetic_demo",
       active: true,
+      editedByAdmin: true,
     })
   },
 
@@ -117,6 +118,7 @@ export const adminService = {
     for (const key of allowed) {
       if (key in updates) (station as any)[key] = updates[key]
     }
+    station.editedByAdmin = true
     await station.save()
     return station
   },
@@ -126,6 +128,7 @@ export const adminService = {
     const station = await Accessibility.findOne({ stationId })
     if (!station) throw new AppError("Station not found.", 404)
     station.active = false
+    station.editedByAdmin = true
     await station.save()
     return station
   },

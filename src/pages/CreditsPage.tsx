@@ -13,6 +13,15 @@ const OTHER_CREDITS = [
   { name: "Fonts", by: "Inter and Plus Jakarta Sans", href: "https://fontsource.org/", note: "SIL Open Font Licence 1.1, served from this site through Fontsource." },
 ]
 
+// The real transit data the planner runs on, each with its licence and what it is (and is not) used for.
+const DATA_SOURCES = [
+  { name: "Bus routes and stops", by: "BMTC GTFS feed (community, by Vonter)", href: "https://github.com/Vonter/bmtc-gtfs", note: "Real BMTC bus numbers, route names, directions, stops, weekday timetables and fares, taken from the Namma BMTC 2.0 app. Open Database Licence (ODbL) 1.0. Timings are approximate: the source app's timetables are known to be inaccurate." },
+  { name: "Metro crowding", by: "BMRCL ridership released under RTI (Vonter/bmrcl-ridership-hourly)", href: "https://github.com/Vonter/bmrcl-ridership-hourly", note: "Hourly boardings, exits and station-to-station trips for August and September 2025, used for how busy each station and each stretch of track is. ODbL 1.0. Typical for the hour, not live." },
+  { name: "Metro stations", by: "OpenStreetMap via the Overpass API", href: "https://www.openstreetmap.org/copyright", note: "Station positions, wheelchair access and mapped lifts and escalators. ODbL." },
+  { name: "Metro fares", by: "BMRCL fare chart (from 9 Feb 2025)", href: "https://english.bmrc.co.in/", note: "Distance slabs from Rs 10 to Rs 90." },
+  { name: "Localities", by: "OpenStreetMap via Nominatim", href: "https://nominatim.org/", note: "Names and centres of 221 Bengaluru Urban localities. ODbL." },
+]
+
 /** Public page: who took every photograph on the site, where it is from and under which licence. */
 export default function CreditsPage() {
   return (
@@ -79,8 +88,24 @@ export default function CreditsPage() {
           ))}
         </ul>
 
+        <h2 className="mt-12 font-display text-xl font-bold text-navy-900">Transit data</h2>
+        <ul className="mt-4 divide-y divide-navy-100 rounded-panel border border-navy-100 bg-white shadow-card" aria-label="Transit data sources">
+          {DATA_SOURCES.map((c) => (
+            <li key={c.name} className="flex flex-col gap-0.5 p-4 text-sm sm:flex-row sm:items-baseline sm:gap-4">
+              <span className="w-40 shrink-0 font-semibold text-navy-900">{c.name}</span>
+              <span className="text-navy-600">
+                <a href={c.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700">
+                  {c.by}<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                . {c.note}
+              </span>
+            </li>
+          ))}
+        </ul>
+
         <p className="mt-10 text-xs text-navy-500">
-          TransitSwap is a student project. Transit, crowd and accessibility data in the app are synthetic demonstration data.
+          TransitSwap is a student project. Bus routes, metro crowding, station facilities and fares come from the public datasets
+          above. Bus-stop accessibility, bus crowding and anything not listed are synthetic demonstration data.
         </p>
       </main>
     </div>

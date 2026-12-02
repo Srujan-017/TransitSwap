@@ -3,6 +3,7 @@ import { app, registerTestUser, authHeader, ensureDbConnected } from "../helpers
 import { setMultimodalRoadLegProviderForTesting } from "../../services/multimodalService"
 import { describeRoute } from "../../utils/routeDescription"
 import { Accessibility } from "../../models/Accessibility"
+import { accessibilityService } from "../../services/accessibilityService"
 import type { MultimodalRoute } from "../../types/multimodal"
 
 /**
@@ -80,6 +81,13 @@ async function run() {
   // accessibility records. With no stored records the service falls back to the seeded demo
   // dataset, which is what the station pairs below were chosen against.
   await Accessibility.deleteMany({})
+  // Real data: OpenStreetMap marks these metro stations wheelchair-accessible, so a station exclusion now happens only
+  // when a station's stored record says otherwise — here, as an admin would, Cubbon Park's lift is recorded as out of order.
+  await accessibilityService.syncDemoAccessibility()
+  await Accessibility.updateOne(
+    { stationId: "pl-09" },
+    { $set: { status: "not_accessible", hasLift: false, wheelchairAccessible: false, stepFreePlatform: false, editedByAdmin: true, notes: "Lift out of order (recorded by an admin)." } },
+  )
 
   try {
     const wheelchair = await registerTestUser({ accessibilityProfile: "wheelchair" })
@@ -152,6 +160,7 @@ async function run() {
     console.log("   ✅ status reflects the profile used for ranking\n")
   } finally {
     setMultimodalRoadLegProviderForTesting(null)
+    await Accessibility.deleteMany({})          // leave the shared test database as other files expect it
   }
 
   console.log("═══════════════════════════════════════════════════════")

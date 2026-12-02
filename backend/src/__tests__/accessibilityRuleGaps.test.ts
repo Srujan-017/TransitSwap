@@ -124,7 +124,9 @@ async function run() {
   console.log("6️⃣ B6 — the route-level warning list has no repeats...")
   const DEMO_NOTE = "Accessibility data is from the synthetic demo dataset."
   const original = accessibilityService.listStations
-  accessibilityService.listStations = async () => DEMO_ACCESSIBILITY_DATA
+  // Metro records now carry OpenStreetMap facts (no demo-data note), so this check uses two records marked synthetic.
+  accessibilityService.listStations = async () => DEMO_ACCESSIBILITY_DATA.map((r) =>
+    r.stationId === cleanA.stationId || r.stationId === cleanB.stationId ? { ...r, verificationSource: "synthetic_demo" as const } : r)
   try {
     const evaluation = await accessibilityService.evaluateRoute(routeBetween(cleanA.stationName, cleanB.stationName), "wheelchair")
     assert(evaluation.warnings.filter((w) => w === DEMO_NOTE).length === 1, "the generic data-source warning appears exactly once on a two-station route")

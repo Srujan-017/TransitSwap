@@ -1,6 +1,8 @@
 import mongoose from "mongoose"
 import { CrowdReport } from "../models/CrowdReport"
-import { DEMO_CROWD_DATA, busRouteCrowdLevel, type DemoCrowdRecord } from "../data/crowdData"
+import {
+  DEMO_CROWD_DATA, REAL_METRO_LABEL, busRouteCrowdLevel, hasRealMetroData, metroOnboardCrowd, realStationRiders, type DemoCrowdRecord,
+} from "../data/crowdData"
 import { METRO_STATIONS, BUS_STOPS, BUS_ROUTES } from "../data/transitData"
 import { AppError } from "../middleware/errorHandler"
 import type { CrowdLevel, CrowdStationEstimate, LegCrowd, RouteCrowdSummary } from "../types/intelligence"
@@ -186,6 +188,19 @@ function buildEstimate(
     }
   }
 
+  if (demo && hasRealMetroData(stationId)) {
+    const dayType = currentDayType(when)
+    const riders = realStationRiders(stationId, dayType, when.getHours())
+    return {
+      stationId,
+      stationName: resolvedName,
+      crowdLevel: demo.crowdLevel,
+      source: "HISTORICAL_DATA",
+      confidence: 0.7,
+      summary: `Typical for ${String(when.getHours()).padStart(2, "0")}:00 on a ${dayType}: about ${riders?.toLocaleString("en-IN") ?? "?"} riders an hour enter or leave this station (${REAL_METRO_LABEL}). No recent rider reports.`,
+    }
+  }
+
   if (demo) {
     return {
       stationId,
@@ -327,18 +342,35 @@ export const crowdService = {
       }
 
       let onboardLevel: CrowdLevel | undefined
+      let onboardRidersPerHour: number | undefined
+      let busiestStretch: string | undefined
       let label = segment.transitDetails?.lineName ?? "Metro"
       if (segment.mode === "bus") {
         const number = segment.transitDetails?.routeNumber
         label = number ? `Bus ${number}` : "Bus"
         const busRoute = BUS_ROUTES.find((r) => r.number === number)
         if (busRoute) onboardLevel = busRouteCrowdLevel(busRoute.id, currentDayType(board.time), board.time.getHours())
+      } else {
+        // Metro: how full the trains are on the stretch ridden, from BMRCL's real station-pair trips.
+        const onboard = metroOnboardCrowd(board.stationId, alight.stationId, currentDayType(board.time), board.time.getHours())
+        if (onboard) {
+          onboardLevel = onboard.level
+          onboardRidersPerHour = onboard.ridersPerHour
+          busiestStretch = onboard.busiestStretch
+        }
       }
 
-      const level = maxLevel([boardEstimate.crowdLevel, alightEstimate.crowdLevel, onboardLevel])
-      const source: LegCrowd["source"] = [boardEstimate, alightEstimate].some((e) => e.source === "RECENT_USER_REPORT")
+      const reported = [boardEstimate, alightEstimate].filter((e) => e.source === "RECENT_USER_REPORT")
+      // A metro leg with real data is as crowded as its train (plus anything riders have just reported at its
+      // stations); a busy station alone does not make the ride crowded. Otherwise: the worst of boarding, getting
+      // off and (for a bus) on board.
+      const realMetroLeg = segment.mode === "metro" && onboardLevel !== undefined
+      const level = realMetroLeg
+        ? maxLevel([onboardLevel, ...reported.map((e) => e.crowdLevel)])
+        : maxLevel([boardEstimate.crowdLevel, alightEstimate.crowdLevel, onboardLevel])
+      const source: LegCrowd["source"] = reported.length > 0
         ? "RECENT_USER_REPORT"
-        : level ? "DEMO_DATA" : "UNAVAILABLE"
+        : realMetroLeg ? "HISTORICAL_DATA" : level ? "DEMO_DATA" : "UNAVAILABLE"
       return {
         segmentId: segment.id,
         mode: segment.mode as "metro" | "bus",
@@ -350,6 +382,7 @@ export const crowdService = {
         boardLevel: boardEstimate.crowdLevel,
         alightLevel: alightEstimate.crowdLevel,
         onboardLevel,
+        ...(onboardRidersPerHour !== undefined ? { onboardRidersPerHour, busiestStretch } : {}),
       }
     })
 
@@ -357,14 +390,19 @@ export const crowdService = {
     const worst = level ? legs.find((leg) => leg.level === level) : undefined
     const source = legs.some((leg) => leg.source === "RECENT_USER_REPORT")
       ? "RECENT_USER_REPORT"
-      : legs.some((leg) => leg.source === "DEMO_DATA")
-        ? "DEMO_DATA"
-        : "UNAVAILABLE"
+      : legs.some((leg) => leg.source === "HISTORICAL_DATA")
+        ? "HISTORICAL_DATA"
+        : legs.some((leg) => leg.source === "DEMO_DATA")
+          ? "DEMO_DATA"
+          : "UNAVAILABLE"
+    const evidence = worst?.onboardRidersPerHour !== undefined
+      ? ` About ${worst.onboardRidersPerHour.toLocaleString("en-IN")} riders an hour ride ${worst.busiestStretch} at that time (${REAL_METRO_LABEL}).`
+      : ""
     return {
       level,
       source,
       summary: level && worst
-        ? `${level} crowd on the most crowded leg (${worst.label}: ${worst.from} → ${worst.to}).`
+        ? `${level} crowd on the most crowded leg (${worst.label}: ${worst.from} → ${worst.to}).${evidence}`
         : "Crowd information unavailable.",
       stations,
       legs,

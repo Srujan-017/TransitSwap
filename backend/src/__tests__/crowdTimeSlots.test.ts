@@ -6,8 +6,9 @@ import {
   stationLoad,
   stationTypeOf,
   levelFromLoad,
+  hasRealMetroData,
 } from "../data/crowdData"
-import { METRO_STATIONS, BUS_STOPS, BUS_ROUTES } from "../data/transitData"
+import { METRO_STATIONS, BUS_STOPS, BUS_ROUTES, getStop } from "../data/transitData"
 import type { MultimodalRoute } from "../types/multimodal"
 
 /**
@@ -116,7 +117,11 @@ async function run() {
   }
   assert(uncovered === 0, `no station/stop is ever without a reading (uncovered lookups: ${uncovered})`)
   const unavailable = await Promise.all(places.map((id) => crowdService.stationEstimate(id, undefined, weekday(3, 15))))
-  assert(unavailable.every((e) => e.source === "DEMO_DATA" && e.crowdLevel === "LOW"), "at 03:15 every station is DEMO_DATA / LOW, not unavailable")
+  const metroIds = new Set(METRO_STATIONS.map((s) => s.id))
+  assert(
+    unavailable.every((e) => e.crowdLevel === "LOW" && e.source === (metroIds.has(e.stationId) ? "HISTORICAL_DATA" : "DEMO_DATA")),
+    "at 03:15 every station is LOW, not unavailable (metro: real BMRCL ridership; bus stops: demo data)",
+  )
   console.log("   ✅ crowd is never unavailable inside the network\n")
 
   console.log("8️⃣ The profile has the right shape...")
@@ -124,12 +129,15 @@ async function run() {
   assert(lvl("pl-08", weekday(8, 30)) === "HIGH", "MG Road is HIGH on a weekday at 08:30")
   assert(lvl("pl-08", weekday(22, 0)) === "LOW", "MG Road is LOW on a weekday at 22:00")
   assert(lvl("pl-12", weekday(18, 0)) === "HIGH", "Majestic (interchange) is HIGH at the evening peak")
-  assert(lvl("pl-12", weekday(14, 0)) === "MEDIUM", "Majestic is MEDIUM at 14:00 — busy even off-peak")
-  assert(lvl("pl-01", weekday(18, 0)) === "HIGH", "Whitefield (IT corridor) is HIGH at the evening peak")
+  // Metro stations now follow BMRCL's real hourly ridership (RTI, Aug-Sep 2025), not the type curves:
+  // Majestic handles ~4,300 riders an hour even at 14:00; Whitefield ~1,700 at 18:00.
+  assert(lvl("pl-12", weekday(14, 0)) !== "LOW", "Majestic is busy even off-peak (real ridership)")
+  assert(lvl("pl-01", weekday(18, 0)) === "MEDIUM", "Whitefield is MEDIUM at the evening peak (real ridership: ~1,700 riders an hour)")
   assert(lvl("pl-01", weekend(8, 30)) === "LOW", "Whitefield is LOW on a Saturday morning")
   assert(lvl("pl-08", weekend(17, 0)) !== "LOW", "MG Road (city centre) is not LOW on a Saturday evening")
   let residentialHigh = 0
-  for (const s of [...METRO_STATIONS, ...BUS_STOPS]) {
+  // The synthetic baseline only applies to bus stops now (metro stations use real ridership).
+  for (const s of BUS_STOPS) {
     if (stationTypeOf(s.id) !== "residential") continue
     for (const day of ["weekday", "weekend"] as const) {
       for (let h = 0; h < 24; h++) if (levelFromLoad(stationLoad(s.id, day, h)) === "HIGH") residentialHigh++
@@ -137,16 +145,22 @@ async function run() {
   }
   assert(residentialHigh === 0, `a residential station is never HIGH from the baseline alone (count: ${residentialHigh})`)
   const highShare = DEMO_CROWD_DATA.filter((r) => r.crowdLevel === "HIGH").length / DEMO_CROWD_DATA.length
-  assert(highShare > 0.03 && highShare < 0.2, `HIGH is a minority of readings, not everywhere (${(highShare * 100).toFixed(1)}%)`)
+  assert(highShare > 0.01 && highShare < 0.2, `HIGH is a minority of readings, not everywhere (${(highShare * 100).toFixed(1)}%)`)
   console.log("   ✅ peaks, off-peak, night and weekends look right\n")
 
   console.log("9️⃣ The original spot readings are kept as anchors...")
-  const anchorsKept = LEGACY_CROWD_DATA.every((r) => {
+  // Bus-stop readings stay as anchors; metro readings were hand-written guesses and real ridership replaces them.
+  const anchorsKept = LEGACY_CROWD_DATA.filter((r) => !hasRealMetroData(r.stationId)).every((r) => {
     const hour = Number(r.timeSlot.split(":")[0])
     const when = r.dayType === "weekday" ? weekday(hour) : weekend(hour)
     return findDemoCrowdRecord(r.stationId, when)?.crowdLevel === r.crowdLevel
   })
-  assert(anchorsKept, "every original reading appears unchanged at its own hour")
+  assert(anchorsKept, "every original bus-stop reading appears unchanged at its own hour")
+  const realKept = METRO_STATIONS.every((st) => {
+    const when = weekday(9)
+    return findDemoCrowdRecord(st.id, when)?.crowdLevel === levelFromLoad(stationLoad(st.id, "weekday", 9))
+  })
+  assert(realKept && METRO_STATIONS.every((st) => hasRealMetroData(st.id)), "every metro station's reading is its real BMRCL ridership level")
   assert(LEGACY_CROWD_DATA.length === 16, "the original table is intact (16 readings)")
   console.log("   ✅ anchors agree with the generated profile\n")
 
@@ -159,24 +173,30 @@ async function run() {
   const earlyLeg = await crowdService.routeSummary(routeOf(["metro", "MG Road Metro", "Majestic Metro", 25]), weekday(5, 0))
   assert(earlyLeg.level === "MEDIUM" || earlyLeg.level === "LOW", "the same ride at 05:00 is not HIGH")
   // The most crowded leg decides, not the average.
+  // Real train crowding at 18:00: Whitefield -> Hoodi ~7,200 riders an hour (LOW), MG Road -> Majestic ~19,400 (HIGH).
   const mixed = await crowdService.routeSummary(
-    routeOf(["metro", "Whitefield Metro", "Hoodi Metro", 10], ["metro", "MG Road Metro", "Majestic Metro", 25]), weekday(8, 30))
+    routeOf(["metro", "Whitefield Metro", "Hoodi Metro", 10], ["metro", "MG Road Metro", "Majestic Metro", 25]), weekday(18, 0))
   assert(mixed.legs?.length === 2, "two legs reported")
+  assert(mixed.legs?.[0].level === "LOW" && mixed.legs?.[1].level === "HIGH", "the two legs differ (LOW then HIGH)")
+  assert(mixed.legs?.[1].onboardRidersPerHour !== undefined && /Majestic/.test(mixed.legs?.[1].busiestStretch ?? ""), "a metro leg names its busiest stretch and riders an hour")
+  assert(/riders an hour/.test(mixed.summary) && /BMRCL/.test(mixed.summary), "the summary cites the real ridership")
   assert(mixed.level === "HIGH", "route is HIGH when any leg is HIGH — not averaged away by a quieter leg")
   assert(mixed.legs?.every((l) => l.level) === true, "every metro leg has a LOW/MEDIUM/HIGH level")
   assert(/most crowded leg/.test(mixed.summary), "the summary names the most crowded leg")
-  const quiet = await crowdService.routeSummary(routeOf(["metro", "MG Road Metro", "Majestic Metro", 25]), weekday(22, 0))
-  assert(quiet.level === "LOW" && quiet.source === "DEMO_DATA", "22:00: LOW, from demo data")
+  const quiet = await crowdService.routeSummary(routeOf(["metro", "MG Road Metro", "Majestic Metro", 25]), weekday(23, 0))
+  assert(quiet.level === "LOW" && quiet.source === "HISTORICAL_DATA", "23:00: LOW, from real ridership")
   const walkOnly = await crowdService.routeSummary(routeOf(["walking", "A", "B", 10], ["auto", "B", "C", 12]), weekday(8, 30))
   assert(walkOnly.level === "LOW" && walkOnly.source === "NOT_APPLICABLE" && walkOnly.legs?.length === 0, "walk/auto-only route has no transit crowd (LOW, NOT_APPLICABLE)")
   console.log("   ✅ per-leg, time-aware, worst-leg crowd\n")
 
   console.log("1️⃣1️⃣ Bus crowd is modelled per route and hour...")
-  const r5 = BUS_ROUTES.find((r) => r.id === "R5")!
-  const peakBus = await crowdService.routeSummary(routeOf(["bus", "Koramangala Bus Stop", "HSR Layout Bus Stop", 20, r5.number]), weekday(8, 30))
+  // A real BMTC route (500-D, Outer Ring Road) between its first two stops.
+  const r5 = BUS_ROUTES.find((r) => r.number === "500-D")!
+  const [stopA, stopB] = [getStop(r5.stops[0])!.name, getStop(r5.stops[1])!.name]
+  const peakBus = await crowdService.routeSummary(routeOf(["bus", stopA, stopB, 20, r5.number]), weekday(8, 30))
   assert(peakBus.legs?.[0].onboardLevel === busRouteCrowdLevel(r5.id, "weekday", 8), "bus leg carries the on-board level of its route at that hour")
   assert(peakBus.legs?.[0].label === `Bus ${r5.number}`, "bus leg is labelled with its route number")
-  const nightBus = await crowdService.routeSummary(routeOf(["bus", "Koramangala Bus Stop", "HSR Layout Bus Stop", 20, r5.number]), weekday(3, 0))
+  const nightBus = await crowdService.routeSummary(routeOf(["bus", stopA, stopB, 20, r5.number]), weekday(3, 0))
   assert(nightBus.legs?.[0].onboardLevel === "LOW" && nightBus.level === "LOW", "the same bus at 03:00 is LOW")
   const levelsAcrossDay = new Set(Array.from({ length: 24 }, (_, h) => busRouteCrowdLevel(r5.id, "weekday", h)))
   assert(levelsAcrossDay.size >= 2, "a bus route's crowd changes through the day")

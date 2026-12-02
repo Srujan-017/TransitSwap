@@ -1,6 +1,7 @@
 process.env.WEATHER_SOURCE = "clear"
 import places from "../data/bengaluruUrbanPlaces.json"
 import { BUS_ROUTES, BUS_STOPS, METRO_STATIONS, METRO_LINES } from "../data/transitData"
+import { BMTC_LOCALITIES_WITHOUT_STOP } from "../data/transitDataBmtc"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import { DEMO_CROWD_DATA } from "../data/crowdData"
 import { planTrip } from "../services/tripPlanner"
@@ -57,8 +58,11 @@ async function run() {
 
   console.log("2️⃣ Every locality is within 1.2 km of a seeded stop or station...")
   const points = [...METRO_STATIONS, ...BUS_STOPS]
-  const uncovered = list.filter((p) => Math.min(...points.map((s) => haversine(p.latitude, p.longitude, s.latitude, s.longitude))) > 1200)
+  // Honest gaps: localities with no BMTC stop at all within 1.2 km in BMTC's own data (riders reach transit by auto).
+  const noStopInBmtcData = new Set(BMTC_LOCALITIES_WITHOUT_STOP.map((l) => l.name))
+  const uncovered = list.filter((p) => !noStopInBmtcData.has(p.name) && Math.min(...points.map((s) => haversine(p.latitude, p.longitude, s.latitude, s.longitude))) > 1200)
   assert(uncovered.length === 0, `uncovered localities: ${uncovered.map((p) => p.name).join(", ")}`)
+  assert(noStopInBmtcData.size <= 3 && BMTC_LOCALITIES_WITHOUT_STOP.every((l) => l.nearestBmtcStopM > 1200), `few honest gaps (${[...noStopInBmtcData].join(", ")})`)
   console.log("   ✅ coverage\n")
 
   console.log("3️⃣ The extension is consistent...")
@@ -75,7 +79,7 @@ async function run() {
   assert(purple.stations[purple.stations.length - 1] === "pl-23" && green.stations[green.stations.length - 1] === "gl-22", "Purple ends at Challaghatta, Green at Silk Institute")
   assert(METRO_STATIONS.find((s) => s.id === "pl-23")?.name === "Challaghatta Metro" && METRO_STATIONS.find((s) => s.id === "gl-22")?.name === "Silk Institute Metro", "terminus names")
   assert(DEMO_ACCESSIBILITY_DATA.length === points.length && new Set(DEMO_ACCESSIBILITY_DATA.map((r) => r.stationId)).size === points.length, "one accessibility record per station/stop")
-  const statuses = new Set(DEMO_ACCESSIBILITY_DATA.filter((r) => /^b-(5\d|[6-9]\d|1\d\d)$/.test(r.stationId)).map((r) => r.status))
+  const statuses = new Set(DEMO_ACCESSIBILITY_DATA.filter((r) => /^b-(5[1-9]|[6-9]\d|[12]\d\d)$/.test(r.stationId)).map((r) => r.status))
   assert(["accessible", "partially_accessible", "not_accessible", "unknown"].every((s) => statuses.has(s as never)), "new bus stops cover all four accessibility statuses")
   const crowdIds = new Set(DEMO_CROWD_DATA.map((r) => r.stationId))
   assert(points.every((s) => crowdIds.has(s.id)), "crowd data exists for every station/stop")
@@ -143,7 +147,7 @@ async function run() {
   const modes = first.segments.map((s) => s.mode)
   assert(modes.includes("metro") && first.segments.some((s) => s.from?.name === "Challaghatta Metro" || s.to?.name === "Challaghatta Metro"), "wheelchair: auto to Challaghatta Metro, then metro")
   const standard = await planTrip({ origin: k, destination: HUB, profile: "standard", departureTime: "14:30" })
-  assert(standard.rankedRoutes[0].segments.some((s) => s.mode === "bus" && s.from.name === "Kumbalagodu Bus Stop"), "standard: a bus from Kumbalagodu Bus Stop to the metro")
+  assert(standard.rankedRoutes[0].segments.some((s) => s.mode === "bus" && s.from.name.startsWith("Kumbalagodu")), "standard: a real BMTC bus from the Kumbalagodu stop")
   const fast = await planTrip({ origin: k, destination: HUB, profile: "fastest", departureTime: "14:30" })
   assert(fast.rankedRoutes[0].segments.some((s) => s.mode === "metro" && s.from.name === "Challaghatta Metro"), "fastest: to Challaghatta Metro (by auto), then metro")
   console.log("   ✅ Kumbalagodu\n")

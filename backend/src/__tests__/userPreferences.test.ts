@@ -1,3 +1,4 @@
+import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import { accessibilityService } from "../services/accessibilityService"
 import { mlPreferenceService } from "../services/ml/mlPreferenceService"
 import { transitDnaService } from "../services/transitDnaService"
@@ -183,7 +184,13 @@ async function runPreferenceTests() {
 
   // User prefers Metro and reliability, BUT uses Wheelchair profile
   const prefsWheelchairMetro: UserPreferences = { preferredMode: "metro", walkingTolerance: "low", prioritize: "reliability" }
+  // Real OSM data marks Trinity accessible; the hard-constraint check runs on a fixture where its record says otherwise.
+  const realListStations = accessibilityService.listStations
+  accessibilityService.listStations = async () => DEMO_ACCESSIBILITY_DATA.map((r) => r.stationId !== "pl-07" ? r : {
+    ...r, status: "not_accessible" as const, hasLift: false, wheelchairAccessible: false, stepFreeEntrance: false, stepFreePlatform: false, stairCount: 38,
+  })
   const filteredRoutes = await accessibilityService.filterRoutes([inaccessibleMetroRoute, accessibleBusRoute], "wheelchair")
+  accessibilityService.listStations = realListStations
   if (assert(filteredRoutes.length === 1 && filteredRoutes[0].id === "route-accessible-bus", "Wheelchair hard constraints REJECT inaccessible Metro route despite user's preferredMode = metro")) {
     console.log("   ✅ Hard accessibility constraint precedence test passed.\n")
   }

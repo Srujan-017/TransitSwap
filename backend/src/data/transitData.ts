@@ -15,9 +15,9 @@
 // why a full GTFS import was not available/used (no official Namma Metro or
 // BMTC GTFS feed was found to be reliably downloadable in this session).
 
-import {
-  URBAN_METRO_STATIONS, URBAN_BUS_STOPS, URBAN_BUS_ROUTES, URBAN_PURPLE_STATION_IDS, URBAN_GREEN_STATION_IDS,
-} from "./transitDataUrban"
+import { URBAN_METRO_STATIONS, URBAN_PURPLE_STATION_IDS, URBAN_GREEN_STATION_IDS } from "./transitDataUrban"
+import { BMTC_BUS_STOPS, BMTC_BUS_ROUTES } from "./transitDataBmtc"
+import osmStations from "./metroStationsOsm.json"
 
 export interface MetroStation {
   id: string
@@ -42,6 +42,8 @@ export interface BusStop {
   latitude: number
   longitude: number
   routes: string[]
+  /** The BMTC stop this is (GTFS stop_id), when it comes from the real network. */
+  gtfsStopId?: string
 }
 
 export interface BusRoute {
@@ -57,6 +59,16 @@ export interface BusRoute {
   // from the last stop). Default 05:30 and 22:30. Synthetic timetable — not drawn from BMTC.
   firstBus?: string
   lastBus?: string
+  // ── Real BMTC data (transitDataBmtc.ts) ──
+  /** Destination board in each direction ("forward" = the order of `stops`), e.g. "Kempegowda Bus Station(Majestic/KBS)". */
+  headsigns?: { forward: string; backward: string }
+  /** Scheduled minutes from the route's first departure point to each stop in `stops` (null when the feed's times are unusable). */
+  stopMinutes?: number[] | null
+  /** BMTC fare between two stops of this route, keyed "fromId>toId" (Rs). */
+  fares?: Record<string, number>
+  serviceType?: string
+  gtfsRouteId?: string
+  weekdayTrips?: number
 }
 
 export interface FareConfig {
@@ -130,6 +142,17 @@ const CORE_METRO_STATIONS: MetroStation[] = [
 // extension is appended, so every existing id keeps its meaning.
 export const METRO_STATIONS: MetroStation[] = [...CORE_METRO_STATIONS, ...URBAN_METRO_STATIONS]
 
+// Real positions: every station is moved to where OpenStreetMap maps it (metroStationsOsm.json, ODbL; built by
+// scripts/build-metro-facilities.py). The seed coordinates above were placed by hand and were up to 3 km off.
+export const METRO_POSITION_SOURCE = "OpenStreetMap (ODbL)"
+for (const station of METRO_STATIONS) {
+  const real = (osmStations.stations as Record<string, { latitude: number; longitude: number }>)[station.id]
+  if (real) {
+    station.latitude = real.latitude
+    station.longitude = real.longitude
+  }
+}
+
 // ── Metro lines ───────────────────────────────────────────────────────────────
 
 export const METRO_LINES: MetroLine[] = [
@@ -139,7 +162,9 @@ export const METRO_LINES: MetroLine[] = [
     color: "#7c3aed",
     stations: [
       "pl-01","pl-02","pl-03","pl-04","pl-05","pl-06","pl-07","pl-08","pl-09",
-      "pl-10","pl-11","pl-12","pl-13","pl-14","pl-15","pl-16","pl-17",
+      // Real order west of Vijayanagar: Mysuru Road (pl-17), then Nayandahalli (pl-16), then Rajarajeshwari Nagar
+      // (the seed had the two swapped).
+      "pl-10","pl-11","pl-12","pl-13","pl-14","pl-15","pl-17","pl-16",
       ...URBAN_PURPLE_STATION_IDS, // Rajarajeshwari Nagar ... Challaghatta (real western extension)
     ],
     frequencyMinutes: 5,
@@ -225,7 +250,10 @@ const CORE_BUS_STOPS: BusStop[] = [
   { id: "b-50", name: "Bettahalasur Cross Bus Stop", latitude: 13.1480, longitude: 77.6210, routes: [] },
 ]
 
-export const BUS_STOPS: BusStop[] = [...CORE_BUS_STOPS, ...URBAN_BUS_STOPS]
+// The seed stops above are no longer routed on: they are the positions the REAL BMTC network was matched to
+// (scripts/build-bmtc-subset.py keeps their ids b-01..b-50 for the nearest real stop). Riders see real stops.
+void CORE_BUS_STOPS
+export const BUS_STOPS: BusStop[] = BMTC_BUS_STOPS
 
 // ── Bus routes ────────────────────────────────────────────────────────────────
 // Route numbers are illustrative (BMTC-style), not drawn from an official
@@ -258,7 +286,10 @@ const CORE_BUS_ROUTES: BusRoute[] = [
   { id: "R20", name: "500P — Shivajinagar ↔ Marathahalli (Old Airport Road)", number: "500P", stops: ["b-01","b-32","b-14","b-06","b-28","b-13"], frequencyMinutes: 10, peakFrequencyMinutes: 6 },
 ]
 
-export const BUS_ROUTES: BusRoute[] = [...CORE_BUS_ROUTES, ...URBAN_BUS_ROUTES]
+// Real BMTC routes (bus numbers, stops, directions, timetables, fares) from the community GTFS feed — see transitDataBmtc.ts.
+// The invented seed routes above are kept only as a record of the earlier demo network.
+void CORE_BUS_ROUTES
+export const BUS_ROUTES: BusRoute[] = BMTC_BUS_ROUTES
 
 // Every stop lists the routes that serve it, derived from the routes themselves so the two cannot drift apart.
 for (const stop of BUS_STOPS) {
@@ -274,10 +305,26 @@ for (const stop of BUS_STOPS) {
 // estimates, not an official fare card.
 
 export const FARE_CONFIG: FareConfig = {
-  metro:   { basefare: 11, perStation: 5    }, // approximates Namma Metro's 2026 distance-slab fares
+  metro:   { basefare: 11, perStation: 5    }, // legacy estimate, no longer used: metro fares come from metroFareForDistance() below
   bus:     { basefare: 6,  perKm: 1.5       }, // BMTC-shaped estimate
   auto:    { basefare: 30, perKm: 15        }, // Bengaluru auto-rickshaw-shaped estimate
   walking: 0,
+}
+
+// ── Real Namma Metro fares ────────────────────────────────────────────────────
+// BMRCL's distance-slab fare chart in force from 9 Feb 2025 (Fare Fixation Committee revision): Rs 10 for up to 2 km,
+// rising by Rs 10 a slab to Rs 90 for over 25 km. A further 5% annual revision was announced for 9 Feb 2026 but was
+// reported as put on hold, so this chart is used; check bmrc.co.in for the current one. Token fare, before the smart-card
+// discount. Distance is the ride along the seeded stations, so it can be slightly shorter than the real track.
+export const METRO_FARE_SLABS: Array<{ upToKm: number; fare: number }> = [
+  { upToKm: 2, fare: 10 }, { upToKm: 4, fare: 20 }, { upToKm: 6, fare: 30 }, { upToKm: 8, fare: 40 }, { upToKm: 10, fare: 50 },
+  { upToKm: 15, fare: 60 }, { upToKm: 20, fare: 70 }, { upToKm: 25, fare: 80 }, { upToKm: Infinity, fare: 90 },
+]
+export const METRO_FARE_SOURCE = "BMRCL fare chart effective 9 Feb 2025 (distance slabs, Rs 10–90)"
+
+export function metroFareForDistance(distanceMeters: number): number {
+  const km = Math.max(0, distanceMeters) / 1000
+  return (METRO_FARE_SLABS.find((slab) => km <= slab.upToKm) ?? METRO_FARE_SLABS[METRO_FARE_SLABS.length - 1]).fare
 }
 
 // ── Lookup helpers ────────────────────────────────────────────────────────────

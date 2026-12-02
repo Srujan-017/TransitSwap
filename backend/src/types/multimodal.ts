@@ -21,6 +21,8 @@ export interface TransitDetails {
   // from the descriptive `lineName`. Buses only — metro already identifies
   // itself unambiguously by line name/colour.
   routeNumber?: string
+  // Buses: the BMTC service type ("Ordinary", "AC (Vajra)", "Airport (Vayu Vajra)").
+  serviceType?: string
   // Clock time ("8:42 AM") the rider should expect to board this leg,
   // computed from the request's departureTime plus the cumulative duration
   // of every prior segment. Omitted (not fabricated) when no departureTime

@@ -138,6 +138,9 @@ export interface LegCrowd {
   boardLevel?: CrowdLevel
   alightLevel?: CrowdLevel
   onboardLevel?: CrowdLevel
+  /** Metro legs with real data: riders an hour on the busiest stretch of the ride, and which stretch that is. */
+  onboardRidersPerHour?: number
+  busiestStretch?: string
 }
 
 export interface RouteCrowdSummary {

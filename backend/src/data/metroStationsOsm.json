@@ -1,0 +1,557 @@
+{
+ "source": "OpenStreetMap contributors (ODbL), Overpass API query of Bengaluru metro stations, lifts, escalators, entrances and wheelchair toilets",
+ "license": "ODbL-1.0",
+ "fetched": "2026-12-02",
+ "stations": {
+  "gl-01": {
+   "osmName": "Madavara",
+   "latitude": 13.057421,
+   "longitude": 77.472806,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-02": {
+   "osmName": "Nagasandra",
+   "latitude": 13.047954,
+   "longitude": 77.500142,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-03": {
+   "osmName": "Dasarahalli",
+   "latitude": 13.043261,
+   "longitude": 77.512553,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-04": {
+   "osmName": "Jalahalli",
+   "latitude": 13.03941,
+   "longitude": 77.519735,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-05": {
+   "osmName": "Peenya",
+   "latitude": 13.033019,
+   "longitude": 77.533201,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 1,
+   "accessibleToilets": 0
+  },
+  "gl-06": {
+   "osmName": "Yeshwantpur",
+   "latitude": 13.023268,
+   "longitude": 77.549875,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 1,
+   "entrances": 6,
+   "accessibleToilets": 0
+  },
+  "gl-07": {
+   "osmName": "Mahalakshmi",
+   "latitude": 13.008047,
+   "longitude": 77.548807,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "gl-08": {
+   "osmName": "Rajajinagar",
+   "latitude": 13.000525,
+   "longitude": 77.549657,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-09": {
+   "osmName": "Srirampura",
+   "latitude": 12.996525,
+   "longitude": 77.563196,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-10": {
+   "osmName": "Chickpete",
+   "latitude": 12.966897,
+   "longitude": 77.574557,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "gl-11": {
+   "osmName": "Krishna Rajendra Market",
+   "latitude": 12.960879,
+   "longitude": 77.574658,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 0,
+   "entrances": 7,
+   "accessibleToilets": 0
+  },
+  "gl-12": {
+   "osmName": "Lalbagh",
+   "latitude": 12.946526,
+   "longitude": 77.580016,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-13": {
+   "osmName": "Jayanagar",
+   "latitude": 12.929507,
+   "longitude": 77.580144,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-14": {
+   "osmName": "Rashtreeya Vidyalaya Road",
+   "latitude": 12.921581,
+   "longitude": 77.580202,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-15": {
+   "osmName": "Banashankari",
+   "latitude": 12.915221,
+   "longitude": 77.573598,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-16": {
+   "osmName": "Jaya Prakash Nagar",
+   "latitude": 12.907475,
+   "longitude": 77.573128,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-17": {
+   "osmName": "Yelachenahalli",
+   "latitude": 12.89605,
+   "longitude": 77.570119,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 5,
+   "accessibleToilets": 0
+  },
+  "gl-18": {
+   "osmName": "Konanakunte Cross",
+   "latitude": 12.888967,
+   "longitude": 77.562667,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-19": {
+   "osmName": "Doddakallasandra",
+   "latitude": 12.884643,
+   "longitude": 77.552755,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-20": {
+   "osmName": "Vajarahalli",
+   "latitude": 12.877437,
+   "longitude": 77.544741,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-21": {
+   "osmName": "Thalaghattapura",
+   "latitude": 12.87141,
+   "longitude": 77.538396,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-22": {
+   "osmName": "Silk Institute",
+   "latitude": 12.86173,
+   "longitude": 77.529955,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-01": {
+   "osmName": "Whitefield (Kadugodi)",
+   "latitude": 12.995743,
+   "longitude": 77.757949,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-02": {
+   "osmName": "Hoodi",
+   "latitude": 12.988803,
+   "longitude": 77.711326,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-03": {
+   "osmName": "Baiyappanahalli",
+   "latitude": 12.990759,
+   "longitude": 77.652361,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 1
+  },
+  "pl-04": {
+   "osmName": "Swami Vivekananda Road",
+   "latitude": 12.985931,
+   "longitude": 77.644897,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 0,
+   "entrances": 5,
+   "accessibleToilets": 0
+  },
+  "pl-05": {
+   "osmName": "Indiranagar",
+   "latitude": 12.978333,
+   "longitude": 77.638661,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-06": {
+   "osmName": "Halasuru",
+   "latitude": 12.976499,
+   "longitude": 77.626686,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 1,
+   "accessibleToilets": 0
+  },
+  "pl-07": {
+   "osmName": "Trinity",
+   "latitude": 12.973022,
+   "longitude": 77.61702,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-08": {
+   "osmName": "Mahatma Gandhi Road",
+   "latitude": 12.975526,
+   "longitude": 77.60679,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 10,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "pl-09": {
+   "osmName": "Cubbon Park",
+   "latitude": 12.980958,
+   "longitude": 77.597576,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 0,
+   "entrances": 7,
+   "accessibleToilets": 0
+  },
+  "pl-10": {
+   "osmName": "Dr. B. R. Ambedkar Station, Vidhana Soudha",
+   "latitude": 12.978742,
+   "longitude": 77.591639,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 5,
+   "accessibleToilets": 0
+  },
+  "pl-11": {
+   "osmName": "Sir M. Visvesvaraya Stn., Central College",
+   "latitude": 12.97452,
+   "longitude": 77.58422,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 6,
+   "accessibleToilets": 0
+  },
+  "pl-12": {
+   "osmName": "Nadaprabhu Kempegowda Station, Majestic",
+   "latitude": 12.975708,
+   "longitude": 77.572876,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 18,
+   "entrances": 5,
+   "accessibleToilets": 0
+  },
+  "pl-13": {
+   "osmName": "Krantivira Sangolli Rayanna Railway Station",
+   "latitude": 12.975877,
+   "longitude": 77.565377,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "pl-14": {
+   "osmName": "Magadi Road",
+   "latitude": 12.975632,
+   "longitude": 77.555352,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-15": {
+   "osmName": "Vijayanagar",
+   "latitude": 12.970956,
+   "longitude": 77.537404,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-16": {
+   "osmName": "Pantharapalya - Nayandahalli",
+   "latitude": 12.941671,
+   "longitude": 77.525117,
+   "wheelchair": null,
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-17": {
+   "osmName": "Mysore Road",
+   "latitude": 12.946718,
+   "longitude": 77.530159,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "pl-18": {
+   "osmName": "Rajarajeshwari Nagar",
+   "latitude": 12.9366,
+   "longitude": 77.519679,
+   "wheelchair": null,
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-19": {
+   "osmName": "Jnanabharathi",
+   "latitude": 12.93542,
+   "longitude": 77.512177,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-20": {
+   "osmName": "Pattanagere",
+   "latitude": 12.924302,
+   "longitude": 77.49828,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-21": {
+   "osmName": "Kengeri Bus Terminal",
+   "latitude": 12.914788,
+   "longitude": 77.487773,
+   "wheelchair": null,
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-22": {
+   "osmName": "Kengeri",
+   "latitude": 12.90791,
+   "longitude": 77.476578,
+   "wheelchair": null,
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-23": {
+   "osmName": "Challaghatta",
+   "latitude": 12.897354,
+   "longitude": 77.461288,
+   "wheelchair": null,
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-01": {
+   "osmName": "Jayadeva Hospital",
+   "latitude": 12.916731,
+   "longitude": 77.599966,
+   "wheelchair": "yes",
+   "lifts": 8,
+   "escalators": 19,
+   "entrances": 12,
+   "accessibleToilets": 0
+  },
+  "yl-02": {
+   "osmName": "Central Silk Board",
+   "latitude": 12.916582,
+   "longitude": 77.620567,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "yl-03": {
+   "osmName": "Bommanahalli",
+   "latitude": 12.910616,
+   "longitude": 77.626478,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 1,
+   "accessibleToilets": 0
+  },
+  "yl-04": {
+   "osmName": "Hongasandra",
+   "latitude": 12.901695,
+   "longitude": 77.631986,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-05": {
+   "osmName": "Kudlu Gate",
+   "latitude": 12.889926,
+   "longitude": 77.639216,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-06": {
+   "osmName": "Singasandra",
+   "latitude": 12.880818,
+   "longitude": 77.644846,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-07": {
+   "osmName": "Hosa Road",
+   "latitude": 12.870749,
+   "longitude": 77.652447,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-08": {
+   "osmName": "Electronic City",
+   "latitude": 12.856505,
+   "longitude": 77.663523,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "yl-09": {
+   "osmName": "Huskur Road",
+   "latitude": 12.839157,
+   "longitude": 77.677372,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-10": {
+   "osmName": "Delta Electronics Bommasandra",
+   "latitude": 12.819394,
+   "longitude": 77.688345,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  }
+ }
+}
