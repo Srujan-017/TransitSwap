@@ -1,0 +1,76 @@
+import request from "supertest"
+import { app, registerTestUser, authHeader, ensureDbConnected } from "../helpers/testApp"
+import { setMultimodalRoadLegProviderForTesting } from "../../services/multimodalService"
+import { UserPreferenceModel } from "../../models/UserPreferenceModel"
+import { mlPreferenceService } from "../../services/ml/mlPreferenceService"
+import { planTrip } from "../../services/tripPlanner"
+
+/**
+ * Judge-demo plan, phases 6-7 — through the real API and database: the Demo Lab endpoints (coverage, learning lab;
+ * auth required, nothing stored), the learning history in the ML status, and personalisation INSIDE an accessibility
+ * profile's safe set (the rules choose the routes, the rider's learned weights only reorder them).
+ */
+let passed = 0
+let failed = 0
+function assert(condition: boolean, msg: string): boolean {
+  if (condition) { passed++; return true }
+  failed++
+  console.error(`   ❌ FAILED: ${msg}`)
+  return false
+}
+
+async function run() {
+  console.log("🧪 Running API tests — Demo Lab and visible learning...\n")
+  if (!(await ensureDbConnected())) {
+    console.log("⚠️  SKIPPED — MONGODB_URI is not configured. This is an honest skip, not a pass.\n")
+    return
+  }
+  setMultimodalRoadLegProviderForTesting({ async getRoute() { throw new Error("offline test provider") } })
+  try {
+    const user = await registerTestUser({ accessibilityProfile: "standard" })
+
+    console.log("1️⃣ Demo Lab endpoints...")
+    const coverage = await request(app).get("/api/demo/coverage").set(...authHeader(user.token))
+    assert(coverage.status === 200 && coverage.body.data.localities === 221 && coverage.body.data.within1200m >= 219, "coverage: 221 localities, nearly all within 1.2 km")
+    assert((await request(app).get("/api/demo/coverage")).status === 401, "coverage needs a sign-in")
+    const before = await UserPreferenceModel.countDocuments()
+    const lab = await request(app).post("/api/demo/learning").set(...authHeader(user.token)).send({ persona: "cost_saver", steps: 6 })
+    assert(lab.status === 200 && lab.body.data.learnedWeights.cost > lab.body.data.defaultWeights.cost, "learning lab: the cost-saver's cost weight rises")
+    assert((await UserPreferenceModel.countDocuments()) === before, "learning lab stores nothing")
+    assert((await request(app).post("/api/demo/learning").set(...authHeader(user.token)).send({ persona: "robot" })).status === 400, "an unknown persona is rejected")
+    console.log("   ✅ endpoints\n")
+
+    console.log("2️⃣ A personalised rider: history, and reordering inside the safe set...")
+    const now = new Date()
+    await UserPreferenceModel.create({
+      userId: user.userId, isPersonalized: true, sampleCount: 12, trainAccuracy: 100, lastTrainedAt: now,
+      weights: { time: 0.01, cost: 2.0, walking: 0.01, reliability: 0.05, accessibility: 0.05, crowd: 0.01, weather: 0.01, connectionRisk: 0.01, transfers: 0.01 },
+      history: [
+        { at: new Date(now.getTime() - 60000), sampleCount: 6, weights: { time: 0.2, cost: 0.9 }, trainAccuracy: 100 },
+        { at: now, sampleCount: 12, weights: { time: 0.01, cost: 2.0 }, trainAccuracy: 100 },
+      ],
+    })
+    const status = await mlPreferenceService.getModelStatus(user.userId, "standard")
+    assert(status.isPersonalized && status.history?.length === 2 && status.history[1].weights.cost === 2, "ML status returns the learning history")
+    const trip = { origin: { name: "Don Bosco Institute of Technology", latitude: 12.88226, longitude: 77.44494 }, destination: { name: "Majestic", latitude: 12.9767, longitude: 77.5713 }, departureTime: "2026-12-07T14:30", weather: "clear" as const }
+    const rulesOnly = await planTrip({ ...trip, profile: "senior" })
+    const personal = await planTrip({ ...trip, profile: "senior" }, { userId: user.userId })
+    const ids = (p: typeof rulesOnly) => p.rankedRoutes.map((r) => `${r.totalFare}|${r.totalDurationSeconds}`).sort().join(",")
+    assert(ids(rulesOnly) === ids(personal), "personalisation never adds or removes a route: same suitable set")
+    if (personal.rankedRoutes.length > 1) {
+      assert(personal.isPersonalized && /learned preferences/.test(personal.statusMessage), "the senior plan says the rules chose the routes and the learned weights ordered them")
+      const cheapest = Math.min(...personal.rankedRoutes.map((r) => r.totalFare))
+      assert(personal.rankedRoutes[0].totalFare === cheapest, "a rider who values cost gets the cheapest suitable route first")
+      assert(personal.rankedRoutes.every((r) => typeof r.defaultRank === "number"), "each route keeps its rule-based rank for comparison")
+    }
+    await UserPreferenceModel.deleteMany({ userId: user.userId })
+    console.log("   ✅ visible learning\n")
+  } finally {
+    setMultimodalRoadLegProviderForTesting(null)
+  }
+  console.log("═══════════════════════════════════════════════════════")
+  console.log(failed === 0 ? `🎉 ALL ${passed} DEMO/LEARNING API TESTS PASSED!` : `⚠️  ${passed} PASSED, ${failed} FAILED`)
+  console.log("═══════════════════════════════════════════════════════\n")
+  process.exit(failed === 0 ? 0 : 1)
+}
+run().catch((e) => { console.error(e); process.exit(1) })

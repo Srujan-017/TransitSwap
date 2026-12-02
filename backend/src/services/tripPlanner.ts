@@ -6,7 +6,7 @@ import { multimodalService } from "./multimodalService"
 import { assessWeather, BAD_WEATHER_MAX_WALK_M, calculateWeatherImpact, weatherService, type WeatherAssessment } from "./weatherService"
 import { reliabilityService } from "./reliabilityService"
 import { transitDnaService } from "./transitDnaService"
-import { mlPreferenceService } from "./ml/mlPreferenceService"
+import { explainFirst, mlPreferenceService, scoreCandidates } from "./ml/mlPreferenceService"
 import { sustainabilityService } from "./sustainabilityService"
 import { parseLocalDateTime } from "../utils/dateTime"
 import { describeRoute } from "../utils/routeDescription"
@@ -200,6 +200,14 @@ export function shapeOptionsForProfile<T extends MultimodalRoute>(routes: T[], p
     return [...routes].sort((a, b) => a.totalDurationSeconds - b.totalDurationSeconds).slice(0, MAX_GENERAL_OPTIONS)
   }
   return routes
+}
+
+// When a profile's guard (not the score) put a route first, this is the honest reason.
+const GUARD_REASONS: Record<string, string> = {
+  standard: "Listed first because Standard shows bus and metro options before the one 'faster with an auto' option.",
+  fastest: "Listed first because it is the quickest option.",
+  cheapest: "Listed first because it has the lowest fare.",
+  comfort: "Listed first by the comfort ranking (crowd, changes and walking).",
 }
 
 const MAX_STANDARD_TRANSIT_OPTIONS = 3
@@ -489,8 +497,31 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
           isPersonalized: false,
         }
       : await mlPreferenceService.rankRoutes(authUserId, crowdFiltered, profile, userPreferences)
-    const { statusMessage, isPersonalized } = ranking
-    const rankedRoutes = policy ? ranking.rankedRoutes : applyObjectiveGuards(ranking.rankedRoutes, profile, weatherAssessment.bad)
+    let { statusMessage, isPersonalized } = ranking
+    let rankedRoutes = policy ? ranking.rankedRoutes : applyObjectiveGuards(ranking.rankedRoutes, profile, weatherAssessment.bad)
+
+    // The first route's "why it beat the second" is worked out on the final order (after the profile's guards).
+    if (!policy) {
+      for (const route of rankedRoutes) delete route.whyFirst
+      if (rankedRoutes.length >= 2) {
+        const reasons = explainFirst(rankedRoutes[0], rankedRoutes[1], isPersonalized)
+        rankedRoutes[0].whyFirst = reasons.length > 0 ? reasons : [GUARD_REASONS[profile] ?? "Listed first by this profile's rule."]
+      }
+    }
+
+    // Accessibility profiles: the rules decide WHICH routes are suitable; once the rider's model is personalised, it
+    // decides their ORDER (never adding a route the rules excluded).
+    if (policy && rankedRoutes.length > 1 && authUserId) {
+      const status = await mlPreferenceService.getModelStatus(authUserId, profile, userPreferences)
+      if (status.isPersonalized) {
+        const ruleOrder = rankedRoutes.map((route) => route.id)
+        const scored = scoreCandidates(rankedRoutes, status.weights, userPreferences).sort((a, b) => b.score - a.score)
+        rankedRoutes = scored.map(({ route, breakdown }) => ({ ...route, scoreBreakdown: breakdown, defaultRank: ruleOrder.indexOf(route.id) + 1 }))
+        if (rankedRoutes.length >= 2) rankedRoutes[0].whyFirst = explainFirst(rankedRoutes[0], rankedRoutes[1], true)
+        isPersonalized = true
+        statusMessage = `${policy.label} rules chose the ${rankedRoutes.length} suitable options; your learned preferences put them in order`
+      }
+    }
 
     if (policy) decorateForProfile(rankedRoutes, policy, suitableCount)
 

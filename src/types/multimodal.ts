@@ -105,6 +105,10 @@ export interface AccessibilityEvaluation {
     stationName: string
     status: AccessibilityStatus
     warnings: string[]
+    hasLift?: boolean | null
+    hasEscalator?: boolean | null
+    verificationSource?: string
+    liveIssues?: Array<{ issueType: string; state: "active" | "unverified"; reporters: number; confirmedByAdmin: boolean; minutesAgo: number; simulated?: boolean }>
   }>
   accessibilityScore: number
   rejectionReason: string | null
@@ -265,6 +269,11 @@ export interface MultimodalRoute {
   whyRecommended?: string[]
   // Set for accessibility profiles only.
   profileFit?: ProfileFit
+  // How the ranking score was built (weight x normalised value per feature), the rank it would have without the
+  // rider's history, and — on the first route — why it beat the second.
+  scoreBreakdown?: Array<{ feature: string; weight: number; value: number; contribution: number }>
+  defaultRank?: number
+  whyFirst?: string[]
   // How the profile shaped this route: walking pace, change buffer, seat likelihood, station facts.
   profileInsights?: { walkSpeedMps: number; transferBufferMin: number; seatLikely?: boolean; seatReason?: string; stationFacts?: string[] }
   transitDnaScore?: number

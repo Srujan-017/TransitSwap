@@ -1,4 +1,5 @@
 import { useState } from "react"
+import LearningHistory from "../components/dashboard/LearningHistory"
 import { User, Shield, CheckCircle2, AlertTriangle, RefreshCw, Dna } from "lucide-react"
 import { useAuthContext } from "../context/AuthContext"
 import { intelligenceService } from "../services/intelligenceService"
@@ -197,6 +198,10 @@ export default function ProfilePage() {
               <WeightBar label="Walking" value={weights.walking} barClass="bg-bus-600" />
               <WeightBar label="Reliability" value={weights.reliability} barClass="bg-navy-700" />
               <WeightBar label="Accessibility" value={weights.accessibility} barClass="bg-auto-500" />
+            </div>
+
+            <div className="border-t border-brand-100 pt-3">
+              <LearningHistory />
             </div>
 
             <Button

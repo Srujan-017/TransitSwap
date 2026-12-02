@@ -183,6 +183,14 @@ export interface RouteCrowdSummary {
   legs?: LegCrowd[]
 }
 
+/** One feature's share of a route's ranking score: weight x normalised value (phase 6). */
+export interface ScoreContribution {
+  feature: string
+  weight: number
+  value: number
+  contribution: number
+}
+
 export interface ReliabilityAnalysis {
   score: number // 0 - 100
   level: "HIGH" | "MEDIUM" | "LOW"
@@ -242,6 +250,12 @@ export interface LastMileOption {
 }
 
 export interface EnrichedRoute extends MultimodalRoute {
+  /** How the ranking score was built, feature by feature (phase 6). */
+  scoreBreakdown?: ScoreContribution[]
+  /** Rank this route would have under the profile's default weights (no personal history). */
+  defaultRank?: number
+  /** On the first route: in plain words, why it beat the second for this rider. */
+  whyFirst?: string[]
   weatherImpact?: WeatherImpact
   accessibility?: AccessibilityEvaluation
   crowd?: RouteCrowdSummary

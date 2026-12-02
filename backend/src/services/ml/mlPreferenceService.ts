@@ -1,3 +1,4 @@
+import type { ScoreContribution } from "../../types/intelligence"
 import mongoose from "mongoose"
 import { PairwisePreference } from "../../models/PreferencePair"
 import { UserPreferenceModel } from "../../models/UserPreferenceModel"
@@ -77,6 +78,10 @@ export interface MLStatusResponse {
   sampleCount: number
   statusMessage: string
   weights: LogisticModelWeights
+  /** Pairwise samples still needed before the personal model is used (one route choice gives several). */
+  samplesUntilPersonalized?: number
+  /** How the learned weights moved, one snapshot per retraining (phase 6). */
+  history?: Array<{ at: string; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
   modelMetrics?: {
     trainAccuracy: number
     testAccuracy?: number
@@ -184,6 +189,52 @@ function applyProfileFloor(weights: LogisticModelWeights, profile?: string): Log
 
 // In-memory model cache for offline/unauthenticated demo mode
 const memoryModelCache = new Map<string, { weights: LogisticModelWeights; sampleCount: number }>()
+
+const FEATURE_KEYS = ["time", "cost", "walking", "reliability", "accessibility", "crowd", "weather", "connectionRisk", "transfers"] as const
+const DEFAULT_FEATURE_WEIGHT: Record<string, number> = { time: 0.25, cost: 0.15, walking: 0.2, reliability: 0.25, accessibility: 0.15, crowd: 0.1, weather: 0.1, connectionRisk: 0.15, transfers: 0.1 }
+
+/** Scores every candidate (S = w · x + preference adjustment), keeping each feature's contribution. */
+export function scoreCandidates<T extends EnrichedRoute>(candidates: T[], weights: Partial<LogisticModelWeights>, preferences?: UserPreferences): Array<{ route: T; score: number; breakdown: ScoreContribution[] }> {
+  return candidates.map((route) => {
+    const vector = extractRouteFeatures(route, candidates)
+    const breakdown = FEATURE_KEYS.map((feature) => {
+      const weight = (weights as Record<string, number | undefined>)[feature] ?? DEFAULT_FEATURE_WEIGHT[feature]
+      const value = vector.features[feature]
+      return { feature, weight: Math.round(weight * 1000) / 1000, value: Math.round(value * 1000) / 1000, contribution: Math.round(weight * value * 1000) / 1000 }
+    })
+    const score = breakdown.reduce((sum, b) => sum + (b.weight * b.value), 0) + calculatePreferenceAdjustment(route, preferences)
+    return { route, score, breakdown }
+  })
+}
+
+const FEATURE_WORDS: Record<string, string> = {
+  time: "travel time", cost: "fare", walking: "walking", reliability: "reliability", accessibility: "accessibility",
+  crowd: "crowding", weather: "weather exposure", connectionRisk: "missed-connection risk", transfers: "changes",
+}
+
+/** Plain-language reasons the first route beat the second: the features that gave it the biggest lead. */
+export function explainFirst(first: EnrichedRoute, second: EnrichedRoute, personalized: boolean): string[] {
+  const a = first.scoreBreakdown ?? []
+  const b = second.scoreBreakdown ?? []
+  const facts: Record<string, string> = {
+    time: `${Math.round((second.totalDurationSeconds - first.totalDurationSeconds) / 60)} min quicker`,
+    cost: `Rs ${Math.round(second.totalFare - first.totalFare)} cheaper`,
+    walking: `${Math.round(second.totalWalkingMeters - first.totalWalkingMeters)} m less walking`,
+    transfers: `${second.transferCount - first.transferCount} fewer change${second.transferCount - first.transferCount === 1 ? "" : "s"}`,
+    crowd: `${first.crowd?.level ?? "?"} crowd instead of ${second.crowd?.level ?? "?"}`,
+    reliability: `more reliable (${first.reliability?.score ?? "?"} vs ${second.reliability?.score ?? "?"})`,
+    connectionRisk: `lower missed-connection risk (${first.missedConnectionRisk?.overallRiskPercent ?? "?"}% vs ${second.missedConnectionRisk?.overallRiskPercent ?? "?"}%)`,
+    accessibility: "more accessible stations",
+    weather: "less exposure to the weather",
+  }
+  const leads = a
+    .map((c) => ({ c, lead: c.contribution - (b.find((x) => x.feature === c.feature)?.contribution ?? 0) }))
+    .filter((x) => x.lead > 0.005)
+    .sort((x, y) => y.lead - x.lead)
+    .slice(0, 3)
+  const who = personalized ? "you" : "this profile"
+  return leads.map(({ c }) => `${facts[c.feature]} — ${FEATURE_WORDS[c.feature]} weighs ${c.weight.toFixed(2)} for ${who}.`)
+}
 
 export const mlPreferenceService = {
   /**
@@ -299,18 +350,27 @@ export const mlPreferenceService = {
         testAccuracy = model.evaluateAccuracy(testSamples)
       }
 
-      // Persist model in MongoDB
+      // Persist model in MongoDB, with a history snapshot (last 50) so the rider can see how it learned them.
+      const now = new Date()
       await UserPreferenceModel.findOneAndUpdate(
         { userId },
         {
-          userId,
-          weights: trainResult.weights,
-          sampleCount: samples.length,
-          trainAccuracy: trainResult.pairwiseAccuracy,
-          testAccuracy,
-          logLoss: trainResult.finalLoss,
-          isPersonalized: true,
-          lastTrainedAt: new Date(),
+          $set: {
+            userId,
+            weights: trainResult.weights,
+            sampleCount: samples.length,
+            trainAccuracy: trainResult.pairwiseAccuracy,
+            testAccuracy,
+            logLoss: trainResult.finalLoss,
+            isPersonalized: true,
+            lastTrainedAt: now,
+          },
+          $push: {
+            history: {
+              $each: [{ at: now, sampleCount: samples.length, weights: { ...trainResult.weights }, trainAccuracy: trainResult.pairwiseAccuracy, testAccuracy }],
+              $slice: -50,
+            },
+          },
         },
         { upsert: true, new: true },
       )
@@ -343,40 +403,22 @@ export const mlPreferenceService = {
     const status = await this.getModelStatus(userId, profile, preferences)
     const weights = status.weights
 
-    // Score routes using ML weights (personalized or profile-specific) + preference adjustments
-    const scored = candidateRoutes.map((route) => {
-      const vector = extractRouteFeatures(route, candidateRoutes)
-
-      // Linear preference score: S = w · X + preference_adjustment
-      let score =
-        vector.features.time * (weights.time ?? 0.25) +
-        vector.features.cost * (weights.cost ?? 0.15) +
-        vector.features.walking * (weights.walking ?? 0.20) +
-        vector.features.reliability * (weights.reliability ?? 0.25) +
-        vector.features.accessibility * (weights.accessibility ?? 0.15) +
-        vector.features.crowd * (weights.crowd ?? 0.10) +
-        vector.features.weather * (weights.weather ?? 0.10) +
-        vector.features.connectionRisk * (weights.connectionRisk ?? 0.15) +
-        vector.features.transfers * (weights.transfers ?? 0.10)
-
-      // Apply explicit user preference adjustments (mode match, walking bounds, reliability risk)
-      score += calculatePreferenceAdjustment(route, preferences)
-
-      const compositeScore = Math.round(score * 100)
-
-      return {
-        route: {
-          ...route,
-          transitDnaScore: compositeScore,
-        },
-        vector,
-      }
-    })
+    // Score routes using ML weights (personalized or profile-specific) + preference adjustments, keeping each
+    // feature's contribution so the ranking can be explained.
+    const scored = scoreCandidates(candidateRoutes, weights, preferences).map(({ route, score, breakdown }) => ({
+      route: { ...route, transitDnaScore: Math.round(score * 100), scoreBreakdown: breakdown },
+    }))
 
     // Sort candidates descending by ML composite score
     scored.sort((a, b) => (b.route.transitDnaScore ?? 0) - (a.route.transitDnaScore ?? 0))
 
     const rankedRoutes = scored.map((s) => s.route)
+
+    // Where each route would rank with the profile's default weights (no personal history), and why #1 beat #2.
+    const defaults = applyProfileFloor(getPreferenceAdjustedWeights(getProfileWeights(profile) as any, preferences) as LogisticModelWeights, profile)
+    const defaultOrder = scoreCandidates(candidateRoutes, defaults, preferences).sort((a, b) => b.score - a.score).map((s) => s.route.id)
+    for (const route of rankedRoutes) route.defaultRank = defaultOrder.indexOf(route.id) + 1
+    if (rankedRoutes.length >= 2) rankedRoutes[0].whyFirst = explainFirst(rankedRoutes[0], rankedRoutes[1], status.isPersonalized)
 
     return {
       rankedRoutes,
@@ -405,6 +447,7 @@ export const mlPreferenceService = {
         sampleCount: 0,
         statusMessage: `Building your travel preference profile (Profile: ${profile ?? "standard"} active)`,
         weights: profileWeights,
+        samplesUntilPersonalized: 5,
       }
     }
 
@@ -429,6 +472,8 @@ export const mlPreferenceService = {
           sampleCount: stored.sampleCount,
           statusMessage: `Personalized ML Model Active (Trained on ${stored.sampleCount} pairwise choices)`,
           weights: personalizedWeights,
+          samplesUntilPersonalized: 0,
+          history: (stored.history ?? []).map((h) => ({ at: new Date(h.at).toISOString(), sampleCount: h.sampleCount, weights: h.weights, trainAccuracy: h.trainAccuracy, testAccuracy: h.testAccuracy })),
           modelMetrics: {
             trainAccuracy: stored.trainAccuracy,
             testAccuracy: stored.testAccuracy,
@@ -441,11 +486,22 @@ export const mlPreferenceService = {
       // Fallback
     }
 
+    // Not personalised yet: say how far along the rider is.
+    let collected = 0
+    try {
+      collected = await PairwisePreference.countDocuments({ userId })
+    } catch {
+      collected = 0
+    }
+    const remaining = Math.max(0, 5 - collected)
     return {
       isPersonalized: false,
-      sampleCount: 0,
-      statusMessage: `Building your travel preference profile (${profile ?? "standard"} profile baseline active)`,
+      sampleCount: collected,
+      statusMessage: collected > 0
+        ? `Learning your preferences: ${collected} pairwise samples so far, ${remaining} more needed (choosing a route gives several).`
+        : `Building your travel preference profile (${profile ?? "standard"} profile baseline active)`,
       weights: profileWeights,
+      samplesUntilPersonalized: remaining,
     }
   },
 }

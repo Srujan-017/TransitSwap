@@ -101,6 +101,8 @@ export interface MLStatusResponse {
   sampleCount: number
   statusMessage: string
   weights: LogisticModelWeights
+  samplesUntilPersonalized?: number
+  history?: Array<{ at: string; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
   modelMetrics?: {
     trainAccuracy: number
     testAccuracy?: number

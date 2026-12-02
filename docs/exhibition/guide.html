@@ -208,27 +208,39 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
 </section>
 
 <section class="section">
-  <h2 class="page-break">6. The seven travel profiles</h2>
+  <h2 class="page-break">6. The ten travel profiles</h2>
+  <p class="small">Four general profiles rank all routes; six accessibility profiles first remove routes that break their rules, then rank what is left. Buses are never suggested for wheelchair, pregnant or stroller riders (the team's rule).</p>
   <table>
-    <tr><th style="width:21%">Profile</th><th>Rule in plain words (as shown in the app)</th><th style="width:31%">Station rule</th></tr>
-    <tr><td><b>Standard</b></td><td>No restrictions. Ranked by preferences only.</td><td>None (soft scoring only)</td></tr>
-    <tr><td><b>Wheelchair</b></td><td>Autos and metro only, with at most 150 m of walking/rolling in a stretch. Buses avoided.</td><td>Blocked if station not accessible, stairs with no lift and no ramp, or platform not step-free</td></tr>
-    <tr><td><b>Senior</b></td><td>Short walks, and a bus only when it is quiet.</td><td>Blocked only in extreme cases (not accessible and more than 35 stairs)</td></tr>
-    <tr><td><b>Pregnant</b></td><td>No buses, and only quiet metro trains.</td><td>Same as senior</td></tr>
-    <tr><td><b>Stroller</b></td><td>No buses, only quiet metro trains, short walks.</td><td>Blocked if not accessible, or more than 20 stairs with no lift or ramp</td></tr>
-    <tr><td><b>Heavy luggage</b></td><td>Autos first, short walks, a bus only when it is quiet.</td><td>Same as senior</td></tr>
-    <tr><td><b>Reduced mobility</b></td><td>Short walks, and buses only when they are quiet.</td><td>Blocked if not accessible, or more than 15 stairs with no step-free option</td></tr>
+    <tr><th style="width:17%">Profile</th><th>What it does differently</th><th style="width:30%">Stations must have</th></tr>
+    <tr><td><b>Standard</b></td><td>Bus and metro first, balanced on time, fare, walking, crowd and reliability; one "faster with an auto" option if it saves 10+ min.</td><td>—</td></tr>
+    <tr><td><b>Fastest / Cheapest / Comfort</b></td><td>Quickest first (autos allowed) / lowest fare first / least crowd, fewest changes, least walking (never 1.5× slower).</td><td>—</td></tr>
+    <tr><td><b>Wheelchair</b></td><td>Walk/roll ≤ 150 m a stretch at 1.0 m/s; +5 min per change; interchanges count double; first/last mile by <b>wheelchair-accessible cab</b>.</td><td>Lift + step-free entrance and platform</td></tr>
+    <tr><td><b>Senior</b></td><td>0.9 m/s; +3 min per change; <b>prefers a seat</b> (boards where the line starts or trains arrive under 40 % full); quiet buses allowed.</td><td>No stairs-only station</td></tr>
+    <tr><td><b>Pregnant</b></td><td>No bus; MEDIUM crowd ruled out when a LOW option exists; prefers a seat; <b>app cab</b> for legs over 3 km.</td><td>No stairs-only station</td></tr>
+    <tr><td><b>Stroller</b></td><td>No bus; MEDIUM ruled out when LOW exists; interchanges count double.</td><td><b>A lift</b> (no escalators with a stroller)</td></tr>
+    <tr><td><b>Heavy luggage</b></td><td>Door-to-door <b>app cab</b> first; interchanges count double; quiet buses only.</td><td>No stairs-only station</td></tr>
+    <tr><td><b>Reduced mobility</b></td><td>0.8 m/s; +4 min per change; prefers a seat; quiet buses only.</td><td>A lift (escalator only as last resort)</td></tr>
   </table>
-  <h3>Two extra hard rules</h3>
+  <h3>Rules for everyone</h3>
   <ul>
-    <li><b>Walking cap:</b> wheelchair, stroller and reduced-mobility routes with more than <b>1.2 km</b> of total walking or rolling are removed.</li>
-    <li><b>Crowd rule:</b> for wheelchair, senior, pregnant, stroller and luggage, a route through a station with a <b>HIGH</b> crowd at that time is removed. A crowd reading is only used within <b>2 hours</b> of the travel time on the same kind of day (weekday or weekend). If there is no reading, the crowd is "unavailable" and never blocks a route.</li>
-    <li><b>Missing data never blocks</b> a route; it shows a warning instead ("open-world" policy).</li>
+    <li><b>Crowd:</b> no HIGH-crowd metro leg for any accessibility profile. Train crowding is real: BMRCL's hourly ridership (RTI, Aug–Sep 2025).</li>
+    <li><b>Live reports:</b> one rider report of a broken lift = warning; two riders (or an admin) = the station is avoided for riders who need it, for 24 h or until someone reports it working again.</li>
+    <li><b>Weather:</b> rain, thunder or feels-like ≥ 35 °C turns every walk over 300 m into an auto; the app shows what changed compared with clear weather.</li>
+    <li><b>Missing data never blocks</b> a route; it ranks it lower and shows a warning.</li>
   </ul>
-  <div class="note"><b>Be ready:</b> the limits (150 m, 1.2 km, 15 / 20 / 35 stairs) are <b>design assumptions</b>, not medical standards. Say: "They are configurable, and in a real deployment they should be set with disability organisations and, ideally, by each rider."</div>
+  <div class="note"><b>Be ready:</b> walking paces come from studies of older adults' gait (0.8–0.9 m/s); the stroller lift rule from metro and escalator-maker safety guidance. Buffers, cab fares and the 40 % seat threshold are <b>design assumptions</b>. Every plan shows its rules under "How this profile was planned".</div>
 
   <h2 class="page-break">7. Numbers to remember</h2>
-  <p class="small">From the evaluation on the simulated Bengaluru network: 520 start-to-destination pairs, 7 profiles, weekday 14:30. Three planners compared: shortest time, "soft" accessibility scoring, and TransitSwap.</p>
+  <h3>The network today (real data)</h3>
+  <div class="stats">
+    <div class="stat"><div class="v">220 / 221</div><div class="k">Bengaluru Urban localities within 1.2 km of a real stop or station (Raghuvanahalli: nearest BMTC stop 1.3 km)</div></div>
+    <div class="stat"><div class="v">250</div><div class="k">real BMTC routes (e.g. <b>226-NA</b> from Kumbalagodu), 217 real stops, real timetables and fares</div></div>
+    <div class="stat"><div class="v">55</div><div class="k">metro stations at their real positions (OpenStreetMap), real fares (BMRCL chart)</div></div>
+    <div class="stat"><div class="v">22,600</div><div class="k">riders an hour from Majestic to Central College at 9 am on weekdays (BMRCL RTI data)</div></div>
+    <div class="stat"><div class="v">7 of 10</div><div class="k">different best routes across the ten profiles for Don Bosco IT → Majestic at 08:45</div></div>
+  </div>
+  <h3>The paper's evaluation (earlier 41-station network)</h3>
+  <p class="small">From the evaluation on the earlier simulated Bengaluru network: 520 start-to-destination pairs, 7 profiles, weekday 14:30. Three planners compared: shortest time, "soft" accessibility scoring, and TransitSwap.</p>
   <div class="stats">
     <div class="stat"><div class="v">35.6 %</div><div class="k">wheelchair trips where a fastest-route planner gives an <b>unusable</b> route (95 % CI 31.6 to 39.8 %)</div></div>
     <div class="stat"><div class="v">19.2 %</div><div class="k">still unusable with "soft" scoring (accessibility as a bonus)</div></div>
@@ -255,29 +267,29 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   <div class="grid2">
     <div class="card" style="border-color:#99d5c9"><h4 style="color:var(--teal)">Real</h4><ul>
       <li>The whole software: engine, rules, ranking, learning, statistics, app, database</li>
-      <li>Station and stop <b>names</b> (Namma Metro, BMTC)</li>
-      <li>Weather forecast (Open-Meteo), place search (Nominatim)</li>
-      <li>Map tiles and street walking paths (OpenStreetMap, OSRM)</li>
-      <li>Your GPS position in live navigation</li>
-      <li>The live website, sign-in and saved data</li>
+      <li><b>BMTC buses:</b> numbers, stops, directions, timetables, fares (community GTFS from the Namma BMTC app)</li>
+      <li><b>Metro crowding:</b> BMRCL hourly ridership (RTI, 2025); <b>metro fares:</b> BMRCL chart</li>
+      <li><b>Stations:</b> positions, wheelchair access, mapped lifts (OpenStreetMap)</li>
+      <li>221 locality names, weather (Open-Meteo), place search, walking paths (OSM, OSRM)</li>
+      <li>Rider reports, saved journeys, learned preferences, the live site</li>
     </ul></div>
-    <div class="card" style="border-color:#f3c98b"><h4 style="color:var(--amber)">Demo (synthetic)</h4><ul>
-      <li>Station coordinates are approximate</li>
-      <li>Accessibility data (lifts, stairs, ramps): no station was surveyed</li>
-      <li>Crowd readings, fares and the bus timetable</li>
-      <li>Delay history used for arrival ranges and Monte Carlo</li>
-      <li>The benchmark results: simulated, not real riders</li>
-      <li>No user study has been done yet</li>
+    <div class="card" style="border-color:#f3c98b"><h4 style="color:var(--amber)">Assumed or synthetic</h4><ul>
+      <li>Bus-stop accessibility and bus crowding (no bus stop was surveyed)</li>
+      <li>Station details OpenStreetMap does not map (e.g. some escalators)</li>
+      <li>Profile paces, change buffers, cab fares, train capacity (stated assumptions)</li>
+      <li>Delay history for arrival ranges and Monte Carlo</li>
+      <li>Bus timings are approximate (the source app's timetables are known to be inaccurate)</li>
+      <li>No study with real riders yet</li>
     </ul></div>
   </div>
-  <div class="good"><b>How to say it:</b> "The engine is real; the data is demonstration data. We built it so real GTFS timetables and surveyed station data can plug in without changing the engine. The app labels demo data everywhere, so nobody is misled."</div>
+  <div class="good"><b>How to say it:</b> "Buses, metro crowding, fares and stations are real public data; what is not available — bus-stop accessibility, bus crowding — is synthetic and labelled. The Credits page and the Demo Lab list every source."</div>
 
   <h2 style="margin-top:6mm">9. Limitations and future work</h2>
   <div class="grid2">
     <div class="card"><h4>Limitations (say them before they are asked)</h4><ul>
-      <li>Synthetic data; one corridor of Bengaluru, not the whole city</li>
+      <li>Some data synthetic (bus-stop accessibility, bus crowding); crowding is "typical for the hour", not live</li>
       <li>No study with real riders yet</li>
-      <li>No live bus or metro positions, no live lift-outage feed</li>
+      <li>No live bus or metro positions; lift outages come from rider reports, not an operator feed</li>
       <li>Learned model does not beat the rules on the synthetic test</li>
       <li>Thresholds are assumptions, not clinically validated</li>
       <li>Not yet tested on real phones, Safari/Firefox, or with screen readers</li>
@@ -316,17 +328,17 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
 <section class="page-break section">
   <div class="part">Part B · Show the project</div>
   <h2>11. The three-minute exhibition demo</h2>
-  <p>At an exhibition judges move fast. Keep the laptop on the live site, already signed in, with Plan Trip open. Show; don't read slides.</p>
+  <p>Keep the laptop on the live site, signed in. Start in <b>Plan Trip</b>, then use the <b>Demo Lab</b> (top menu): every experiment there runs the real planner and shows the change.</p>
   <table>
-    <tr><th style="width:6%">#</th><th style="width:38%">Do</th><th>Say (short)</th></tr>
-    <tr><td class="num">1</td><td>Plan Trip. Press demo trip <b>Hoodi → MG Road</b>, then <b>Find Routes</b>.</td><td>"Here are the ranked routes: time, fare, the coloured legs, why each is recommended, the arrival range and the chance of missing a connection."</td></tr>
-    <tr><td class="num">2</td><td>Choose the <b>Wheelchair</b> profile. Find Routes again. Open "other routes were excluded, see why".</td><td>"Same trip for a wheelchair user. Routes through Indiranagar and Trinity were removed: those stations are not accessible. Buses are avoided. Every removal has a reason. <b>This is our main idea.</b>"</td></tr>
-    <tr><td class="num">3</td><td>Date and time: a weekday at <b>08:30</b>, search again. Then <b>14:30</b>.</td><td>"At 8:30 MG Road is very crowded, so no safe route exists and we say so honestly. At 2:30 the route comes back."</td></tr>
-    <tr><td class="num">4</td><td><b>Silk Board → Majestic</b>, open the step-by-step journey.</td><td>"Bus 356, direction, next departures, and where to change to the Green Line."</td></tr>
-    <tr><td class="num">5</td><td><b>Start Journey</b> → <b>Simulate</b> at 10× → <b>Go off route</b>.</td><td>"Turn-by-turn navigation with voice. If you go off route, it reroutes from where you are."</td></tr>
-    <tr><td class="num">6</td><td><b>Profile</b> (TransitDNA weights) or <b>Research</b> page.</td><td>"It learns what you value from your choices. And here is our evaluation: 35.6 % vs zero unusable routes."</td></tr>
+    <tr><th style="width:6%">#</th><th style="width:40%">Do</th><th>Say (short)</th></tr>
+    <tr><td class="num">1</td><td>Plan Trip: type <b>Don Bosco</b>, pick <b>Don Bosco Institute of Technology</b>; destination <b>Majestic</b>; Find Routes. Open <b>Explain this route</b>.</td><td>"Real BMTC bus <b>226-NA</b> from Kumbalagodu, real metro fare, real crowding — and here is where every number comes from."</td></tr>
+    <tr><td class="num">2</td><td>Demo Lab → <b>Same trip, every profile</b> → Compare all 10.</td><td>"Same trip, ten riders, seven different answers. Wheelchair gets an accessible cab and step-free stations; pregnant a quiet train with a seat; luggage a cab. Each row says why."</td></tr>
+    <tr><td class="num">3</td><td><b>Weather what-if</b> → Rain.</td><td>"In rain, every walk over 300 m becomes an auto. The box shows the clear-weather route next to the rain route."</td></tr>
+    <tr><td class="num">4</td><td><b>Time of day</b> → 09:15, then 14:30.</td><td>"Real BMRCL ridership: the train into Majestic is busy at 9, quiet at 2:30 — the curve shows the whole day."</td></tr>
+    <tr><td class="num">5</td><td><b>A lift goes out of service</b> → Run.</td><td>"If Majestic's lift breaks, the stroller route avoids Majestic. Real rider reports do this once two riders confirm."</td></tr>
+    <tr><td class="num">6</td><td><b>TransitDNA learns a rider</b> → Cost-saver.</td><td>"A simulated rider makes 8 choices; the model's cost weight climbs and the same trip is re-ranked. That is the learning, visible."</td></tr>
   </table>
-  <div class="note"><b>Golden opener:</b> say the 10-second version, then press the Wheelchair button within the first minute. That moment (routes removed, with reasons) is what judges will remember.</div>
+  <div class="note"><b>Golden opener:</b> step 2 within the first minute — ten profiles, different answers, each with a reason. Then show that weather, time and a broken lift each change the route.</div>
 
   <h3>One line for each screen, if a judge points at it</h3>
   <div class="grid2">
@@ -338,6 +350,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="card"><h4>Saved routes</h4><p>Favourite trips that open Plan Trip already filled in.</p></div>
     <div class="card"><h4>Profile</h4><p>Mobility profile, preferences, learned weights and a reset button.</p></div>
     <div class="card"><h4>Research</h4><p>Benchmark against 5 simpler planners, which factor changes the decision, speed, honesty notes.</p></div>
+    <div class="card"><h4>Demo Lab</h4><p>Coverage, ten profiles side by side, weather and time what-ifs, a lift outage, and TransitDNA learning a simulated rider.</p></div>
     <div class="card"><h4>Admin console</h4><p>Mark a lift broken or fixed, edit station accessibility, moderate crowd reports.</p></div>
     <div class="card"><h4>Credits</h4><p>Every photograph and data source credited.</p></div>
   </div>
@@ -486,6 +499,17 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   </div>
 </section>
 
+
+  <div class="qgroup">
+    <h3>E. Seeing the features work</h3>
+    <div class="qa"><div class="q"><span class="no">E1</span>Why do some profiles show the same route?</div><div class="a"><p>When the best route already meets that profile's rules, it stays the best — the app says "same vehicles as Standard, already meets the rules" and still times it for that rider. The compare view shows which rules each profile applied and what it ruled out.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">E2</span>How do I know the weather is used?</div><div class="a"><p>Every result has "What the weather changed": in bad weather it shows the clear-weather route next to the route planned for the weather; otherwise it says which rule was checked and that nothing applied. The Demo Lab switches the weather on purpose.</p></div></div>
+    <div class="qa tough"><div class="q"><span class="no">E3</span>Is the crowd data real?</div><div class="a"><p>For the metro, yes: BMRCL's own hourly ridership, released under RTI (Aug–Sep 2025), laid along the lines to get how full each stretch is. It is typical for the hour, not live. Bus crowding is still synthetic and labelled.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">E4</span>What happens when a rider reports a broken lift?</div><div class="a"><p>One report is a warning. When a second rider confirms within 6 hours, or an admin does, the station is avoided for riders who need a lift — for 24 hours or until someone reports it working again. Show it with the Demo Lab's lift-outage experiment.</p></div></div>
+    <div class="qa tough"><div class="q"><span class="no">E5</span>How do you show that it learns?</div><div class="a"><p>The Demo Lab's learning lab: a simulated "cost-saver" makes eight real route choices, the pairwise logistic regression retrains after each, the cost weight climbs, and the same trip is re-ranked. For real riders, the first route says why it beat the second, and the Profile page charts the weights over time.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">E6</span>Where do the bus numbers come from?</div><div class="a"><p>BMTC's data from the Namma BMTC app, published as a GTFS feed by the open-data community (ODbL). Numbers, stops, directions, fares and timetables are real; the source app's timings are known to be imperfect, so we label them approximate.</p></div></div>
+  </div>
+
 <!-- ============================ PART D ============================ -->
 <section class="page-break section">
   <div class="part">Part D · Last page</div>
@@ -493,12 +517,13 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   <div class="grid2">
     <div class="card"><h4>What</h4><p>Bengaluru journey planner (metro, bus, auto, walk) that never recommends a route you can't use, and explains why.</p></div>
     <div class="card"><h4>Big idea</h4><p>Constraints first, ranking second. Hard rules remove unusable routes before any scoring.</p></div>
-    <div class="card"><h4>For whom</h4><p>7 profiles: standard, wheelchair, senior, pregnant, stroller, heavy luggage, reduced mobility.</p></div>
+    <div class="card"><h4>For whom</h4><p>10 profiles: standard, fastest, cheapest, comfort + wheelchair, senior, pregnant, stroller, heavy luggage, reduced mobility — each with its own rules.</p></div>
     <div class="card"><h4>How</h4><p>Find stops → graph search (6 legs, 3 transfers) → Pareto filter → hard rules → rank on 9 factors → explain.</p></div>
     <div class="card"><h4>AI, honestly</h4><p>TransitDNA = pairwise logistic regression (learns your weights after 5 choices). Rules for safety. Statistics for uncertainty (Monte Carlo 1,000 trials, 90/95 % arrival range).</p></div>
     <div class="card"><h4>Result</h4><p>Unusable routes for wheelchair users: fastest 35.6 % · soft scoring 19.2 % · TransitSwap 0 %. Cost: 5.7 min median, for 17.4 % of trips.</p></div>
     <div class="card"><h4>Stack</h4><p>React 19 + TypeScript + Tailwind + Leaflet · Node/Express · MongoDB Atlas · Vercel + Render · OSM, OSRM, Open-Meteo.</p></div>
-    <div class="card"><h4>Honest limits</h4><p>Synthetic data, simulated benchmark, no user study yet, no live vehicle tracking, ML 87.5 % vs rules 91.7 %.</p></div>
+    <div class="card"><h4>Real data</h4><p>BMTC buses (GTFS), BMRCL crowding (RTI) and fares, OpenStreetMap stations, 221 localities. Synthetic: bus-stop accessibility, bus crowding.</p></div>
+    <div class="card"><h4>Honest limits</h4><p>Simulated benchmark (earlier network), no user study yet, no live vehicle tracking, ML 87.5 % vs rules 91.7 %.</p></div>
   </div>
 
   <h3>Golden rules for answering</h3>
@@ -515,7 +540,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   <ul class="check">
     <li>Laptop charged, charger and extension board, phone hotspot as backup internet</li>
     <li>Backend woken (open /api/health, wait for "connected"); each demo trip run once</li>
-    <li>Signed in with the demo account, Plan Trip open, browser zoom 100 %, other tabs closed</li>
+    <li>Signed in with the demo account, Plan Trip and Demo Lab open in two tabs, browser zoom 100 %, other tabs closed</li>
     <li>Poster up; QR codes scanned with a phone and working</li>
     <li>Presentation and screenshots ready offline in case the internet fails</li>
     <li>Everyone can say the pitch and the main result (35.6 % → 0 %); team roles agreed</li>

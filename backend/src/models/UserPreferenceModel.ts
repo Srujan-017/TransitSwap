@@ -22,6 +22,7 @@ export interface IUserPreferenceModel extends Document {
   isPersonalized: boolean
   modelVersion: string
   lastTrainedAt: Date
+  history?: Array<{ at: Date; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
   createdAt: Date
   updatedAt: Date
 }
@@ -51,6 +52,14 @@ const userPreferenceModelSchema = new Schema<IUserPreferenceModel>(
     isPersonalized: { type: Boolean, default: false },
     modelVersion: { type: String, default: "v1.0-logistic" },
     lastTrainedAt: { type: Date, default: Date.now },
+    // One snapshot per retraining (last 50): how the learned weights moved as the rider made choices.
+    history: [{
+      at: { type: Date, required: true },
+      sampleCount: { type: Number, required: true },
+      weights: { type: Schema.Types.Mixed, required: true },
+      trainAccuracy: { type: Number },
+      testAccuracy: { type: Number },
+    }],
   },
   { timestamps: true },
 )

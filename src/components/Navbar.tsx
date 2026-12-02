@@ -44,6 +44,7 @@ export default function Navbar() {
     { to: "/history", label: "History" },
     { to: "/saved-routes", label: "Saved Routes" },
     { to: "/research", label: "Research" },
+    { to: "/demo-lab", label: "Demo Lab" },
     ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
   ]
 
@@ -109,6 +110,7 @@ export default function Navbar() {
                     <Link to="/history" className={menuLink}><History className="h-4 w-4" aria-hidden="true" /> Travel History</Link>
                     {/* On a phone the bottom tab bar has no room for these, so they live here. */}
                     <Link to="/research" className={`${menuLink} md:hidden`}><FlaskConical className="h-4 w-4" aria-hidden="true" /> Research</Link>
+                    <Link to="/demo-lab" className={`${menuLink} md:hidden`}><FlaskConical className="h-4 w-4" aria-hidden="true" /> Demo Lab</Link>
                     {user?.role === "admin" && (
                       <Link to="/admin" className={`${menuLink} md:hidden`}><Shield className="h-4 w-4" aria-hidden="true" /> Admin</Link>
                     )}

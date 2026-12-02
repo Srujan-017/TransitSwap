@@ -145,6 +145,13 @@ The Transit Intelligence Engine runs the following pipeline on every route reque
 | 27 | Accessibility audit of the app itself (axe-core, WCAG 2.1 A/AA) and a GitHub Actions CI pipeline |
 | 28 | Complete interface redesign (11 phases): a design system (tokens, shared components, self-hosted fonts), 11 real credited photographs, map-first Plan Trip with a phone bottom sheet, Citymapper-style route cards, Google-Maps-style live navigation (side panel on a laptop), redesigned dashboard, history, saved routes, profile, research and admin console, skip links and keyboard-operable place search |
 | 29 | Demonstration readiness: one-tap demo trips that need no place search, transit hubs and saved places that open Plan Trip pre-filled, the sleeping backend is woken when the site opens |
+| 30 | Bengaluru Urban coverage: 221 real localities (OpenStreetMap) searchable offline, Purple Line to Challaghatta and Green Line to Silk Institute, every locality within 1.2 km of a stop/station (one honest gap) |
+| 31 | Real data: BMTC buses from the community GTFS feed (real numbers such as 226-NA, stops, directions, timetables, fares), metro crowding from BMRCL hourly ridership (RTI), BMRCL fares, OpenStreetMap station positions/lifts; accessibility records synced to the live database at startup |
+| 32 | Profiles that really differ: own walking pace, change buffers, lift / step-free / no-stairs station needs, seats, interchanges, MEDIUM-crowd rule, accessible cab / app cab; "How this profile was planned"; one trip compared across all ten profiles |
+| 33 | Rider accessibility reports change routes (1 report = warning, 2 riders or an admin = avoided, 24 h expiry, "working again" clears); what-if outages for demonstrations |
+| 34 | Weather and crowd made visible: "What the weather changed" (vs the same trip in clear weather), a 24-hour train-crowding curve per metro leg, "try another time" |
+| 35 | Learning made visible: per-feature score breakdown, "why this route beat the next one", rank without your history, learning-history chart, personalisation inside accessibility profiles' safe set, and an in-memory learning lab with simulated riders |
+| 36 | Demo Lab page (coverage, ten profiles side by side, weather and time what-ifs, a lift outage, TransitDNA learning a simulated rider) and "Explain this route" (the source of every fact on a route) |
 
 ---
 
@@ -335,7 +342,8 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
 | POST | `/api/routes` | JWT | Road routing via OSRM (driving / walking / cycling) |
-| POST | `/api/routes/multimodal` | JWT | Calculate enriched, ranked multimodal routes |
+| POST | `/api/routes/multimodal` | JWT | Calculate enriched, ranked multimodal routes; also returns `profileRules` ("How this profile was planned") and `weatherEffect`; optional `simulate.outages` applies a what-if station outage to that one search |
+| POST | `/api/routes/multimodal/compare-profiles` | JWT | The same trip planned for all ten profiles, with what each chose and how it differs from Standard |
 | GET | `/api/routes/nearby` | JWT | Nearest metro station and bus stop to a coordinate |
 
 ### Trips
@@ -366,7 +374,10 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 | GET | `/api/accessibility/stations` | JWT | List all accessibility records |
 | GET | `/api/accessibility/stations/:stationId` | JWT | Get one station's accessibility record |
 | GET | `/api/accessibility/stations/:stationId/reports` | JWT | Community-submitted reports for a station |
-| POST | `/api/accessibility/report` | JWT | Submit a community accessibility report |
+| POST | `/api/accessibility/report` | JWT | Submit a community accessibility report (response says what it does now: unverified, or routes now avoid the station); `working_again` clears earlier reports |
+| GET | `/api/accessibility/live-status` | JWT | Stations with problems riders reported in the last 24 h (active or unverified) |
+| GET | `/api/demo/coverage` | JWT | Demo Lab: how close every Bengaluru Urban locality is to a stop or station |
+| POST | `/api/demo/learning` | JWT | Demo Lab: a simulated rider (`cost_saver`, `time_saver`, `comfort_first`) trains TransitDNA in memory; returns the weights after each choice and the probe trip ranked before/after (nothing stored) |
 
 ### Crowd
 | Method | Endpoint | Auth | Description |

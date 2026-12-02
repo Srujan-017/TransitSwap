@@ -41,7 +41,7 @@ describe("top bar", () => {
     expect(main.className).toContain("md:flex")
     const links = within(main).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])
     expect(links).toEqual([
-      ["Dashboard", "/dashboard"], ["Plan Trip", "/plan"], ["History", "/history"], ["Saved Routes", "/saved-routes"], ["Research", "/research"],
+      ["Dashboard", "/dashboard"], ["Plan Trip", "/plan"], ["History", "/history"], ["Saved Routes", "/saved-routes"], ["Research", "/research"], ["Demo Lab", "/demo-lab"],
     ])
   })
 

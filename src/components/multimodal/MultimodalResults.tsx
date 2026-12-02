@@ -11,6 +11,7 @@ import Button from "../ui/Button"
 import Badge from "../ui/Badge"
 import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData } from "../../types/multimodal"
 import CompareProfiles from "./CompareProfiles"
+import ExplainRoute from "./ExplainRoute"
 import WeatherEffect from "./WeatherEffect"
 import CrowdCurve from "./CrowdCurve"
 import type { GeoLocation } from "../../types/map"
@@ -286,6 +287,19 @@ export default function MultimodalResults({
         </details>
       )}
 
+      {/* Why the first route beat the second (from the ranking's own score breakdown) */}
+      {selectedIndex === 0 && selected.whyFirst && selected.whyFirst.length > 0 && (
+        <section aria-label="Why this route is first" className="space-y-1 rounded-panel border border-brand-100 bg-white p-3 text-xs text-navy-700">
+          <p className="text-sm font-semibold text-navy-900">Why this route beat the next one</p>
+          <ul className="space-y-0.5">
+            {selected.whyFirst.map((reason) => <li key={reason}>• {reason}</li>)}
+          </ul>
+          {selected.isPersonalized && typeof selected.defaultRank === "number" && selected.defaultRank !== 1 && (
+            <p className="font-medium text-brand-800">Without your travel history this route would be #{selected.defaultRank} — TransitDNA moved it up for you.</p>
+          )}
+        </section>
+      )}
+
       {/* Why Recommended Explainable Box */}
       {!selected.profileFit && selected.whyRecommended && selected.whyRecommended.length > 0 && (
         <div className="space-y-2 rounded-panel bg-brand-50 p-4">
@@ -358,6 +372,9 @@ export default function MultimodalResults({
             {selected.confidenceInterval?.explanation ?? "Estimated arrival window based on historical segment variance."}
           </p>
         </div>
+
+        {/* Where every fact on the selected route comes from, and how its score was built */}
+        <ExplainRoute route={selected} />
 
         {/* Same trip, every profile — the profile rules at work, side by side */}
         {onCompareProfiles && <CompareProfiles onCompare={onCompareProfiles} />}

@@ -89,6 +89,8 @@ const ALL_ENTRIES = [
   "src/__tests__/liveAccessibility.test.ts",
   // Weather and crowd made visible (judge-demo plan, phase 5).
   "src/__tests__/weatherCrowdVisibility.test.ts",
+  // Learning made visible: score breakdown, why #1 beat #2, the in-memory learning lab (judge-demo plan, phase 6).
+  "src/__tests__/learningLab.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test
@@ -107,6 +109,7 @@ const ALL_ENTRIES = [
   "src/__tests__/api/exclusionReasons.test.ts",
   "src/__tests__/api/compareProfiles.test.ts",
   "src/__tests__/api/liveReports.test.ts",
+  "src/__tests__/api/demoAndLearning.test.ts",
 ]
 
 const filters = process.argv.slice(2)

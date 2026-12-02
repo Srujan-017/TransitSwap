@@ -22,6 +22,7 @@ const HistoryPage = lazy(() => import("./pages/HistoryPage"))
 const SavedRoutesPage = lazy(() => import("./pages/SavedRoutesPage"))
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"))
 const ResearchPage = lazy(() => import("./pages/ResearchPage"))
+const DemoLabPage = lazy(() => import("./pages/DemoLabPage"))
 // Public (no sign-in) and tiny; loaded only when someone follows a "Photo credits" link.
 const CreditsPage = lazy(() => import("./pages/CreditsPage"))
 
@@ -107,6 +108,14 @@ function AppRoutes() {
           element={
             <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
               <ResearchPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/demo-lab"
+          element={
+            <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
+              <DemoLabPage />
             </Suspense>
           }
         />
