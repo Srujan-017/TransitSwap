@@ -34,21 +34,32 @@ export const LOCALITIES: LocalityEntry[] = [
 const INDEX = LOCALITIES.map((entry) => ({ entry, key: norm(entry.name) }))
 const KIND_ORDER: Record<LocalityEntry["kind"], number> = { locality: 0, metro: 1, bus: 2 }
 
+/**
+ * How well a locality matched: 0 exact name, 1 name starts with the query, 2 a word starts with it, 3 the query
+ * appears inside the name. 0-2 are "strong" matches (listed before online results), 3 is "weak" (listed after).
+ */
+export type LocalityMatchScore = 0 | 1 | 2 | 3
+
 /** Best matches first: exact name, then names starting with the query, then word-prefix, then substring. */
-export function searchLocalities(query: string, limit = 5): LocalityEntry[] {
+export function searchLocalitiesScored(query: string, limit = 5): Array<{ entry: LocalityEntry; score: LocalityMatchScore }> {
   const q = norm(query.split(",")[0] ?? query)
   if (q.length < 2) return []
-  const scored: { entry: LocalityEntry; score: number }[] = []
+  const scored: { entry: LocalityEntry; score: LocalityMatchScore }[] = []
   for (const { entry, key } of INDEX) {
-    let score = -1
+    let score: LocalityMatchScore | -1 = -1
     if (key === q) score = 0
     else if (key.startsWith(q)) score = 1
     else if (key.split(" ").some((word) => word.startsWith(q))) score = 2
     else if (key.includes(q)) score = 3
-    if (score >= 0) scored.push({ entry, score })
+    if (score !== -1) scored.push({ entry, score })
   }
   scored.sort((a, b) => a.score - b.score || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind] || a.entry.name.length - b.entry.name.length)
-  return scored.slice(0, limit).map((s) => s.entry)
+  return scored.slice(0, limit)
+}
+
+/** Best matches first: exact name, then names starting with the query, then word-prefix, then substring. */
+export function searchLocalities(query: string, limit = 5): LocalityEntry[] {
+  return searchLocalitiesScored(query, limit).map((s) => s.entry)
 }
 
 export function toGeoLocation(entry: LocalityEntry): GeoLocation {

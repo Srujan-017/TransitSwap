@@ -128,7 +128,9 @@ export function getProfileWeights(profile?: string): LogisticModelWeights {
     case "cheapest":
       return { cost: 0.60, time: 0.10, walking: 0.10, reliability: 0.10, accessibility: 0.05, crowd: 0.025, weather: 0.025, connectionRisk: 0.05, transfers: 0.05 }
     case "comfort":
-      return { crowd: 0.25, weather: 0.20, walking: 0.20, reliability: 0.15, accessibility: 0.10, time: 0.05, cost: 0.05, connectionRisk: 0.10, transfers: 0.10 }
+      // Comfort: crowd, changes and walking matter most, but time is not ignored (it was 0.05, which let a 173-minute
+      // five-bus trip win). Same total weight as before.
+      return { crowd: 0.25, weather: 0.15, walking: 0.15, reliability: 0.10, accessibility: 0.10, time: 0.15, cost: 0.05, connectionRisk: 0.10, transfers: 0.15 }
     case "standard":
     default:
       return DEFAULT_WEIGHTS

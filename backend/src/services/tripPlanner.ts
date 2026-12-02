@@ -129,6 +129,74 @@ async function selectForProfile(body: MultimodalRequest, policy: ProfilePolicy, 
   return { routes, crowd, excludedRoutes: dedupeExcluded(excludedAll), suitableCount: bestPerOption.size }
 }
 
+const usesAuto = (route: MultimodalRoute) => route.segments.some((segment) => segment.mode === "auto")
+// An auto alternative is only worth showing a standard rider when it saves real time.
+export const STANDARD_AUTO_MIN_SAVING_S = 10 * 60
+// "Comfort" never picks something this much slower than the quickest option on the list.
+export const COMFORT_MAX_SLOWDOWN = 1.5
+const MAX_GENERAL_OPTIONS = 4
+
+/**
+ * Which options a rider without an accessibility profile is shown (the learned ranker orders them afterwards):
+ *  - standard: walking/bus/metro first, as before, plus at most ONE auto option when it saves 10+ minutes;
+ *  - fastest: everything, autos included, so the quickest really is on the list;
+ *  - comfort: everything, but nothing 1.5x slower than the quickest (comfort is not "any length of trip");
+ *  - cheapest: unchanged (no autos were generated).
+ * In bad weather autos already replace long walks for everyone, so the standard rule is not applied then.
+ */
+export function shapeOptionsForProfile<T extends MultimodalRoute>(routes: T[], profile: string, badWeather: boolean): T[] {
+  if (routes.length <= 1) return routes
+  if (profile === "standard" && !badWeather) {
+    const transitOnly = routes.filter((route) => !usesAuto(route))
+    if (transitOnly.length === 0) return routes.slice(0, MAX_GENERAL_OPTIONS)
+    const bestTransit = Math.min(...transitOnly.map((route) => route.totalDurationSeconds))
+    const fasterAuto = routes
+      .filter((route) => usesAuto(route) && route.totalDurationSeconds <= bestTransit - STANDARD_AUTO_MIN_SAVING_S)
+      .sort((a, b) => a.totalDurationSeconds - b.totalDurationSeconds || a.totalFare - b.totalFare)[0]
+    return fasterAuto ? [...transitOnly, fasterAuto] : transitOnly
+  }
+  if (profile === "comfort") {
+    const quickest = Math.min(...routes.map((route) => route.totalDurationSeconds))
+    const reasonable = routes.filter((route) => route.totalDurationSeconds <= quickest * COMFORT_MAX_SLOWDOWN)
+    return (reasonable.length > 0 ? reasonable : routes).slice(0, MAX_GENERAL_OPTIONS)
+  }
+  if (profile === "fastest") {
+    return [...routes].sort((a, b) => a.totalDurationSeconds - b.totalDurationSeconds).slice(0, MAX_GENERAL_OPTIONS)
+  }
+  return routes
+}
+
+const MAX_STANDARD_TRANSIT_OPTIONS = 3
+// Within this much, "fastest" may keep the learned ranker's (cheaper) choice on top.
+const FASTEST_TIE_S = 60
+const CHEAPEST_TIE_RS = 5
+
+/**
+ * The learned ranker orders the options; these guards keep each profile's promise visible on top:
+ *  - fastest: the quickest option is first (unless the ranker's choice is within a minute of it);
+ *  - cheapest: the lowest fare is first (unless within Rs 5);
+ *  - standard: bus/metro options first (at most three), then the one "faster with an auto" option.
+ */
+export function applyObjectiveGuards<T extends MultimodalRoute>(ranked: T[], profile: string, badWeather: boolean): T[] {
+  if (ranked.length <= 1) return ranked
+  const moveToFront = (pick: T) => [pick, ...ranked.filter((route) => route !== pick)]
+  if (profile === "fastest") {
+    const quickest = ranked.reduce((a, b) => (b.totalDurationSeconds < a.totalDurationSeconds ? b : a))
+    return ranked[0].totalDurationSeconds - quickest.totalDurationSeconds > FASTEST_TIE_S ? moveToFront(quickest) : ranked
+  }
+  if (profile === "cheapest") {
+    const cheapest = ranked.reduce((a, b) => (b.totalFare < a.totalFare ? b : a))
+    const ordered = ranked[0].totalFare - cheapest.totalFare > CHEAPEST_TIE_RS ? moveToFront(cheapest) : ranked
+    return ordered.slice(0, MAX_GENERAL_OPTIONS)
+  }
+  if (profile === "standard" && !badWeather) {
+    const transit = ranked.filter((route) => !usesAuto(route)).slice(0, MAX_STANDARD_TRANSIT_OPTIONS)
+    const autos = ranked.filter((route) => usesAuto(route))
+    return transit.length > 0 ? [...transit, ...autos.slice(0, 1)] : ranked.slice(0, MAX_GENERAL_OPTIONS)
+  }
+  return ranked
+}
+
 // Labels, the "why this suits you" explanation, and wheelchair-specific wording for the chosen routes.
 function decorateForProfile(routes: EnrichedRoute[], policy: ProfilePolicy, suitableCount: number) {
   routes.forEach((route, index) => {
@@ -223,7 +291,10 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       suitableCount = selection.suitableCount
       for (const [id, crowd] of selection.crowd) precomputedCrowd.set(id, crowd)
     } else {
-      const routes = await multimodalService.generateRoutes(body, { badWeather: weatherAssessment.bad })
+      // Autos for the first/last mile are offered to "fastest" and "comfort" (and to "standard" as one extra, clearly
+      // labelled faster option, see shapeOptionsForProfile); "cheapest" stays on walking, bus and metro.
+      const withAccessOptions = profile === "fastest" || profile === "comfort" || profile === "standard"
+      const routes = await multimodalService.generateRoutes(body, { badWeather: weatherAssessment.bad, withAccessOptions })
       if (routes.length === 0) {
         throw new AppError(
           "No multimodal route found. The selected locations may be outside the demo transit service area.",
@@ -231,7 +302,8 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
         )
       }
       const partition = await accessibilityService.partitionRoutes(routes, profile)
-      accessibilityFiltered = partition.feasible
+      // Shaped before enrichment, so the reliability simulation only runs for options the rider will see.
+      accessibilityFiltered = shapeOptionsForProfile(partition.feasible, profile, weatherAssessment.bad)
       excludedRoutes = partition.excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))
     }
     const allWalkingMeters = accessibilityFiltered.map((route) => route.totalWalkingMeters)
@@ -350,13 +422,15 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     // Pairwise Logistic Regression ML Learning-to-Rank Engine + TransitDNA Explicit User Preferences
     // For accessibility profiles the order was already decided by the profile's rules (best first); the
     // learned ranker is for everyone else, and personalisation never overrides a safety rule.
-    const { rankedRoutes, statusMessage, isPersonalized } = policy
+    const ranking = policy
       ? {
           rankedRoutes: crowdFiltered,
           statusMessage: `${policy.label} profile rules: autos and metro first, limited walking, no crowded metro, buses only where allowed`,
           isPersonalized: false,
         }
       : await mlPreferenceService.rankRoutes(authUserId, crowdFiltered, profile, userPreferences)
+    const { statusMessage, isPersonalized } = ranking
+    const rankedRoutes = policy ? ranking.rankedRoutes : applyObjectiveGuards(ranking.rankedRoutes, profile, weatherAssessment.bad)
 
     if (policy) decorateForProfile(rankedRoutes, policy, suitableCount)
 
@@ -373,6 +447,21 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       )
       route.isPersonalized = isPersonalized
     })
+
+    // The one auto option a standard rider is shown says plainly what it buys and what it costs.
+    if (profile === "standard" && !weatherAssessment.bad) {
+      const transit = rankedRoutes.filter((route) => !usesAuto(route))
+      const bestTransit = transit.length ? transit.reduce((a, b) => (a.totalDurationSeconds <= b.totalDurationSeconds ? a : b)) : undefined
+      for (const route of rankedRoutes) {
+        if (!usesAuto(route) || !bestTransit) continue
+        const savedMin = Math.round((bestTransit.totalDurationSeconds - route.totalDurationSeconds) / 60)
+        const extraRs = Math.round(route.totalFare - bestTransit.totalFare)
+        route.whyRecommended = [
+          `⚡ Faster with an auto: saves ${savedMin} min for Rs ${extraRs} more than the best bus/metro option`,
+          ...(route.whyRecommended ?? []),
+        ].slice(0, 4)
+      }
+    }
 
     // Bug fix — confirmed by manually testing: a rider near bus stops at both
     // ends of their trip could still see zero bus-involving routes with no

@@ -36,7 +36,7 @@ const offline: RoadLegProvider = {
     return [{ distanceMeters: d, durationSeconds: d / (mode === "walking" ? 1.3 : 8), geometry: { type: "LineString", coordinates: [[origin.longitude, origin.latitude], [destination.longitude, destination.latitude]] } }] as unknown as NormalizedRoute[]
   },
 }
-const PROFILES = ["fastest", "cheapest", "comfort", "wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility"] as const
+const PROFILES = ["standard", "fastest", "cheapest", "comfort", "wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility"] as const
 const HUB = { name: "MG Road", latitude: 12.9756, longitude: 77.6068 }
 
 async function run() {
@@ -142,8 +142,10 @@ async function run() {
   const first = plan.rankedRoutes[0]
   const modes = first.segments.map((s) => s.mode)
   assert(modes.includes("metro") && first.segments.some((s) => s.from?.name === "Challaghatta Metro" || s.to?.name === "Challaghatta Metro"), "wheelchair: auto to Challaghatta Metro, then metro")
+  const standard = await planTrip({ origin: k, destination: HUB, profile: "standard", departureTime: "14:30" })
+  assert(standard.rankedRoutes[0].segments.some((s) => s.mode === "bus" && s.from.name === "Kumbalagodu Bus Stop"), "standard: a bus from Kumbalagodu Bus Stop to the metro")
   const fast = await planTrip({ origin: k, destination: HUB, profile: "fastest", departureTime: "14:30" })
-  assert(fast.rankedRoutes[0].segments.some((s) => s.mode === "bus"), "fastest: a bus from Kumbalagodu Bus Stop to the metro")
+  assert(fast.rankedRoutes[0].segments.some((s) => s.mode === "metro" && s.from.name === "Challaghatta Metro"), "fastest: to Challaghatta Metro (by auto), then metro")
   console.log("   ✅ Kumbalagodu\n")
 
   console.log("7️⃣ TransitDNA learns from trips in the new areas (features are place-independent)...")

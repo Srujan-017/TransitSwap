@@ -77,8 +77,12 @@ const ALL_ENTRIES = [
   // time slots) and B6/B7 (warning de-duplication, wheelchair step-free rule).
   "src/__tests__/crowdTimeSlots.test.ts",
   "src/__tests__/accessibilityRuleGaps.test.ts",
-  // Bengaluru Urban coverage: all 221 localities (incl. Kumbalagodu) x 9 profiles x both directions.
+  // Bengaluru Urban coverage: all 221 localities (incl. Kumbalagodu) x 10 profiles x both directions.
   "src/__tests__/urbanCoverage.test.ts",
+  // Place names: the searched place, never the road it stands on ("Don Bosco" bug).
+  "src/__tests__/geocodingNames.test.ts",
+  // Each general profile keeps its promise; transfers counted per vehicle (judge-demo plan, Phase 1).
+  "src/__tests__/profileObjectives.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test

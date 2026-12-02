@@ -107,6 +107,9 @@ export interface NominatimAddress {
   village?: string
   state?: string
   country?: string
+  // Nominatim names the matched object under its own OSM key (amenity, building, shop, ...) and the
+  // surrounding areas under neighbourhood/suburb/...; only some keys are present on any one result.
+  [key: string]: string | undefined
 }
 
 export interface NominatimResult {
@@ -115,4 +118,11 @@ export interface NominatimResult {
   lat: string
   lon: string
   address?: NominatimAddress
+  /** The matched object's own name, e.g. "Don Bosco Institute of Technology" (absent for unnamed objects). */
+  name?: string
+  /** OSM main key of the matched object ("amenity", "highway", "place", ...). `category` in jsonv2. */
+  class?: string
+  category?: string
+  type?: string
+  addresstype?: string
 }

@@ -765,6 +765,33 @@ function omitNegligibleWalks(segments: RouteSegment[]): RouteSegment[] {
   return segments.filter((segment) => !(segment.mode === "walking" && segment.distanceMeters < MIN_WALK_SEGMENT_M))
 }
 
+/**
+ * Two bus legs in a row on the same route are one ride: merged into a single leg from the first boarding stop to the
+ * last alighting stop (rebuilt with busSegment, so stops, wait and fare are those of one ride). A safety net — the
+ * graph search no longer produces such chains — kept so no candidate source can show "stay on the same bus" as a change.
+ */
+function mergeContinuousRides(segments: RouteSegment[]): RouteSegment[] {
+  const out: RouteSegment[] = []
+  for (const segment of segments) {
+    const previous = out[out.length - 1]
+    const sameRoute =
+      previous && previous.mode === "bus" && segment.mode === "bus" &&
+      previous.transitDetails?.routeId && previous.transitDetails.routeId === segment.transitDetails?.routeId &&
+      previous.to.name === segment.from.name
+    if (sameRoute) {
+      const fromStop = BUS_STOPS.find((stop) => stop.name === previous.from.name)
+      const toStop = BUS_STOPS.find((stop) => stop.name === segment.to.name)
+      const merged = fromStop && toStop ? busSegment(fromStop, toStop) : null
+      if (merged && merged.transitDetails?.routeId === segment.transitDetails?.routeId) {
+        out[out.length - 1] = merged
+        continue
+      }
+    }
+    out.push(segment)
+  }
+  return out
+}
+
 function removeDuplicateCandidates(candidates: RouteSegment[][]): RouteSegment[][] {
   const seen = new Set<string>()
   const unique: RouteSegment[][] = []
@@ -777,11 +804,24 @@ function removeDuplicateCandidates(candidates: RouteSegment[][]): RouteSegment[]
   return unique
 }
 
+/** What vehicle a ride segment is: a bus route, a metro line (its first line), or an auto. */
+function segmentRideKey(segment: RouteSegment): string {
+  if (segment.mode === "bus") return `bus:${segment.transitDetails?.routeId ?? segment.transitDetails?.routeNumber ?? segment.transitDetails?.lineName ?? ""}`
+  if (segment.mode === "metro") return `metro:${segment.transitDetails?.lineName?.split(" + ")[0] ?? ""}`
+  return segment.mode
+}
+
+/**
+ * Number of changes between vehicles: boarding a different bus route, a different metro line (including a line change
+ * inside one metro leg, e.g. Green -> Yellow at RV Road), or switching between auto, metro and bus. Walking is not a
+ * vehicle. (It used to count only mode changes, so bus -> another bus counted as no change.)
+ */
 function calculateTransferCount(segments: RouteSegment[]): number {
-  const rideModes = segments.filter((segment) => segment.mode !== "walking").map((segment) => segment.mode)
+  const rides = segments.filter((segment) => segment.mode !== "walking")
   let transfers = 0
-  for (let i = 1; i < rideModes.length; i++) {
-    if (rideModes[i] !== rideModes[i - 1]) transfers += 1
+  for (let i = 0; i < rides.length; i++) {
+    if (rides[i].mode === "metro") transfers += rides[i].transitDetails?.lineChanges?.length ?? 0
+    if (i > 0 && segmentRideKey(rides[i]) !== segmentRideKey(rides[i - 1])) transfers += 1
   }
   return transfers
 }
@@ -1070,8 +1110,8 @@ interface GraphNode {
 }
 
 type GraphHop =
-  | { mode: "metro"; fromId: string; toId: string; stationPath: string[]; durationSeconds: number; distanceMeters: number; fareEstimate: number }
-  | { mode: "bus"; fromStop: (typeof BUS_STOPS)[0]; toStop: (typeof BUS_STOPS)[0]; durationSeconds: number; distanceMeters: number; fareEstimate: number }
+  | { mode: "metro"; lineId: string; fromId: string; toId: string; stationPath: string[]; durationSeconds: number; distanceMeters: number; fareEstimate: number }
+  | { mode: "bus"; routeId: string; fromStop: (typeof BUS_STOPS)[0]; toStop: (typeof BUS_STOPS)[0]; durationSeconds: number; distanceMeters: number; fareEstimate: number }
   | { mode: "walking"; durationSeconds: number; distanceMeters: number }
   | { mode: "auto"; durationSeconds: number; distanceMeters: number; fareEstimate: number }
 
@@ -1132,7 +1172,7 @@ function buildTransitGraph(): TransitGraph {
         const forwardSegment = metroSegment(fromId, toId, forwardPath)
         if (forwardSegment) {
           addEdge(nodeKey("metro", fromId), nodeKey("metro", toId), {
-            mode: "metro", fromId, toId, stationPath: forwardPath,
+            mode: "metro", lineId: lineDef.id, fromId, toId, stationPath: forwardPath,
             durationSeconds: forwardSegment.durationSeconds, distanceMeters: forwardSegment.distanceMeters, fareEstimate: forwardSegment.estimatedFare,
           })
         }
@@ -1140,7 +1180,7 @@ function buildTransitGraph(): TransitGraph {
         const backwardSegment = metroSegment(toId, fromId, backwardPath)
         if (backwardSegment) {
           addEdge(nodeKey("metro", toId), nodeKey("metro", fromId), {
-            mode: "metro", fromId: toId, toId: fromId, stationPath: backwardPath,
+            mode: "metro", lineId: lineDef.id, fromId: toId, toId: fromId, stationPath: backwardPath,
             durationSeconds: backwardSegment.durationSeconds, distanceMeters: backwardSegment.distanceMeters, fareEstimate: backwardSegment.estimatedFare,
           })
         }
@@ -1156,13 +1196,13 @@ function buildTransitGraph(): TransitGraph {
       const forward = busSegment(fromStop, toStop)
       if (forward) {
         addEdge(nodeKey("bus", fromStop.id), nodeKey("bus", toStop.id), {
-          mode: "bus", fromStop, toStop, durationSeconds: forward.durationSeconds, distanceMeters: forward.distanceMeters, fareEstimate: forward.estimatedFare,
+          mode: "bus", routeId: forward.transitDetails?.routeId ?? "", fromStop, toStop, durationSeconds: forward.durationSeconds, distanceMeters: forward.distanceMeters, fareEstimate: forward.estimatedFare,
         })
       }
       const backward = busSegment(toStop, fromStop)
       if (backward) {
         addEdge(nodeKey("bus", toStop.id), nodeKey("bus", fromStop.id), {
-          mode: "bus", fromStop: toStop, toStop: fromStop, durationSeconds: backward.durationSeconds, distanceMeters: backward.distanceMeters, fareEstimate: backward.estimatedFare,
+          mode: "bus", routeId: backward.transitDetails?.routeId ?? "", fromStop: toStop, toStop: fromStop, durationSeconds: backward.durationSeconds, distanceMeters: backward.distanceMeters, fareEstimate: backward.estimatedFare,
         })
       }
     }
@@ -1206,8 +1246,21 @@ interface SearchLabel {
   walkingMeters: number
   transferCount: number
   lastRideMode: MultimodalMode | null
+  /**
+   * Which vehicle the rider is on: "bus:<routeId>", "metro:<lineId>" or "auto". Boarding a different one is a
+   * transfer — also bus to a different bus, or metro to a different line. (Counting only mode changes let the search
+   * chain one bus route stop by stop as "0 transfers": Hebbal -> Electronic City came out as five bus legs.)
+   */
+  lastRideKey: string | null
   path: SearchPathStep[]
   visited: Set<string>
+}
+
+function rideKeyOf(hop: GraphHop): string | null {
+  if (hop.mode === "bus") return `bus:${hop.routeId}`
+  if (hop.mode === "metro") return `metro:${hop.lineId}`
+  if (hop.mode === "auto") return "auto"
+  return null
 }
 
 function labelSignature(label: SearchLabel): string {
@@ -1304,12 +1357,14 @@ async function searchGraphCandidates(
     const maxAccessM = node.type === "metro" ? ROUTING_CONSTANTS.MAX_WALK_TO_METRO_M : ROUTING_CONSTANTS.MAX_WALK_TO_BUS_M
 
     const dOrigin = haversine(origin.latitude, origin.longitude, node.latitude, node.longitude)
-    if (dOrigin > 0 && dOrigin <= maxAccessM) {
+    // ">= 0": a trip that starts or ends exactly at a station must still be able to start/end there (it used to be
+    // excluded, so a trip to Electronic City station rode on to Bommasandra and took an auto back).
+    if (dOrigin >= 0 && dOrigin <= maxAccessM) {
       startEdges.push({ toNodeKey: node.key, durationSeconds: Math.round(dOrigin / ROUTING_CONSTANTS.WALK_SPEED_MPS), distanceMeters: Math.round(dOrigin) })
     }
 
     const dDest = haversine(node.latitude, node.longitude, destination.latitude, destination.longitude)
-    if (dDest > 0 && dDest <= maxAccessM) {
+    if (dDest >= 0 && dDest <= maxAccessM) {
       endEdges.push({ fromNodeKey: node.key, mode: "walking", durationSeconds: Math.round(dDest / ROUTING_CONSTANTS.WALK_SPEED_MPS), distanceMeters: Math.round(dDest), fareEstimate: 0 })
     }
     if (node.hasAutoHub && dDest > AUTO_EGRESS_MIN_M && dDest <= AUTO_EGRESS_MAX_M) {
@@ -1340,6 +1395,7 @@ async function searchGraphCandidates(
     walkingMeters: e.distanceMeters,
     transferCount: 0,
     lastRideMode: null,
+    lastRideKey: null,
     path: [{ mode: "walking" as MultimodalMode, hop: { mode: "walking", durationSeconds: e.durationSeconds, distanceMeters: e.distanceMeters }, fromNodeKey: "ORIGIN", toNodeKey: e.toNodeKey }],
     visited: new Set([e.toNodeKey]),
   }))
@@ -1363,6 +1419,7 @@ async function searchGraphCandidates(
           walkingMeters: current.walkingMeters + (endEdge.mode === "walking" ? endEdge.distanceMeters : 0),
           transferCount: current.transferCount,
           lastRideMode: current.lastRideMode,
+          lastRideKey: current.lastRideKey,
           path: [...current.path, {
             mode: endEdge.mode,
             hop: endEdge.mode === "walking"
@@ -1393,8 +1450,12 @@ async function searchGraphCandidates(
             if (targetNode && ctx.excludeIds.has(targetNode.id)) continue
             if (current.visited.has(edge.toNodeKey)) continue
 
-            const isNewRide = isRideMode(edge.hop.mode) && edge.hop.mode !== current.lastRideMode
-            const newTransferCount = current.transferCount + (isNewRide && current.lastRideMode !== null ? 1 : 0)
+            // Riding on along the same bus route or metro line in a second hop is never useful: the direct edge
+            // from the first stop already covers it (and would not wait for the same bus twice).
+            const rideKey = rideKeyOf(edge.hop)
+            if (rideKey !== null && lastStep.mode !== "walking" && rideKeyOf(lastStep.hop) === rideKey) continue
+            const isNewRide = rideKey !== null && rideKey !== current.lastRideKey
+            const newTransferCount = current.transferCount + (isNewRide && current.lastRideKey !== null ? 1 : 0)
             if (newTransferCount > MAX_SEARCH_TRANSFERS) continue
 
             const fare = edge.hop.mode === "walking" ? 0 : (edge.hop as { fareEstimate: number }).fareEstimate
@@ -1407,6 +1468,7 @@ async function searchGraphCandidates(
               walkingMeters: current.walkingMeters + walking,
               transferCount: newTransferCount,
               lastRideMode: isRideMode(edge.hop.mode) ? edge.hop.mode : current.lastRideMode,
+              lastRideKey: rideKey ?? current.lastRideKey,
               path: [...current.path, { mode: edge.hop.mode, hop: edge.hop, fromNodeKey: current.nodeKey, toNodeKey: edge.toNodeKey }],
               visited: new Set([...current.visited, edge.toNodeKey]),
             })
@@ -1644,6 +1706,11 @@ export interface GenerateRoutesOptions {
    * candidate is left without one, so a trip is never left without an answer).
    */
   badWeather?: boolean
+  /**
+   * Also offer autos for the first and last mile (and a door-to-door auto) to a rider without an accessibility
+   * profile — so "fastest" can pick auto -> metro when that really is quicker, and "comfort" can avoid a long walk.
+   */
+  withAccessOptions?: boolean
 }
 
 function normalizeRequestLocation(location: MultimodalRequest["origin"], fallbackName: string): SegmentLocation {
@@ -1696,7 +1763,7 @@ export const multimodalService = {
     ])
     // Autos for the first/last mile and a door-to-door auto: for accessibility profiles up front,
     // for everyone else only if nothing else is found (below).
-    const needsAccessCandidates = isPolicyProfile(request.profile) || Boolean(options.badWeather)
+    const needsAccessCandidates = isPolicyProfile(request.profile) || Boolean(options.badWeather) || Boolean(options.withAccessOptions)
     const busAllowed = isPolicyProfile(request.profile) ? PROFILE_POLICIES[request.profile].bus !== "never" : true
     const accessResults = needsAccessCandidates ? await generateAccessCandidates(ctx, origin, destination, busAllowed) : []
     const generated: Array<RouteSegment[] | null> = [...patternResults, ...graphResults, ...accessResults]
@@ -1705,7 +1772,7 @@ export const multimodalService = {
     // access walk of 0m when the origin IS the station) before validation,
     // instead of surfacing "Walk 0 m to X" with a two-identical-coordinate
     // geometry in the final route.
-    const cleaned = generated.map((segments) => (segments ? omitNegligibleWalks(segments) : segments))
+    const cleaned = generated.map((segments) => (segments ? mergeContinuousRides(omitNegligibleWalks(segments)) : segments))
 
     const validCandidates = cleaned.filter((segments): segments is RouteSegment[] => (
       validateCandidate(segments, origin, destination) && !ridesAwayFromDestination(segments, destination)

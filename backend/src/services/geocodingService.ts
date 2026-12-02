@@ -2,7 +2,7 @@ import axios from "axios"
 import type { GeoLocation, NominatimResult } from "../types/routing"
 import { AppError } from "../middleware/errorHandler"
 import { createTtlCache } from "../utils/ttlCache"
-import { searchLocalities, toGeoLocation } from "./localityService"
+import { searchLocalitiesScored, toGeoLocation } from "./localityService"
 
 const NOMINATIM_BASE = "https://nominatim.openstreetmap.org"
 // left,top,right,bottom (lon/lat) around Bengaluru and its metro/bus corridors.
@@ -71,7 +71,7 @@ export const geocodingService = {
     }
 
     const result: GeoLocation = {
-      name: extractShortName(response.data),
+      name: extractReverseName(response.data),
       address: response.data.display_name,
       latitude: lat,
       longitude: lng,
@@ -86,9 +86,13 @@ export const geocodingService = {
     const cached = searchCache.get(cacheKey)
     if (cached) return cached
 
-    // The offline gazetteer (all Bengaluru Urban localities + every station/stop) answers first; Nominatim adds
-    // street-level and out-of-district places after it, and if Nominatim is unavailable the local matches still return.
-    const local = searchLocalities(query, 5).map(toGeoLocation)
+    // The offline gazetteer (all Bengaluru Urban localities + every station/stop) answers first when it matches the
+    // name strongly (exact / starts with / a word starts with); Nominatim's places (colleges, buildings, streets, places
+    // outside the district) come next; weak local matches (the text only appears inside a name) come last. If Nominatim
+    // is unavailable the local matches still return.
+    const scoredLocal = searchLocalitiesScored(query, 5)
+    const local = scoredLocal.filter((s) => s.score <= 2).map((s) => toGeoLocation(s.entry))
+    const weakLocal = scoredLocal.filter((s) => s.score === 3).map((s) => toGeoLocation(s.entry))
 
     let remote: GeoLocation[] = []
     let remoteError: unknown = null
@@ -121,7 +125,7 @@ export const geocodingService = {
       remoteError = err
     }
 
-    if (remoteError && local.length === 0) {
+    if (remoteError && local.length === 0 && weakLocal.length === 0) {
       const err = remoteError
       if (axios.isAxiosError(err)) {
         if (err.code === "ECONNABORTED") {
@@ -132,9 +136,10 @@ export const geocodingService = {
       throw err
     }
 
-    // Local matches first; drop a remote hit that is the same spot (within ~150 m) as one already listed.
+    // Strong local matches, then online places, then weak local matches; a hit that is the same spot (within
+    // ~150 m) as one already listed is dropped.
     const results = [...local]
-    for (const hit of remote) {
+    for (const hit of [...remote, ...weakLocal]) {
       const duplicate = results.some((r) => Math.abs(r.latitude - hit.latitude) < 0.0014 && Math.abs(r.longitude - hit.longitude) < 0.0014)
       if (!duplicate) results.push(hit)
     }
@@ -146,15 +151,57 @@ export const geocodingService = {
   },
 }
 
-function extractShortName(result: NominatimResult): string {
-  const addr = result.address
-  if (!addr) return result.display_name.split(",")[0].trim()
-  const name =
-    addr.road ??
-    addr.suburb ??
-    addr.city ??
-    addr.town ??
-    addr.village ??
-    result.display_name.split(",")[0]
-  return name.trim()
+// The matched object's own OSM key, where Nominatim puts its name inside `address` (e.g. amenity: "Don Bosco
+// Institute of Technology"). Checked before the surrounding areas so a college, station or shop is called by its name.
+const POI_KEYS = [
+  "amenity", "building", "shop", "office", "tourism", "leisure", "railway", "aeroway", "historic",
+  "man_made", "healthcare", "craft", "club", "emergency",
+] as const
+// The surrounding areas, smallest first.
+const AREA_KEYS = ["neighbourhood", "quarter", "hamlet", "suburb", "village", "town", "city_district", "city"] as const
+
+function isRoadHit(result: NominatimResult): boolean {
+  return result.class === "highway" || result.category === "highway" || result.addresstype === "road"
+}
+
+function firstOf(address: NominatimResult["address"], keys: readonly string[]): string | undefined {
+  for (const key of keys) {
+    const value = address?.[key]?.trim()
+    if (value) return value
+  }
+  return undefined
+}
+
+/**
+ * The short name shown for a search result: the place the rider searched for, never the road it stands on. Searching
+ * "Don Bosco" returns the college with `name: "Don Bosco Institute of Technology"` and `address.road:
+ * "Bengaluru-Mysuru Expressway"` — the college's own name is the answer. A road is only used when the result IS a road,
+ * or when nothing else is known.
+ */
+export function extractShortName(result: NominatimResult): string {
+  const own = result.name?.trim()
+  if (own && !isRoadHit(result)) return own
+  const poi = firstOf(result.address, POI_KEYS)
+  if (poi) return poi
+  if (own) return own
+  const area = firstOf(result.address, AREA_KEYS)
+  if (area) return area
+  return (result.address?.road ?? result.display_name.split(",")[0]).trim()
+}
+
+/**
+ * The name for a clicked map point: a named place if the point is one, otherwise "Near <road>, <area>" — honest that the
+ * point is on (or near) that road rather than pretending the road is the destination.
+ */
+export function extractReverseName(result: NominatimResult): string {
+  const own = result.name?.trim()
+  if (own && !isRoadHit(result)) return own
+  const poi = firstOf(result.address, POI_KEYS)
+  if (poi) return poi
+  const road = result.address?.road?.trim() ?? (own && isRoadHit(result) ? own : undefined)
+  const area = firstOf(result.address, AREA_KEYS)
+  if (road && area) return `Near ${road}, ${area}`
+  if (road) return `Near ${road}`
+  if (area) return area
+  return result.display_name.split(",")[0].trim()
 }

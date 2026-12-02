@@ -4,3 +4,6 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# Raw downloads used by the data-build scripts (only the derived files under src/data are committed)
+scripts/data/raw/
