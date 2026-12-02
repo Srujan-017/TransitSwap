@@ -103,6 +103,8 @@ export interface MLStatusResponse {
   weights: LogisticModelWeights
   samplesUntilPersonalized?: number
   history?: Array<{ at: string; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
+  /** The weights learning started from (the profile's defaults with the rider's stated preferences). */
+  startingWeights?: Record<string, number>
   modelMetrics?: {
     trainAccuracy: number
     testAccuracy?: number

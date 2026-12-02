@@ -16,6 +16,7 @@ import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
 import { BUS_SPEED_MPS, BUS_DISTANCE_FACTOR, headwayAt, nextBuses } from "./busTimetable"
 import { BAD_WEATHER_MAX_WALK_M } from "./weatherService"
 import { createTtlCache } from "../utils/ttlCache"
+import { roadSpeedMps, trafficAdjustedSeconds } from "./roadTraffic"
 import { parseLocalDateTime, formatClockTime } from "../utils/dateTime"
 import type { NormalizedRoute, TransportMode } from "../types/routing"
 import type {
@@ -48,7 +49,7 @@ export const ROUTING_CONSTANTS = {
   // train/bus regardless of line or route) were replaced by each line's/
   // route's own frequencyMinutes field (see metroSegment()/busSegment() below).
   BUS_SPEED_MPS, // shared with the bus timetable (busTimetable.ts) so a bus's clock times match its route duration
-  AUTO_SPEED_MPS: 4.2,
+  // Auto speed is no longer a constant: it follows Bengaluru's typical road speed for the hour (roadTraffic.ts).
   // Phase 9 — these 3 distance-inflation factors were previously inline
   // literals (1.15, 1.35, 1.25) at their one call site each. Named and moved
   // here so the sensitivity sweep can cover them too, per
@@ -247,6 +248,9 @@ interface RoadContext {
   // When this request stops waiting for the road router: a leg not answered by then keeps its straight-line estimate. Without a
   // limit, a slow or overloaded router made a journey search take as long as all its legs' timeouts added together.
   deadlineAt: number
+  // When the trip starts (India Standard Time): autos and cabs move at Bengaluru's typical road speed for that hour
+  // (roadTraffic.ts), not at the router's empty-road speed.
+  departAt: Date
 }
 
 // How long one search may spend waiting for road legs (finding candidates), and then for snapping the chosen routes' metro and
@@ -285,13 +289,14 @@ export function setMultimodalRoadLegProviderForTesting(provider: RoadLegProvider
 // (it was ten minutes): the second search of a trip, including the demo trips, is instant and keeps its street-accurate path.
 const sharedRoadLegCache = createTtlCache<RoadLegEstimate>({ ttlMs: 6 * 60 * 60 * 1000, maxEntries: 2000 })
 
-function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs: number = roadBudgetMs): RoadContext {
+function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs: number = roadBudgetMs, departAt: Date = new Date()): RoadContext {
   return {
     provider: roadLegProviderOverride ?? routingService,
     cache: new Map(),
     excludeIds,
     sharedCacheEnabled: roadLegProviderOverride === null,
     deadlineAt: Date.now() + budgetMs,
+    departAt,
   }
 }
 
@@ -663,7 +668,11 @@ async function autoSegment(
   toLat: number,
   toLng: number,
 ): Promise<RouteSegment> {
-  const leg = await bestEffortRoadLeg(ctx, "driving", fromLat, fromLng, toLat, toLng, ROUTING_CONSTANTS.AUTO_DISTANCE_FACTOR, ROUTING_CONSTANTS.AUTO_SPEED_MPS)
+  // The router's road distance and path, but not its empty-road time: an auto takes the longer of that and the distance
+  // at Bengaluru's typical speed for the hour of the trip (TomTom Traffic Index 2025, see roadTraffic.ts).
+  const speedMps = roadSpeedMps(ctx.departAt)
+  const leg = await bestEffortRoadLeg(ctx, "driving", fromLat, fromLng, toLat, toLng, ROUTING_CONSTANTS.AUTO_DISTANCE_FACTOR, speedMps)
+  const durationSeconds = trafficAdjustedSeconds(leg.durationSeconds, leg.distanceMeters, ctx.departAt)
   const distKm = leg.distanceMeters / 1000
   const fare = Math.round(FARE_CONFIG.auto.basefare + distKm * FARE_CONFIG.auto.perKm)
   return {
@@ -672,7 +681,7 @@ async function autoSegment(
     from: { name: fromName, latitude: fromLat, longitude: fromLng },
     to: { name: toName, latitude: toLat, longitude: toLng },
     distanceMeters: leg.distanceMeters,
-    durationSeconds: leg.durationSeconds,
+    durationSeconds,
     estimatedFare: fare,
     instruction: `Take Auto from ${fromName} to ${toName}`,
     geometry: leg.geometry,
@@ -1400,7 +1409,7 @@ async function searchGraphCandidates(
       const autoDistance = Math.round(dDest * ROUTING_CONSTANTS.AUTO_DISTANCE_FACTOR)
       endEdges.push({
         fromNodeKey: node.key, mode: "auto",
-        durationSeconds: Math.round(autoDistance / ROUTING_CONSTANTS.AUTO_SPEED_MPS), distanceMeters: autoDistance,
+        durationSeconds: Math.round(autoDistance / roadSpeedMps(ctx.departAt)), distanceMeters: autoDistance,
         fareEstimate: Math.round(FARE_CONFIG.auto.basefare + (autoDistance / 1000) * FARE_CONFIG.auto.perKm),
       })
     }
@@ -1775,7 +1784,8 @@ export const multimodalService = {
     // Phase 4 fix (B4) — stations/stops an admin has deactivated are kept out
     // of every candidate pattern generated below (see RoadContext.excludeIds).
     const inactiveIds = await accessibilityService.getInactiveStationIds()
-    const ctx = createRoadContext(inactiveIds)
+    // Autos and cabs move at the typical road speed for the hour the trip starts ("now" when no time was chosen).
+    const ctx = createRoadContext(inactiveIds, roadBudgetMs, parseLocalDateTime(request.departureTime) ?? new Date())
 
     // Phase 6 — the 4 fixed patterns (unchanged) run alongside the new
     // bounded graph search, not instead of it. Every candidate from both

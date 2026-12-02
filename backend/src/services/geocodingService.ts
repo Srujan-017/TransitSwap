@@ -193,11 +193,21 @@ export function extractShortName(result: NominatimResult): string {
  * The name for a clicked map point: a named place if the point is one, otherwise "Near <road>, <area>" — honest that the
  * point is on (or near) that road rather than pretending the road is the destination.
  */
+// Names that say what a thing is but not where it is — "Platform 1", "Gate 2", "Entrance B" — or are only a code ("A",
+// "12"). A map click on one gives the name with its road or area, e.g. "Platform 1, Mahatma Gandhi Road".
+const GENERIC_NAME = /^(platform|gate|entrance|entry|exit|parking|car park|lift|elevator|escalator|toilet|stairs?|staircase|bay|block|wing|tower|building|shed|shelter)\b/i
+
+function withWhere(name: string, result: NominatimResult): string {
+  if (!GENERIC_NAME.test(name) && !/^[\p{L}\p{N}]{1,3}$/u.test(name)) return name
+  const where = result.address?.road?.trim() ?? firstOf(result.address, AREA_KEYS)
+  return where && !name.includes(where) ? `${name}, ${where}` : name
+}
+
 export function extractReverseName(result: NominatimResult): string {
   const own = result.name?.trim()
-  if (own && !isRoadHit(result)) return own
+  if (own && !isRoadHit(result)) return withWhere(own, result)
   const poi = firstOf(result.address, POI_KEYS)
-  if (poi) return poi
+  if (poi) return withWhere(poi, result)
   const road = result.address?.road?.trim() ?? (own && isRoadHit(result) ? own : undefined)
   const area = firstOf(result.address, AREA_KEYS)
   if (road && area) return `Near ${road}, ${area}`

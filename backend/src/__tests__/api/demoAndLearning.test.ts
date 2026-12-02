@@ -65,6 +65,34 @@ async function run() {
     }
     await UserPreferenceModel.deleteMany({ userId: user.userId })
     console.log("   ✅ visible learning\n")
+
+    console.log("3️⃣ A model trained before history existed shows its starting weights...")
+    await UserPreferenceModel.create({
+      userId: user.userId, isPersonalized: true, sampleCount: 9, trainAccuracy: 100, lastTrainedAt: new Date(),
+      weights: { time: 0.6, cost: 0.01, walking: 0.8, reliability: 0.01, accessibility: 0.3, crowd: 0.1, weather: 0.1, connectionRisk: 0.01, transfers: 0.1 },
+    })
+    const noHistory = await mlPreferenceService.getModelStatus(user.userId, "standard")
+    assert((noHistory.history ?? []).length === 0 && typeof noHistory.startingWeights?.time === "number", "no snapshots yet, but the starting weights are returned")
+    await UserPreferenceModel.deleteMany({ userId: user.userId })
+    console.log("   ✅ starting weights\n")
+
+    console.log("4️⃣ When Standard's rule (not the score) puts bus and metro first, the reason says so...")
+    // A rider whose model only values speed: at 06:30 an auto (24 km/h then) beats every bus/metro option on the score,
+    // but Standard still lists bus and metro first. That is the rule's doing, and must not be credited to TransitDNA.
+    await UserPreferenceModel.create({
+      userId: user.userId, isPersonalized: true, sampleCount: 12, trainAccuracy: 100, lastTrainedAt: new Date(),
+      weights: { time: 3.0, cost: 0.01, walking: 0.01, reliability: 0.01, accessibility: 0.01, crowd: 0.01, weather: 0.01, connectionRisk: 0.01, transfers: 0.01 },
+    })
+    const early = await planTrip({ ...trip, profile: "standard", departureTime: "2026-12-07T06:30" }, { userId: user.userId })
+    const usesAuto = (r: (typeof early.rankedRoutes)[number]) => r.segments.some((s) => s.mode === "auto")
+    const first = early.rankedRoutes[0]
+    const autoScoredHigher = early.rankedRoutes.some((r) => usesAuto(r) && (r.transitDnaScore ?? 0) > (first?.transitDnaScore ?? 0))
+    assert(Boolean(first) && !usesAuto(first), "Standard lists a bus/metro route first")
+    assert(autoScoredHigher, "the speed-only model scored the auto higher (so the rule decided the order)")
+    assert(/^Listed first because Standard/.test(first?.whyFirst?.[0] ?? ""), `the reason is Standard's rule (got ${first?.whyFirst?.[0]})`)
+    assert(first?.defaultRank === undefined || first.defaultRank === 1, `no "TransitDNA moved it up" claim for a place the rule gave (defaultRank ${first?.defaultRank})`)
+    await UserPreferenceModel.deleteMany({ userId: user.userId })
+    console.log("   ✅ honest reasons\n")
   } finally {
     setMultimodalRoadLegProviderForTesting(null)
   }

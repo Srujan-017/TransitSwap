@@ -91,6 +91,9 @@ const ALL_ENTRIES = [
   "src/__tests__/weatherCrowdVisibility.test.ts",
   // Learning made visible: score breakdown, why #1 beat #2, the in-memory learning lab (judge-demo plan, phase 6).
   "src/__tests__/learningLab.test.ts",
+  // Found on the live site: the server must keep India time on a UTC host, and autos move at Bengaluru's real road speeds.
+  "src/__tests__/timezone.test.ts",
+  "src/__tests__/roadTraffic.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test
@@ -134,6 +137,9 @@ const KNOWN_FAILURES = {}
 const tsNodeScript = path.join(ROOT, "node_modules", "ts-node", "dist", "bin.js")
 
 const PER_ENTRY_TIMEOUT_MS = Number(process.env.TEST_ENTRY_TIMEOUT_MS) || 120_000
+// Sweeps that plan every locality for every profile (221 x 10 trips) need longer than one ordinary test file.
+const LONG_ENTRIES = { "src/__tests__/urbanCoverage.test.ts": 360_000 }
+const timeoutFor = (entry) => Math.max(PER_ENTRY_TIMEOUT_MS, LONG_ENTRIES[entry] ?? 0)
 const STRICT_DB = Boolean(process.env.CI || process.env.REQUIRE_DB)
 const SKIP_MARKER = /SKIPPED/
 
@@ -187,7 +193,8 @@ function runEntry(entry) {
     const child = spawn(process.execPath, [tsNodeScript, "--transpile-only", entry], {
       cwd: ROOT,
       // Fixed clear weather: tests must not call the weather service over the network.
-      env: { ...process.env, WEATHER_SOURCE: process.env.WEATHER_SOURCE || "clear" },
+      // TZ: tests run in India Standard Time, as the server does (src/config/timezone.ts), whatever the machine's own zone.
+      env: { ...process.env, TZ: "Asia/Kolkata", WEATHER_SOURCE: process.env.WEATHER_SOURCE || "clear" },
       stdio: ["ignore", "pipe", "pipe"],
     })
     const chunks = []
@@ -204,7 +211,7 @@ function runEntry(entry) {
     const timer = setTimeout(() => {
       timedOut = true
       child.kill("SIGKILL")
-    }, PER_ENTRY_TIMEOUT_MS)
+    }, timeoutFor(entry))
 
     let spawnError = null
     child.on("error", (err) => { spawnError = err })
@@ -263,7 +270,7 @@ async function main() {
       const hadDb = Boolean(process.env.MONGODB_URI)
 
       if (res.timedOut) {
-        console.error(`\n⚠️  ${entry} did not finish within ${PER_ENTRY_TIMEOUT_MS / 1000}s and was killed.`)
+        console.error(`\n⚠️  ${entry} did not finish within ${timeoutFor(entry) / 1000}s and was killed.`)
         if (mongod) {
           await mongod.stop().catch(() => {})
           mongod = await startMongod()

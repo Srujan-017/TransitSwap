@@ -1,3 +1,5 @@
+// First: every Date in the server uses India Standard Time, whatever the host's own zone (see config/timezone.ts).
+import "./config/timezone"
 import express, { type Request, type Response } from "express"
 import cors from "cors"
 import helmet from "helmet"

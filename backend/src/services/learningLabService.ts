@@ -75,14 +75,36 @@ async function candidatesFor(trip: { origin: MultimodalRequest["origin"]; destin
 
 const round = (w: Record<string, number>) => Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.round(v * 1000) / 1000]))
 
+/** Runs fn over items, at most `limit` at a time, keeping the order. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++
+      results[index] = await fn(items[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return results
+}
+
+// Trips planned at the same time. One after another, the nine plans took about 50 s on the live server — too long to
+// wait for in a demonstration; a few at a time keeps within what the free road router allows.
+const PLANS_AT_ONCE = 4
+
 export async function runLearningLab(persona: PersonaId, steps = 8, day = "2026-12-07"): Promise<LearningLabResult> {
   const who = PERSONAS[persona]
   const samples: TrainingSample[] = []
   const out: LearningStep[] = []
   let model = new PairwiseLogisticRegression()
+  // Every step's trip and the probe trip are planned first; the rider then "chooses" step by step, as before.
+  const stepTrips = Array.from({ length: steps }, (_, i) => ({ trip: TRIPS[i % TRIPS.length], departureTime: `${day}T${i % 2 === 0 ? "08:45" : "14:30"}` }))
+  const planned = await mapLimit([...stepTrips, { trip: PROBE_TRIP, departureTime: `${day}T08:45` }], PLANS_AT_ONCE, (job) => candidatesFor(job.trip, job.departureTime))
+  const probeRoutes = planned[steps]
   for (let i = 0; i < steps; i++) {
-    const trip = TRIPS[i % TRIPS.length]
-    const routes = await candidatesFor(trip, `${day}T${i % 2 === 0 ? "08:45" : "14:30"}`)
+    const trip = stepTrips[i].trip
+    const routes = planned[i]
     if (routes.length < 2) continue
     const chosen = who.pick(routes)
     const chosenVector = extractRouteFeatures(chosen, routes).featureArray
@@ -99,7 +121,6 @@ export async function runLearningLab(persona: PersonaId, steps = 8, day = "2026-
   }
   const defaults = getProfileWeights("standard") as unknown as Record<string, number>
   const learned = model.getWeightsObject() as unknown as Record<string, number>
-  const probeRoutes = await candidatesFor(PROBE_TRIP, `${day}T08:45`)
   const order = (weights: Record<string, number>) => scoreCandidates(probeRoutes, weights).sort((a, b) => b.score - a.score).map((s) => describeLegs(s.route))
   const before = order(defaults)
   const after = order(learned)

@@ -243,8 +243,8 @@ export default function DemoLabPage() {
       <Card icon={<Database className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="Where the data comes from"
         what="What is real, what is assumed and what is synthetic — the same list as on the Credits page.">
         <ul className="space-y-1 text-xs text-navy-700">
-          <li><strong>Real:</strong> BMTC bus numbers, stops, timetables and fares (community GTFS feed, ODbL); metro crowding (BMRCL hourly ridership, RTI 2025); metro fares (BMRCL chart); station positions, lifts and wheelchair access (OpenStreetMap); 221 locality names (OpenStreetMap); live weather (Open-Meteo).</li>
-          <li><strong>Assumed:</strong> walking paces per profile (from gait studies), change buffers, cab tariffs, train capacity for crowding.</li>
+          <li><strong>Real:</strong> BMTC bus numbers, stops, timetables and fares (community GTFS feed, ODbL); metro crowding (BMRCL hourly ridership, RTI 2025); metro fares (BMRCL chart); station positions, lifts and wheelchair access (OpenStreetMap); 221 locality names (OpenStreetMap); live weather (Open-Meteo); rush-hour road speeds for autos and cabs (TomTom Traffic Index 2025).</li>
+          <li><strong>Assumed:</strong> walking paces per profile (from gait studies), change buffers, cab tariffs, train capacity for crowding, road speeds at night and either side of the rush hours.</li>
           <li><strong>Synthetic:</strong> bus-stop accessibility, bus crowding, station details OpenStreetMap does not map.</li>
         </ul>
       </Card>

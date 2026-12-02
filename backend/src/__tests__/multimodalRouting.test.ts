@@ -1,3 +1,4 @@
+import { trafficAdjustedSeconds } from "../services/roadTraffic"
 import assert from "assert/strict"
 import {
   multimodalService,
@@ -250,7 +251,8 @@ async function run() {
     const osrmRoutes = await multimodalService.generateRoutes({ origin: kempegowdaBusStation, destination: farEast })
     const osrmAuto = findByModes(osrmRoutes, "walking>metro>auto").segments.find((segment) => segment.mode === "auto")!
     assert.equal(osrmAuto.distanceMeters, 777, "auto road leg should use OSRM-derived driving metrics when available")
-    assert.equal(osrmAuto.durationSeconds, 111)
+    // The router's time (111 s) is kept only when it is not faster than Bengaluru's typical road speed for the hour.
+    assert.equal(osrmAuto.durationSeconds, trafficAdjustedSeconds(111, 777, new Date()))
 
     const osrmWalk = osrmRoutes[0].segments.find((segment) => segment.mode === "walking")!
     assert.equal(osrmWalk.distanceMeters, 333, "walking road leg should use provider metrics when available")

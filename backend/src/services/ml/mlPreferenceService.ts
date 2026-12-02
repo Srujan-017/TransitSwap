@@ -82,6 +82,8 @@ export interface MLStatusResponse {
   samplesUntilPersonalized?: number
   /** How the learned weights moved, one snapshot per retraining (phase 6). */
   history?: Array<{ at: string; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
+  /** The weights learning started from (the profile's defaults with the rider's stated preferences). */
+  startingWeights?: Record<string, number>
   modelMetrics?: {
     trainAccuracy: number
     testAccuracy?: number
@@ -474,6 +476,8 @@ export const mlPreferenceService = {
           weights: personalizedWeights,
           samplesUntilPersonalized: 0,
           history: (stored.history ?? []).map((h) => ({ at: new Date(h.at).toISOString(), sampleCount: h.sampleCount, weights: h.weights, trainAccuracy: h.trainAccuracy, testAccuracy: h.testAccuracy })),
+          // A model trained before history was recorded has no snapshots yet; the starting weights still show how far it moved.
+          startingWeights: { ...profileWeights },
           modelMetrics: {
             trainAccuracy: stored.trainAccuracy,
             testAccuracy: stored.testAccuracy,

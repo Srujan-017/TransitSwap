@@ -20,6 +20,7 @@ const DATA_SOURCES = [
   { name: "Metro stations", by: "OpenStreetMap via the Overpass API", href: "https://www.openstreetmap.org/copyright", note: "Station positions, wheelchair access and mapped lifts and escalators. ODbL." },
   { name: "Metro fares", by: "BMRCL fare chart (from 9 Feb 2025)", href: "https://english.bmrc.co.in/", note: "Distance slabs from Rs 10 to Rs 90." },
   { name: "Localities", by: "OpenStreetMap via Nominatim", href: "https://nominatim.org/", note: "Names and centres of 221 Bengaluru Urban localities. ODbL." },
+  { name: "Road speeds", by: "TomTom Traffic Index 2025 (Bengaluru)", href: "https://www.tomtom.com/traffic-index/bengaluru-traffic/", note: "How fast autos and cabs move: 14.6 km/h in the morning rush, 13.2 km/h in the evening rush, 16.6 km/h on average. Night and shoulder-hour speeds are assumptions." },
 ]
 
 /** Public page: who took every photograph on the site, where it is from and under which licence. */

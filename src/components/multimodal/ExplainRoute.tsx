@@ -11,9 +11,10 @@ export function legSource(segment: RouteSegment): string {
   if (segment.mode === "bus") return `Bus ${segment.transitDetails?.routeNumber ?? ""}: route, stops, timetable and fare from BMTC's data (community GTFS feed, ODbL); times are approximate. Crowding on the bus is a synthetic model.`
   if (segment.mode === "metro") return "Metro: fare from BMRCL's distance chart; crowding from BMRCL's hourly ridership (RTI, 2025); station positions and lifts from OpenStreetMap."
   if (segment.mode === "auto") {
-    if (segment.vehicle === "accessible_cab") return "Wheelchair-accessible cab: assumed fare (Rs 100 + Rs 22/km) and a 15-minute booking wait — no official tariff exists."
-    if (segment.vehicle === "cab") return "App cab: assumed fare (Rs 60 + Rs 20/km)."
-    return "Auto: Bengaluru auto-rickshaw meter fare (Rs 30 + Rs 15/km estimate)."
+    const time = "Time: the road distance (OpenStreetMap routing) at Bengaluru's typical traffic speed for that hour (TomTom Traffic Index 2025: 14.6 km/h in the morning rush, 13.2 km/h in the evening rush)."
+    if (segment.vehicle === "accessible_cab") return `Wheelchair-accessible cab: assumed fare (Rs 100 + Rs 22/km) and a 15-minute booking wait — no official tariff exists. ${time}`
+    if (segment.vehicle === "cab") return `App cab: assumed fare (Rs 60 + Rs 20/km). ${time}`
+    return `Auto: Bengaluru auto-rickshaw meter fare (Rs 30 + Rs 15/km estimate). ${time}`
   }
   return "Walk: path and time from OpenStreetMap walking routing (or a straight-line estimate when the router is unavailable), at the profile's walking pace."
 }

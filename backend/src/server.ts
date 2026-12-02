@@ -1,3 +1,5 @@
+// First: every Date in the server uses India Standard Time, whatever the host's own zone (see config/timezone.ts).
+import "./config/timezone"
 import app from "./app"
 import { connectDB } from "./config/db"
 import { env } from "./config/env"

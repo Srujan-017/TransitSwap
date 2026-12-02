@@ -500,12 +500,26 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     let { statusMessage, isPersonalized } = ranking
     let rankedRoutes = policy ? ranking.rankedRoutes : applyObjectiveGuards(ranking.rankedRoutes, profile, weatherAssessment.bad)
 
-    // The first route's "why it beat the second" is worked out on the final order (after the profile's guards).
+    // The first route's "why it beat the second" is worked out on the final order (after the profile's guards). When a
+    // guard, not the score, put it first (Standard lists bus and metro before the auto even if the score preferred the
+    // auto), the reason is the guard — listing the features it happened to win on would credit the wrong thing.
     if (!policy) {
       for (const route of rankedRoutes) delete route.whyFirst
       if (rankedRoutes.length >= 2) {
-        const reasons = explainFirst(rankedRoutes[0], rankedRoutes[1], isPersonalized)
+        const guardDecided = rankedRoutes[0] !== ranking.rankedRoutes[0]
+        const reasons = guardDecided ? [] : explainFirst(rankedRoutes[0], rankedRoutes[1], isPersonalized)
         rankedRoutes[0].whyFirst = reasons.length > 0 ? reasons : [GUARD_REASONS[profile] ?? "Listed first by this profile's rule."]
+      }
+      // "Without your travel history this route would be #N": the default-weights order with the same guards applied, so
+      // a place the profile's rule gave a route is not credited to TransitDNA.
+      if (isPersonalized) {
+        const byDefault = [...ranking.rankedRoutes].sort((a, b) => (a.defaultRank ?? Infinity) - (b.defaultRank ?? Infinity))
+        const guardedDefault = applyObjectiveGuards(byDefault, profile, weatherAssessment.bad).map((route) => route.id)
+        for (const route of rankedRoutes) {
+          const index = guardedDefault.indexOf(route.id)
+          if (index >= 0) route.defaultRank = index + 1
+          else delete route.defaultRank
+        }
       }
     }
 
@@ -708,14 +722,14 @@ export async function compareProfiles(body: MultimodalRequest, options: { userId
   const rows: ProfileComparisonRow[] = []
   const raws: Record<string, EnrichedRoute | undefined> = {}
   let weather: WeatherReport | undefined
-  for (const profile of COMPARE_PROFILES) {
+  const planOne = async (profile: string): Promise<ProfileComparisonRow> => {
     try {
       const plan = await planTrip({ ...body, profile: profile as MultimodalRequest["profile"] }, { ...options, skipWeatherEffect: true })
       weather = weather ?? plan.weather
       const excludedByReason: Record<string, number> = {}
       for (const e of plan.excludedRoutes) excludedByReason[e.reasonType] = (excludedByReason[e.reasonType] ?? 0) + 1
       raws[profile] = plan.rankedRoutes[0]
-      rows.push({
+      return {
         profile, label: profileLabel(profile),
         best: plan.rankedRoutes[0] ? compareRoute(plan.rankedRoutes[0]) : undefined,
         optionsCount: plan.rankedRoutes.length,
@@ -723,11 +737,17 @@ export async function compareProfiles(body: MultimodalRequest, options: { userId
         excludedByReason,
         rules: plan.profileRules,
         differsFromStandard: [],
-      })
+      }
     } catch (err) {
-      rows.push({ profile, label: profileLabel(profile), optionsCount: 0, excludedCount: 0, excludedByReason: {}, rules: [], differsFromStandard: [], error: (err as Error).message })
+      return { profile, label: profileLabel(profile), optionsCount: 0, excludedCount: 0, excludedByReason: {}, rules: [], differsFromStandard: [], error: (err as Error).message }
     }
   }
+  // Standard first (it fills the shared road-leg cache), then the other nine three at a time: one after another took
+  // over 40 s on the live server, close to the page's 60 s limit. Rows keep COMPARE_PROFILES order.
+  const [first, ...others] = COMPARE_PROFILES
+  const results: ProfileComparisonRow[] = [await planOne(first)]
+  for (let i = 0; i < others.length; i += 3) results.push(...(await Promise.all(others.slice(i, i + 3).map(planOne))))
+  rows.push(...results)
   const standard = rows.find((row) => row.profile === "standard")?.best
   for (const row of rows) {
     if (row.best) row.differsFromStandard = explainDifference(row.profile, row.best, standard, raws[row.profile])

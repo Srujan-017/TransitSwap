@@ -52,6 +52,28 @@ export default function LearningHistory() {
           </ul>
           <p className="text-[11px] text-navy-500">{history.length} retrainings, {status.sampleCount} pairwise samples from your route choices.</p>
         </>
+      ) : status.isPersonalized && status.startingWeights ? (
+        // A model trained before snapshots were recorded: where learning started, and where it is now.
+        <>
+          <ul className="space-y-1 text-[11px] text-navy-700" aria-label="Starting weights and learned weights now">
+            {SERIES.map((s) => {
+              const from = status.startingWeights?.[s.key] ?? 0
+              const now = (status.weights as unknown as Record<string, number>)[s.key] ?? 0
+              const scale = Math.max(0.3, from, now)
+              return (
+                <li key={s.key} className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-2">
+                  <span>{s.label}</span>
+                  <span className="relative h-2 rounded bg-navy-100">
+                    <span aria-hidden="true" className="absolute inset-y-0 left-0 rounded opacity-40" style={{ width: `${(from / scale) * 100}%`, backgroundColor: s.colour }} />
+                    <span aria-hidden="true" className="absolute inset-y-0 left-0 rounded" style={{ width: `${(now / scale) * 100}%`, backgroundColor: s.colour, height: "50%", top: "25%" }} />
+                  </span>
+                  <span className="tabular-nums">{from.toFixed(2)} → {now.toFixed(2)}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="text-[11px] text-navy-500">Starting weights → your learned weights now ({status.sampleCount} pairwise samples). The line chart starts with your next retraining.</p>
+        </>
       ) : (
         <p className="text-xs text-navy-600">
           Choose and save routes to teach TransitDNA — each choice compares the route you took with the ones you skipped.

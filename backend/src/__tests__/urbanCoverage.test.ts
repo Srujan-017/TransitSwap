@@ -91,7 +91,8 @@ async function run() {
   assert(searchLocalities("kumbal")[0]?.name === "Kumbalagodu", "prefix search finds Kumbalagodu first")
   assert(searchLocalities("Challaghatta Metro").some((r) => r.kind === "metro"), "stations are searchable")
   assert(searchLocalities("x").length === 0, "one-letter queries return nothing")
-  assert(LOCALITIES.length === list.length + points.length, "index = localities + stations + stops")
+  assert(LOCALITIES.filter((e) => e.kind !== "landmark").length === list.length + points.length, "index = localities + stations + stops (+ named landmarks)")
+  assert(searchLocalities("Don Bosco")[0]?.name === "Don Bosco Institute of Technology", "a landmark OpenStreetMap search misses is found offline")
   console.log("   ✅ search\n")
 
   console.log("5️⃣ A trip to and from every locality works for every profile...")
