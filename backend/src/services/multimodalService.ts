@@ -1518,8 +1518,9 @@ function assignLabels(candidates: RouteSegment[][]): { segments: RouteSegment[];
 //     offered for short legs, an auto for longer ones, and both in the overlap.
 // Which of them a rider is actually offered is decided by the profile rules (profilePolicy.ts), not here.
 
-// Bengaluru and its metro/bus corridors (the demonstration network's service area).
-const SERVICE_AREA = { minLat: 12.7, maxLat: 13.25, minLng: 77.35, maxLng: 77.9 }
+// Bengaluru Urban district and its metro/bus corridors (the demonstration network's service area; the box covers every
+// locality in bengaluruUrbanPlaces.json with a margin).
+const SERVICE_AREA = { minLat: 12.6, maxLat: 13.25, minLng: 77.3, maxLng: 77.95 }
 const ACCESS_STATIONS_PER_END = 4
 const ACCESS_STATION_RADIUS_M = 8000
 const WALK_VARIANT_MAX_M = 400

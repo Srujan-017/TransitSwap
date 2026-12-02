@@ -1,0 +1,1554 @@
+{
+ "source": "OpenStreetMap contributors (ODbL), via Nominatim; coordinates are the centre of each OSM place",
+ "district": "Bengaluru Urban",
+ "count": 221,
+ "places": [
+  {
+   "name": "AECS Layout",
+   "latitude": 13.03119,
+   "longitude": 77.57535,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Abbigere",
+   "latitude": 13.07427,
+   "longitude": 77.52887,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Adugodi",
+   "latitude": 12.94402,
+   "longitude": 77.60889,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Agara",
+   "latitude": 13.03867,
+   "longitude": 77.64681,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Amruthahalli",
+   "latitude": 13.06484,
+   "longitude": 77.59934,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Anekal",
+   "latitude": 12.711,
+   "longitude": 77.6956,
+   "taluk": "Anekal",
+   "osmType": "override"
+  },
+  {
+   "name": "Anjanapura",
+   "latitude": 12.86013,
+   "longitude": 77.55406,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Arekere",
+   "latitude": 12.88721,
+   "longitude": 77.59605,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Attibele",
+   "latitude": 12.77826,
+   "longitude": 77.77128,
+   "taluk": "Anekal",
+   "osmType": "town"
+  },
+  {
+   "name": "Attiguppe",
+   "latitude": 12.96285,
+   "longitude": 77.52917,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Attur",
+   "latitude": 13.09469,
+   "longitude": 77.55967,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Avalahalli",
+   "latitude": 12.94375,
+   "longitude": 77.5402,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "BTM Layout",
+   "latitude": 12.914,
+   "longitude": 77.61028,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Babusapalya",
+   "latitude": 13.02517,
+   "longitude": 77.65331,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Bagalagunte",
+   "latitude": 13.05629,
+   "longitude": 77.50694,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Bagalur",
+   "latitude": 13.00799,
+   "longitude": 77.61847,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Banashankari",
+   "latitude": 12.92782,
+   "longitude": 77.55662,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Banashankari 3rd Stage",
+   "latitude": 12.93156,
+   "longitude": 77.54793,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Banaswadi",
+   "latitude": 13.01416,
+   "longitude": 77.65185,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Bannerghatta",
+   "latitude": 12.8003,
+   "longitude": 77.5772,
+   "taluk": "Bengaluru South",
+   "osmType": "override"
+  },
+  {
+   "name": "Basapura",
+   "latitude": 12.87075,
+   "longitude": 77.65245,
+   "taluk": "Bengaluru South",
+   "osmType": "station"
+  },
+  {
+   "name": "Basavanagudi",
+   "latitude": 12.94173,
+   "longitude": 77.5755,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Basavanapura",
+   "latitude": 13.00935,
+   "longitude": 77.71084,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Basaveshwaranagar",
+   "latitude": 12.99376,
+   "longitude": 77.53913,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Begur",
+   "latitude": 12.87393,
+   "longitude": 77.62579,
+   "taluk": "Bengaluru South",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Belathur",
+   "latitude": 12.99898,
+   "longitude": 77.74087,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Bellandur",
+   "latitude": 12.93205,
+   "longitude": 77.68429,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Benson Town",
+   "latitude": 12.99734,
+   "longitude": 77.60368,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Bettahalasur",
+   "latitude": 13.16217,
+   "longitude": 77.60714,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Bharathnagar",
+   "latitude": 12.98013,
+   "longitude": 77.47841,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Bheemanakuppe",
+   "latitude": 12.9073,
+   "longitude": 77.43979,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Bidarahalli",
+   "latitude": 13.06055,
+   "longitude": 77.71561,
+   "taluk": "Bengaluru East",
+   "osmType": "village"
+  },
+  {
+   "name": "Bilekahalli",
+   "latitude": 12.89797,
+   "longitude": 77.60857,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Bommanahalli",
+   "latitude": 12.90895,
+   "longitude": 77.6239,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Bommasandra",
+   "latitude": 12.81624,
+   "longitude": 77.69161,
+   "taluk": "Anekal",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Brookefield",
+   "latitude": 12.96521,
+   "longitude": 77.71794,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Byatarayanapura",
+   "latitude": 13.06665,
+   "longitude": 77.59197,
+   "taluk": "Yelahanka taluku",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "CV Raman Nagar",
+   "latitude": 12.9851,
+   "longitude": 77.66312,
+   "taluk": "Bengaluru East",
+   "osmType": "post_office"
+  },
+  {
+   "name": "Carmelaram",
+   "latitude": 12.9112,
+   "longitude": 77.70651,
+   "taluk": "Bengaluru East",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Challaghatta",
+   "latitude": 12.9451,
+   "longitude": 77.65153,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Chamarajpet",
+   "latitude": 12.95776,
+   "longitude": 77.56653,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Chandapura",
+   "latitude": 12.80044,
+   "longitude": 77.70628,
+   "taluk": "Anekal",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Chandra Layout",
+   "latitude": 12.95904,
+   "longitude": 77.52509,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Chickpet",
+   "latitude": 12.9664,
+   "longitude": 77.5755,
+   "taluk": "Bengaluru East",
+   "osmType": "override"
+  },
+  {
+   "name": "Chikkabanavara",
+   "latitude": 13.07468,
+   "longitude": 77.50564,
+   "taluk": "Bengaluru North",
+   "osmType": "station"
+  },
+  {
+   "name": "Chikkabidarakallu",
+   "latitude": 13.04916,
+   "longitude": 77.48749,
+   "taluk": "Bengaluru North",
+   "osmType": "village"
+  },
+  {
+   "name": "Chikkalasandra",
+   "latitude": 12.91219,
+   "longitude": 77.54763,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Chokkasandra",
+   "latitude": 13.04053,
+   "longitude": 77.51122,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Chunchaghatta",
+   "latitude": 12.8855,
+   "longitude": 77.57503,
+   "taluk": "Bengaluru South",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Cooke Town",
+   "latitude": 13.0022,
+   "longitude": 77.62518,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Cox Town",
+   "latitude": 12.99548,
+   "longitude": 77.62393,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Cubbon Park",
+   "latitude": 12.9809,
+   "longitude": 77.59756,
+   "taluk": "Bengaluru North",
+   "osmType": "stop"
+  },
+  {
+   "name": "Dasarahalli",
+   "latitude": 13.0398,
+   "longitude": 77.5191,
+   "taluk": "Bengaluru East",
+   "osmType": "override"
+  },
+  {
+   "name": "Deepanjali Nagar",
+   "latitude": 12.95269,
+   "longitude": 77.53565,
+   "taluk": "Bengaluru North",
+   "osmType": "locality"
+  },
+  {
+   "name": "Devasandra",
+   "latitude": 13.00393,
+   "longitude": 77.70568,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Doddabommasandra",
+   "latitude": 13.05443,
+   "longitude": 77.55933,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Doddanekundi",
+   "latitude": 12.97132,
+   "longitude": 77.69648,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Domlur",
+   "latitude": 12.96247,
+   "longitude": 77.6382,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Dommasandra",
+   "latitude": 12.87771,
+   "longitude": 77.75348,
+   "taluk": "Anekal",
+   "osmType": "village"
+  },
+  {
+   "name": "Ejipura",
+   "latitude": 12.94524,
+   "longitude": 77.62748,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Electronic City",
+   "latitude": 12.84364,
+   "longitude": 77.66868,
+   "taluk": "Bengaluru South",
+   "osmType": "town"
+  },
+  {
+   "name": "Frazer Town",
+   "latitude": 12.99759,
+   "longitude": 77.61367,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Gandhinagar",
+   "latitude": 12.97715,
+   "longitude": 77.58003,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Ganganagar",
+   "latitude": 13.02755,
+   "longitude": 77.59057,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Gavipuram",
+   "latitude": 12.94793,
+   "longitude": 77.56239,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Girinagar",
+   "latitude": 12.94014,
+   "longitude": 77.5445,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Gollahalli",
+   "latitude": 13.08305,
+   "longitude": 77.67579,
+   "taluk": "Bengaluru East",
+   "osmType": "village"
+  },
+  {
+   "name": "Goraguntepalya",
+   "latitude": 13.02693,
+   "longitude": 77.54409,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Gottigere",
+   "latitude": 12.85653,
+   "longitude": 77.58772,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Govindarajanagar",
+   "latitude": 12.97556,
+   "longitude": 77.53674,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Gunjur",
+   "latitude": 12.92098,
+   "longitude": 77.7361,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "HBR Layout",
+   "latitude": 13.03199,
+   "longitude": 77.62808,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "HSR Layout",
+   "latitude": 12.91162,
+   "longitude": 77.63886,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Hagadur",
+   "latitude": 12.96847,
+   "longitude": 77.75605,
+   "taluk": "Bengaluru East",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Halasuru",
+   "latitude": 12.97788,
+   "longitude": 77.62467,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Haralur",
+   "latitude": 12.90449,
+   "longitude": 77.66544,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Harlur",
+   "latitude": 12.90589,
+   "longitude": 77.67547,
+   "taluk": "Bengaluru South",
+   "osmType": "school"
+  },
+  {
+   "name": "Hebbagodi",
+   "latitude": 12.8267,
+   "longitude": 77.67997,
+   "taluk": "Anekal",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Hebbal",
+   "latitude": 13.03822,
+   "longitude": 77.5919,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Hemigepura",
+   "latitude": 12.88193,
+   "longitude": 77.4855,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Hennur",
+   "latitude": 13.03708,
+   "longitude": 77.64136,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Herohalli",
+   "latitude": 12.99123,
+   "longitude": 77.48701,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Hongasandra",
+   "latitude": 12.89749,
+   "longitude": 77.62509,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Hoodi",
+   "latitude": 12.9919,
+   "longitude": 77.7162,
+   "taluk": "Bengaluru East",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Hope Farm",
+   "latitude": 12.9873,
+   "longitude": 77.75388,
+   "taluk": "Bengaluru East",
+   "osmType": "station"
+  },
+  {
+   "name": "Horamavu",
+   "latitude": 13.02733,
+   "longitude": 77.66015,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Hosahalli",
+   "latitude": 12.96907,
+   "longitude": 77.54278,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Hosakerehalli",
+   "latitude": 12.93019,
+   "longitude": 77.53783,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Hulimavu",
+   "latitude": 12.87735,
+   "longitude": 77.6028,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "ITPL",
+   "latitude": 12.98772,
+   "longitude": 77.73692,
+   "taluk": "Bengaluru East",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Immadihalli",
+   "latitude": 12.9664,
+   "longitude": 77.76205,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Indiranagar",
+   "latitude": 12.97329,
+   "longitude": 77.64047,
+   "taluk": "Bengaluru East",
+   "osmType": "suburb"
+  },
+  {
+   "name": "JP Nagar",
+   "latitude": 12.90969,
+   "longitude": 77.58661,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Jakkasandra",
+   "latitude": 12.92435,
+   "longitude": 77.6376,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Jakkur",
+   "latitude": 13.07847,
+   "longitude": 77.60689,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Jalahalli",
+   "latitude": 13.04645,
+   "longitude": 77.54838,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Jalahalli West",
+   "latitude": 13.05333,
+   "longitude": 77.5306,
+   "taluk": "Yelahanka taluku",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Jayanagar",
+   "latitude": 12.92927,
+   "longitude": 77.58242,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Jeevanbhima Nagar",
+   "latitude": 12.96781,
+   "longitude": 77.65684,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Jigani",
+   "latitude": 12.78525,
+   "longitude": 77.63809,
+   "taluk": "Anekal",
+   "osmType": "town"
+  },
+  {
+   "name": "Jnanabharathi",
+   "latitude": 12.91979,
+   "longitude": 77.48943,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "KR Market",
+   "latitude": 12.96125,
+   "longitude": 77.57498,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "KR Puram",
+   "latitude": 13.00752,
+   "longitude": 77.69594,
+   "taluk": "Bengaluru East",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Kadubeesanahalli",
+   "latitude": 12.93759,
+   "longitude": 77.70107,
+   "taluk": "Bengaluru East",
+   "osmType": "tertiary"
+  },
+  {
+   "name": "Kadugodi",
+   "latitude": 12.99858,
+   "longitude": 77.76097,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Kaggadasapura",
+   "latitude": 12.98196,
+   "longitude": 77.67846,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Kaggalipura",
+   "latitude": 12.8017,
+   "longitude": 77.50824,
+   "taluk": "Bengaluru South",
+   "osmType": "village"
+  },
+  {
+   "name": "Kalyan Nagar",
+   "latitude": 13.02214,
+   "longitude": 77.64034,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Kamakshipalya",
+   "latitude": 12.98236,
+   "longitude": 77.52264,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Kambipura",
+   "latitude": 12.87262,
+   "longitude": 77.46155,
+   "taluk": "Bengaluru South",
+   "osmType": "village"
+  },
+  {
+   "name": "Kammanahalli",
+   "latitude": 13.01485,
+   "longitude": 77.6382,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Kannamangala",
+   "latitude": 13.02772,
+   "longitude": 77.77026,
+   "taluk": "Bengaluru East",
+   "osmType": "village"
+  },
+  {
+   "name": "Kasavanahalli",
+   "latitude": 12.91087,
+   "longitude": 77.68,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Kathriguppe",
+   "latitude": 12.92922,
+   "longitude": 77.54969,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Kenchanahalli",
+   "latitude": 12.92595,
+   "longitude": 77.50863,
+   "taluk": "Bengaluru South",
+   "osmType": "water"
+  },
+  {
+   "name": "Kengeri",
+   "latitude": 12.92297,
+   "longitude": 77.48429,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Kengeri Satellite Town",
+   "latitude": 12.92297,
+   "longitude": 77.48429,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Kodathi",
+   "latitude": 12.89051,
+   "longitude": 77.71334,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Kodigehalli",
+   "latitude": 13.06011,
+   "longitude": 77.57677,
+   "taluk": "Yelahanka taluku",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Kodipalya",
+   "latitude": 12.90042,
+   "longitude": 77.48713,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Kogilu",
+   "latitude": 13.10458,
+   "longitude": 77.60048,
+   "taluk": "Yelahanka taluku",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Kommaghatta",
+   "latitude": 12.92996,
+   "longitude": 77.4644,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Konanakunte",
+   "latitude": 12.87929,
+   "longitude": 77.56975,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Koramangala",
+   "latitude": 12.93574,
+   "longitude": 77.62408,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Kothanur",
+   "latitude": 13.06136,
+   "longitude": 77.64939,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Kothnur",
+   "latitude": 12.87425,
+   "longitude": 77.58373,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Kudlu",
+   "latitude": 12.88891,
+   "longitude": 77.65557,
+   "taluk": "Anekal",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Kumara Park",
+   "latitude": 12.99223,
+   "longitude": 77.57835,
+   "taluk": "Bengaluru North",
+   "osmType": "park"
+  },
+  {
+   "name": "Kumaraswamy Layout",
+   "latitude": 12.90677,
+   "longitude": 77.5595,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Kumbalagodu",
+   "latitude": 12.87862,
+   "longitude": 77.44676,
+   "taluk": "Bengaluru South",
+   "osmType": "village"
+  },
+  {
+   "name": "Kundalahalli",
+   "latitude": 12.96844,
+   "longitude": 77.71878,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Laggere",
+   "latitude": 13.01087,
+   "longitude": 77.52073,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Lakkasandra",
+   "latitude": 12.94322,
+   "longitude": 77.59971,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Lalbagh",
+   "latitude": 12.94515,
+   "longitude": 77.58992,
+   "taluk": "Bengaluru North",
+   "osmType": "residential"
+  },
+  {
+   "name": "Langford Town",
+   "latitude": 12.958,
+   "longitude": 77.60373,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Lingarajapuram",
+   "latitude": 13.00939,
+   "longitude": 77.62679,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Madavara",
+   "latitude": 13.05742,
+   "longitude": 77.47281,
+   "taluk": "Bengaluru North",
+   "osmType": "station"
+  },
+  {
+   "name": "Madiwala",
+   "latitude": 12.92381,
+   "longitude": 77.61763,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Mahadevapura",
+   "latitude": 12.99124,
+   "longitude": 77.68973,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Mahalakshmi Layout",
+   "latitude": 13.01132,
+   "longitude": 77.5447,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Mailasandra",
+   "latitude": 12.91594,
+   "longitude": 77.49323,
+   "taluk": "Bengaluru South",
+   "osmType": "village"
+  },
+  {
+   "name": "Majestic",
+   "latitude": 12.9767,
+   "longitude": 77.5713,
+   "taluk": "Bengaluru South",
+   "osmType": "override"
+  },
+  {
+   "name": "Mallasandra",
+   "latitude": 13.05483,
+   "longitude": 77.51557,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Malleshwaram",
+   "latitude": 13.00274,
+   "longitude": 77.57033,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Manjunath Nagar",
+   "latitude": 12.95363,
+   "longitude": 77.65436,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Marathahalli",
+   "latitude": 12.95526,
+   "longitude": 77.69842,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Mathahalli",
+   "latitude": 13.11046,
+   "longitude": 77.44355,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Mathikere",
+   "latitude": 13.03336,
+   "longitude": 77.55818,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Mico Layout",
+   "latitude": 12.91299,
+   "longitude": 77.60378,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Munnekollal",
+   "latitude": 12.94808,
+   "longitude": 77.70902,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Murphy Town",
+   "latitude": 12.98021,
+   "longitude": 77.62738,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Murugeshpalya",
+   "latitude": 12.95894,
+   "longitude": 77.65559,
+   "taluk": "Bengaluru East",
+   "osmType": "place_of_worship"
+  },
+  {
+   "name": "Mylasandra",
+   "latitude": 12.91603,
+   "longitude": 77.49754,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Nagadevanahalli",
+   "latitude": 12.93616,
+   "longitude": 77.49403,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Nagarbhavi",
+   "latitude": 12.95124,
+   "longitude": 77.51905,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Nagasandra",
+   "latitude": 13.04097,
+   "longitude": 77.50043,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Nagawara",
+   "latitude": 13.05291,
+   "longitude": 77.63128,
+   "taluk": "Bengaluru East",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Nandini Layout",
+   "latitude": 13.01197,
+   "longitude": 77.53483,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Nayandahalli",
+   "latitude": 12.94451,
+   "longitude": 77.52201,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Nelagadaranahalli",
+   "latitude": 13.02965,
+   "longitude": 77.50944,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Padmanabhanagar",
+   "latitude": 12.9181,
+   "longitude": 77.55766,
+   "taluk": "Bengaluru South",
+   "osmType": "park"
+  },
+  {
+   "name": "Palace Guttahalli",
+   "latitude": 12.99949,
+   "longitude": 77.58435,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Panathur",
+   "latitude": 12.93515,
+   "longitude": 77.70475,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Parappana Agrahara",
+   "latitude": 12.88021,
+   "longitude": 77.66584,
+   "taluk": "Bengaluru South",
+   "osmType": "prison"
+  },
+  {
+   "name": "Pattanagere",
+   "latitude": 12.92006,
+   "longitude": 77.5067,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Peenya",
+   "latitude": 13.03294,
+   "longitude": 77.52733,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Puttenahalli",
+   "latitude": 13.11043,
+   "longitude": 77.58076,
+   "taluk": "Yelahanka taluku",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "RT Nagar",
+   "latitude": 13.02272,
+   "longitude": 77.59571,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Raghuvanahalli",
+   "latitude": 13.08501,
+   "longitude": 77.76005,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Rajajinagar",
+   "latitude": 12.98823,
+   "longitude": 77.55488,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Rajanukunte",
+   "latitude": 13.16913,
+   "longitude": 77.56,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Rajarajeshwari Nagar",
+   "latitude": 12.92744,
+   "longitude": 77.51552,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Ramagondanahalli",
+   "latitude": 12.9559,
+   "longitude": 77.74058,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Ramamurthy Nagar",
+   "latitude": 13.01202,
+   "longitude": 77.67778,
+   "taluk": "Bengaluru East",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Richards Town",
+   "latitude": 13.00424,
+   "longitude": 77.61706,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Richmond Town",
+   "latitude": 12.96355,
+   "longitude": 77.60159,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Sadashivanagar",
+   "latitude": 13.01102,
+   "longitude": 77.58086,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Sahakara Nagar",
+   "latitude": 13.06215,
+   "longitude": 77.58006,
+   "taluk": "Yelahanka taluku",
+   "osmType": "park"
+  },
+  {
+   "name": "Sampangiramnagar",
+   "latitude": 12.96661,
+   "longitude": 77.59251,
+   "taluk": "Bengaluru North",
+   "osmType": "marketplace"
+  },
+  {
+   "name": "Sanjay Nagar",
+   "latitude": 12.95787,
+   "longitude": 77.69587,
+   "taluk": "Bengaluru East",
+   "osmType": "residential"
+  },
+  {
+   "name": "Sarjapur",
+   "latitude": 12.8606,
+   "longitude": 77.7867,
+   "taluk": "Bengaluru South",
+   "osmType": "override"
+  },
+  {
+   "name": "Seegehalli",
+   "latitude": 13.01648,
+   "longitude": 77.71748,
+   "taluk": "Bengaluru East",
+   "osmType": "village"
+  },
+  {
+   "name": "Seshadripuram",
+   "latitude": 12.99319,
+   "longitude": 77.57534,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Shanthinagar",
+   "latitude": 12.95781,
+   "longitude": 77.59942,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Sheshadripuram",
+   "latitude": 12.99438,
+   "longitude": 77.57807,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Shivajinagar",
+   "latitude": 12.98553,
+   "longitude": 77.60545,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Siddapura",
+   "latitude": 12.94642,
+   "longitude": 77.59209,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Silk Board",
+   "latitude": 12.91774,
+   "longitude": 77.6237,
+   "taluk": "Bengaluru South",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Singanayakanahalli",
+   "latitude": 13.14786,
+   "longitude": 77.56932,
+   "taluk": "Yelahanka taluku",
+   "osmType": "village"
+  },
+  {
+   "name": "Singasandra",
+   "latitude": 12.88102,
+   "longitude": 77.64901,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Soladevanahalli",
+   "latitude": 13.09191,
+   "longitude": 77.48806,
+   "taluk": "Yelahanka taluku",
+   "osmType": "village"
+  },
+  {
+   "name": "Srinivaspura",
+   "latitude": 12.90838,
+   "longitude": 77.51224,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Subramanyapura",
+   "latitude": 12.8964,
+   "longitude": 77.53779,
+   "taluk": "Bengaluru South",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Sulikere",
+   "latitude": 12.93631,
+   "longitude": 77.44946,
+   "taluk": "Bengaluru South",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Sunkadakatte",
+   "latitude": 12.99502,
+   "longitude": 77.50653,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Talaghattapura",
+   "latitude": 12.86982,
+   "longitude": 77.53567,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Thammenahalli",
+   "latitude": 13.07633,
+   "longitude": 77.48832,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Thanisandra",
+   "latitude": 13.05471,
+   "longitude": 77.63393,
+   "taluk": "Bengaluru East",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Thindlu",
+   "latitude": 13.07372,
+   "longitude": 77.56698,
+   "taluk": "Yelahanka taluku",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Thubarahalli",
+   "latitude": 12.95479,
+   "longitude": 77.72132,
+   "taluk": "Bengaluru East",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Tilak Nagar",
+   "latitude": 12.92759,
+   "longitude": 77.59471,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Tin Factory",
+   "latitude": 12.99652,
+   "longitude": 77.66846,
+   "taluk": "Bengaluru East",
+   "osmType": "station"
+  },
+  {
+   "name": "Ullal",
+   "latitude": 12.95456,
+   "longitude": 77.47876,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Ulsoor",
+   "latitude": 12.97788,
+   "longitude": 77.62467,
+   "taluk": "Bengaluru North",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Uttarahalli",
+   "latitude": 12.90557,
+   "longitude": 77.54554,
+   "taluk": "Bengaluru South",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Vajarahalli",
+   "latitude": 12.87744,
+   "longitude": 77.54474,
+   "taluk": "Bengaluru South",
+   "osmType": "station"
+  },
+  {
+   "name": "Varthur",
+   "latitude": 12.94065,
+   "longitude": 77.74699,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Vasanth Nagar",
+   "latitude": 12.99217,
+   "longitude": 77.59146,
+   "taluk": "Bengaluru North",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Vasanthapura",
+   "latitude": 12.89826,
+   "longitude": 77.54983,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Vidhana Soudha",
+   "latitude": 12.97721,
+   "longitude": 77.59,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  },
+  {
+   "name": "Vidyaranyapura",
+   "latitude": 13.07664,
+   "longitude": 77.55773,
+   "taluk": "Yelahanka taluku",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Vijayanagar",
+   "latitude": 12.97096,
+   "longitude": 77.5374,
+   "taluk": "Bengaluru North",
+   "osmType": "station"
+  },
+  {
+   "name": "Viveknagar",
+   "latitude": 12.95292,
+   "longitude": 77.62314,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Vyalikaval",
+   "latitude": 13.00426,
+   "longitude": 77.57517,
+   "taluk": "Bengaluru North",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Whitefield",
+   "latitude": 12.96964,
+   "longitude": 77.74974,
+   "taluk": "Bengaluru East",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Wilson Garden",
+   "latitude": 12.94893,
+   "longitude": 77.59683,
+   "taluk": "Bengaluru North",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Yelachenahalli",
+   "latitude": 12.89797,
+   "longitude": 77.57008,
+   "taluk": "Bengaluru South",
+   "osmType": "neighbourhood"
+  },
+  {
+   "name": "Yelahanka",
+   "latitude": 13.1007,
+   "longitude": 77.59635,
+   "taluk": "Yelahanka taluku",
+   "osmType": "suburb"
+  },
+  {
+   "name": "Yelahanka New Town",
+   "latitude": 13.0978,
+   "longitude": 77.58119,
+   "taluk": "Yelahanka taluku",
+   "osmType": "quarter"
+  },
+  {
+   "name": "Yelahanka Satellite Town",
+   "latitude": 13.09889,
+   "longitude": 77.58065,
+   "taluk": "Yelahanka taluku",
+   "osmType": "administrative"
+  },
+  {
+   "name": "Yeshwanthpur",
+   "latitude": 13.0214,
+   "longitude": 77.55183,
+   "taluk": "Bengaluru North",
+   "osmType": "bus_stop"
+  }
+ ]
+}

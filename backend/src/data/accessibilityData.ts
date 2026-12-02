@@ -1,4 +1,5 @@
 import { METRO_STATIONS, BUS_STOPS } from "./transitData"
+import { URBAN_METRO_STATIONS, URBAN_BUS_STOPS } from "./transitDataUrban"
 import type { AccessibilityRecord, AccessibilityStatus } from "../types/intelligence"
 
 /**
@@ -81,8 +82,63 @@ function busRecord(
   }
 }
 
+
+// 32-bit FNV-1a: a stable pseudo-random number per id, so the synthetic records are reproducible across runs.
+function stableHash(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
 /**
- * DEMO_ACCESSIBILITY_DATA — 91 synthetic station/stop records (41 metro + 50
+ * Records for the Bengaluru Urban extension (transitDataUrban.ts): one per new station/stop, with the same kind of
+ * deliberate variety as the hand-written records above, chosen deterministically from the id. Still SYNTHETIC —
+ * nothing was surveyed. Metro: ~75% fully accessible, ~25% partially (no escalator / lift out of service).
+ * Bus stops: ~20% accessible, ~50% partial, ~15% not accessible, ~15% unknown — so that every accessibility profile
+ * (wheelchair, visual, elderly, ...) meets all four statuses in the new areas too.
+ */
+function urbanAccessibilityRecords(): AccessibilityRecord[] {
+  const out: AccessibilityRecord[] = []
+  for (const st of URBAN_METRO_STATIONS) {
+    const h = stableHash(st.id) % 100
+    if (h < 25) {
+      out.push(metroRecord(st.id, {
+        status: "partially_accessible", hasEscalator: false, hasLift: true, stepFreePlatform: true,
+        notes: `${st.name} — lift and ramp available, no escalator (synthetic).`,
+      }))
+    } else {
+      out.push(metroRecord(st.id, { notes: `${st.name} — fully accessible (synthetic).` }))
+    }
+  }
+  for (const stop of URBAN_BUS_STOPS) {
+    const h = stableHash(stop.id) % 100
+    if (h < 20) {
+      out.push(busRecord(stop.id, {
+        status: "accessible", hasLift: true, hasEscalator: true, tactilePaving: true, stepFreePlatform: true,
+        notes: `${stop.name} — raised boarding bay with ramp and tactile paving (synthetic).`,
+      }))
+    } else if (h < 70) {
+      out.push(busRecord(stop.id, { notes: `${stop.name} — ramp available, partially accessible (synthetic).` }))
+    } else if (h < 85) {
+      out.push(busRecord(stop.id, {
+        status: "not_accessible", hasRamp: false, stairCount: 6, wheelchairAccessible: false, stepFreeEntrance: false,
+        notes: `${stop.name} — raised kerb, no ramp (synthetic: not accessible).`,
+      }))
+    } else {
+      out.push(busRecord(stop.id, {
+        status: "unknown", hasRamp: null, wheelchairAccessible: null, stepFreeEntrance: null,
+        notes: `${stop.name} — accessibility details not yet recorded in the demo dataset.`,
+      }))
+    }
+  }
+  return out
+}
+
+/**
+ * DEMO_ACCESSIBILITY_DATA — synthetic station/stop records (91 hand-written: 41 metro + 50
  * bus), every one of transitData.ts's stations/stops, with deliberate
  * variety:
  *
@@ -164,7 +220,7 @@ export const DEMO_ACCESSIBILITY_DATA: AccessibilityRecord[] = [
     hasEscalator: null,
     notes: "Nayandahalli Metro — escalator availability unverified.",
   }),
-  metroRecord("pl-17", { accessibleToilet: true, notes: "Mysuru Road Metro — western terminus of this seed, fully accessible with accessible toilet." }),
+  metroRecord("pl-17", { accessibleToilet: true, notes: "Mysuru Road Metro — interchange-style hub of the Purple Line extension, fully accessible with accessible toilet." }),
 
   // ── Green Line ──────────────────────────────────────────────────────────
 
@@ -366,4 +422,7 @@ export const DEMO_ACCESSIBILITY_DATA: AccessibilityRecord[] = [
   busRecord("b-48", { notes: "BTM Layout Bus Stop — ramp available, partially accessible." }),
   busRecord("b-49", { notes: "Kadugodi Bus Stand — ramp available, partially accessible." }),
   busRecord("b-50", { notes: "Bettahalasur Cross Bus Stop — ramp available, partially accessible." }),
+
+  // ── Bengaluru Urban extension (generated stations/stops, see urbanAccessibilityRecords) ──
+  ...urbanAccessibilityRecords(),
 ]

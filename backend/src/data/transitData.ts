@@ -15,6 +15,10 @@
 // why a full GTFS import was not available/used (no official Namma Metro or
 // BMTC GTFS feed was found to be reliably downloadable in this session).
 
+import {
+  URBAN_METRO_STATIONS, URBAN_BUS_STOPS, URBAN_BUS_ROUTES, URBAN_PURPLE_STATION_IDS, URBAN_GREEN_STATION_IDS,
+} from "./transitDataUrban"
+
 export interface MetroStation {
   id: string
   name: string
@@ -67,7 +71,7 @@ export interface FareConfig {
 // single object whose id is listed in more than one METRO_LINES[].stations
 // array below — not a separate record per line.
 
-export const METRO_STATIONS: MetroStation[] = [
+const CORE_METRO_STATIONS: MetroStation[] = [
   // Purple Line — Whitefield <-> Mysuru Road (real corridor; this seed covers
   // the Whitefield-to-Mysuru Road core, not the full Whitefield<->Challaghatta
   // route)
@@ -122,27 +126,33 @@ export const METRO_STATIONS: MetroStation[] = [
   { id: "yl-10", name: "Bommasandra Metro",               latitude: 12.8135, longitude: 77.6950, line: "YELLOW", hasAutoHub: true  },
 ]
 
+// Bengaluru Urban coverage extension (generated, see transitDataUrban.ts): the core seed above is untouched; the
+// extension is appended, so every existing id keeps its meaning.
+export const METRO_STATIONS: MetroStation[] = [...CORE_METRO_STATIONS, ...URBAN_METRO_STATIONS]
+
 // ── Metro lines ───────────────────────────────────────────────────────────────
 
 export const METRO_LINES: MetroLine[] = [
   {
     id: "PURPLE",
-    name: "Purple Line — Whitefield–Mysuru Road",
+    name: "Purple Line — Whitefield–Challaghatta",
     color: "#7c3aed",
     stations: [
       "pl-01","pl-02","pl-03","pl-04","pl-05","pl-06","pl-07","pl-08","pl-09",
       "pl-10","pl-11","pl-12","pl-13","pl-14","pl-15","pl-16","pl-17",
+      ...URBAN_PURPLE_STATION_IDS, // Rajarajeshwari Nagar ... Challaghatta (real western extension)
     ],
     frequencyMinutes: 5,
   },
   {
     id: "GREEN",
-    name: "Green Line — Madavara–RV Road",
+    name: "Green Line — Madavara–Silk Institute",
     color: "#16a34a",
     // pl-12 is Majestic, the real shared interchange between Purple and Green
     stations: [
       "gl-01","gl-02","gl-03","gl-04","gl-05","gl-06","gl-07","gl-08","gl-09",
       "pl-12","gl-10","gl-11","gl-12","gl-13","gl-14",
+      ...URBAN_GREEN_STATION_IDS, // Banashankari ... Silk Institute (real southern extension)
     ],
     frequencyMinutes: 6,
   },
@@ -159,7 +169,7 @@ export const METRO_LINES: MetroLine[] = [
 // ── Bus stops ─────────────────────────────────────────────────────────────────
 // Real BMTC-served localities; exact stop coordinates are approximate.
 
-export const BUS_STOPS: BusStop[] = [
+const CORE_BUS_STOPS: BusStop[] = [
   { id: "b-01", name: "Shivajinagar Bus Stand",      latitude: 12.9868, longitude: 77.6047, routes: ["R1","R4"]       },
   { id: "b-02", name: "Cubbon Park Bus Stop",        latitude: 12.9766, longitude: 77.5930, routes: ["R1"]            },
   { id: "b-03", name: "Kempegowda Bus Station",      latitude: 12.9770, longitude: 77.5705, routes: ["R1","R2","R8"]  },
@@ -215,13 +225,15 @@ export const BUS_STOPS: BusStop[] = [
   { id: "b-50", name: "Bettahalasur Cross Bus Stop", latitude: 13.1480, longitude: 77.6210, routes: [] },
 ]
 
+export const BUS_STOPS: BusStop[] = [...CORE_BUS_STOPS, ...URBAN_BUS_STOPS]
+
 // ── Bus routes ────────────────────────────────────────────────────────────────
 // Route numbers are illustrative (BMTC-style), not drawn from an official
 // feed. Named after the real road corridors they approximate — see the
 // historic BMTC "Big10" corridor names (HAL Airport Road, Hosur Road,
 // Sarjapur Road, Bannerghatta Road, Kanakapura Road) this dataset draws on.
 
-export const BUS_ROUTES: BusRoute[] = [
+const CORE_BUS_ROUTES: BusRoute[] = [
   { id: "R1", name: "201 — Kempegowda Bus Station ↔ Shivajinagar (via MG Road)", number: "201", stops: ["b-03","b-02","b-01"], frequencyMinutes: 10 },
   { id: "R2", name: "210A — Kempegowda Bus Station ↔ Jayanagar 4th Block",        number: "210A", stops: ["b-03","b-04","b-05","b-11","b-12"], frequencyMinutes: 8 },
   { id: "R3", name: "314 — Shantinagar ↔ Domlur (via Indiranagar)",              number: "314", stops: ["b-04","b-14","b-06"], frequencyMinutes: 12 },
@@ -245,6 +257,8 @@ export const BUS_ROUTES: BusRoute[] = [
   { id: "R19", name: "258 — Kempegowda Bus Station ↔ Jalahalli Cross (Tumkur Road)", number: "258", stops: ["b-03","b-07","b-08","b-46"], frequencyMinutes: 9, peakFrequencyMinutes: 6 },
   { id: "R20", name: "500P — Shivajinagar ↔ Marathahalli (Old Airport Road)", number: "500P", stops: ["b-01","b-32","b-14","b-06","b-28","b-13"], frequencyMinutes: 10, peakFrequencyMinutes: 6 },
 ]
+
+export const BUS_ROUTES: BusRoute[] = [...CORE_BUS_ROUTES, ...URBAN_BUS_ROUTES]
 
 // Every stop lists the routes that serve it, derived from the routes themselves so the two cannot drift apart.
 for (const stop of BUS_STOPS) {

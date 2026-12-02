@@ -2,10 +2,11 @@ import axios from "axios"
 import type { GeoLocation, NominatimResult } from "../types/routing"
 import { AppError } from "../middleware/errorHandler"
 import { createTtlCache } from "../utils/ttlCache"
+import { searchLocalities, toGeoLocation } from "./localityService"
 
 const NOMINATIM_BASE = "https://nominatim.openstreetmap.org"
 // left,top,right,bottom (lon/lat) around Bengaluru and its metro/bus corridors.
-const BENGALURU_VIEWBOX = "77.35,13.25,77.90,12.70"
+const BENGALURU_VIEWBOX = "77.30,13.25,77.95,12.60"
 const USER_AGENT = "TransitSwap/2.0 (final-year-engineering-project)"
 
 // Phase 11 (P9) — every keystroke past the frontend's debounce previously
@@ -85,9 +86,14 @@ export const geocodingService = {
     const cached = searchCache.get(cacheKey)
     if (cached) return cached
 
-    let response
+    // The offline gazetteer (all Bengaluru Urban localities + every station/stop) answers first; Nominatim adds
+    // street-level and out-of-district places after it, and if Nominatim is unavailable the local matches still return.
+    const local = searchLocalities(query, 5).map(toGeoLocation)
+
+    let remote: GeoLocation[] = []
+    let remoteError: unknown = null
     try {
-      response = await axios.get<NominatimResult[]>(`${NOMINATIM_BASE}/search`, {
+      const response = await axios.get<NominatimResult[]>(`${NOMINATIM_BASE}/search`, {
         params: {
           q: query,
           format: "json",
@@ -105,7 +111,18 @@ export const geocodingService = {
         },
         timeout: 8000,
       })
+      remote = response.data.map((result) => ({
+        name: extractShortName(result),
+        address: result.display_name,
+        latitude: parseFloat(result.lat),
+        longitude: parseFloat(result.lon),
+      }))
     } catch (err: unknown) {
+      remoteError = err
+    }
+
+    if (remoteError && local.length === 0) {
+      const err = remoteError
       if (axios.isAxiosError(err)) {
         if (err.code === "ECONNABORTED") {
           throw new AppError("Location search timed out. Please try again.", 504)
@@ -115,17 +132,17 @@ export const geocodingService = {
       throw err
     }
 
-    const results = response.data.map((result) => ({
-      name: extractShortName(result),
-      address: result.display_name,
-      latitude: parseFloat(result.lat),
-      longitude: parseFloat(result.lon),
-    }))
+    // Local matches first; drop a remote hit that is the same spot (within ~150 m) as one already listed.
+    const results = [...local]
+    for (const hit of remote) {
+      const duplicate = results.some((r) => Math.abs(r.latitude - hit.latitude) < 0.0014 && Math.abs(r.longitude - hit.longitude) < 0.0014)
+      if (!duplicate) results.push(hit)
+    }
+    const limited = results.slice(0, 8)
 
-    // Only cache a genuine result set — never cache a transient failure (see
-    // the catch block above, which throws before reaching here).
-    searchCache.set(cacheKey, results)
-    return results
+    // Only cache a complete result set — never cache a result that is missing the online half because of a failure.
+    if (!remoteError) searchCache.set(cacheKey, limited)
+    return limited
   },
 }
 

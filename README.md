@@ -593,7 +593,8 @@ These metrics are displayed on the Dashboard page, clearly labelled `isSimulated
 
 | Data | Source | Label |
 |------|--------|-------|
-| Metro network | Real Bengaluru Namma Metro line names/station names (Purple, Green, Yellow); coordinates approximate, not surveyed (41 stations) | Seeded demo dataset |
+| Metro network | Real Bengaluru Namma Metro line names/station names (Purple, Green, Yellow, including the Purple Line to Challaghatta and the Green Line to Silk Institute); coordinates approximate, not surveyed (55 stations) | Seeded demo dataset |
+| Bengaluru Urban localities | 221 real locality names with centre coordinates from OpenStreetMap (`backend/src/data/bengaluruUrbanPlaces.json`, built by `backend/scripts/build-bengaluru-gazetteer.py`), searchable offline; every one is within 1.2 km of a seeded stop/station. The ~100 extra bus stops and 59 `UF-nn` feeder routes that achieve this are generated (`backend/scripts/build-urban-network.py` → `transitDataUrban.ts`) and **synthetic** | OSM names + synthetic stops |
 | Bus routes | Real BMTC-served locality names; route numbers illustrative, not an official feed (24 stops, 10 routes) | Seeded demo dataset |
 | Accessibility info | Synthetic prototype dataset — no station was physically surveyed (see §12) | `synthetic_demo` |
 | Weather | OpenWeatherMap API, or a coordinate-seeded deterministic value when no API key is set | Live / Demo clearly labelled |
@@ -678,7 +679,7 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 | Limitation | Future Enhancement |
 |-----------|-------------------|
-| Seeded demo transit network covers ~30% of the Bengaluru area by straight-line distance to the nearest stop/station (up from ~14% pre-Phase-5, over a 2x improvement); most random origin/destination pairs still return no route | Integrate GTFS feeds, or substantially expand the seeded network further — closing the remaining gap by hand-authored data alone would need 50-100+ more stations |
+| The seeded network now reaches every one of the 221 listed Bengaluru Urban localities (within 1.2 km of a stop/station, tested in `urbanCoverage.test.ts`), but "every place" means those named localities, not every street or lane; the stops, feeder routes (`UF-nn`), frequencies, crowd and accessibility records added for them are synthetic, not BMTC/BMRCL data | Replace the seed with the BMTC/BMRCL GTFS feeds and field-survey data when they are available |
 | ~~Candidate generation is 4 fixed journey patterns, not a path search~~ — **resolved in Phase 6**: a bounded multi-criteria graph search now runs alongside the 4 patterns, with an exact Pareto-dominance filter as the correctness backstop (see §3) | A full k-shortest-paths / RAPTOR implementation remains future work — the current search is explicitly bounded, not exact |
 | ~~The benchmark showed 0% difference from both baselines~~ — **resolved in Phase 9**: a rebuilt 22-scenario benchmark now shows genuine disagreement with every baseline (see §18) | Expand the scenario set further (≥50) and curate it against real reported trip pairs rather than hand-picked station names |
 | ~~Missed-connection risk and transfer count were computed but not part of the ranking engine's scoring~~ — **resolved in Phase 7**: both are now 2 of the ranking engine's 9 weighted features | — |
