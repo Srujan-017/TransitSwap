@@ -1854,6 +1854,11 @@ export const multimodalService = {
     )
   },
 
+  /** Recomputes boarding/arrival estimates after a route's timings changed (e.g. the profile's walking pace). */
+  refreshBoardingEstimates<T extends MultimodalRoute>(route: T, departureDate: Date | null): T {
+    return attachBoardingEstimates(route, departureDate) as T
+  },
+
   /** Road-snaps metro/bus geometry for routes chosen from a pool (generateRoutes with `pool`). */
   async snapRouteGeometry<T extends MultimodalRoute>(route: T): Promise<T> {
     const segments = await roadSnapCandidateGeometry(createRoadContext(new Set(), SNAP_BUDGET_MS), route.segments)

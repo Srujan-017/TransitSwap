@@ -65,6 +65,8 @@ export interface RouteSegment {
   transitDetails?: TransitDetails
   // Turn-by-turn steps for walking and auto legs, when the road router supplied them.
   steps?: TurnStep[]
+  // Auto legs: an auto-rickshaw, an app cab or a wheelchair-accessible cab (set by the rider's profile).
+  vehicle?: "auto" | "cab" | "accessible_cab"
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"
@@ -250,6 +252,8 @@ export interface MultimodalRoute {
   whyRecommended?: string[]
   // Set for accessibility profiles only.
   profileFit?: ProfileFit
+  // How the profile shaped this route: walking pace, change buffer, seat likelihood, station facts.
+  profileInsights?: { walkSpeedMps: number; transferBufferMin: number; seatLikely?: boolean; seatReason?: string; stationFacts?: string[] }
   transitDnaScore?: number
   // Problem 23 — honest personalization status: true only when a trained
   // per-user TransitDNA (Pairwise Logistic Regression) model was actually used
@@ -294,6 +298,33 @@ export interface ExcludedRoute {
   walkingMeters: number
   reasonType: ExclusionReasonType
   reason: string
+}
+
+// The same trip planned for every profile (POST /routes/multimodal/compare-profiles).
+export interface ComparedRoute {
+  durationMinutes: number
+  fare: number
+  walkingMeters: number
+  transfers: number
+  crowdLevel?: CrowdLevel
+  legs: string[]
+}
+
+export interface ProfileComparisonRow {
+  profile: string
+  label: string
+  best?: ComparedRoute
+  optionsCount: number
+  excludedCount: number
+  excludedByReason: Partial<Record<ExclusionReasonType, number>>
+  rules: string[]
+  differsFromStandard: string[]
+  error?: string
+}
+
+export interface ProfileComparison {
+  rows: ProfileComparisonRow[]
+  distinctBestRoutes: number
 }
 
 export interface NearbyTransitResponse {

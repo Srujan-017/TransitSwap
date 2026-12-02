@@ -83,6 +83,8 @@ const ALL_ENTRIES = [
   "src/__tests__/geocodingNames.test.ts",
   // Each general profile keeps its promise; transfers counted per vehicle (judge-demo plan, Phase 1).
   "src/__tests__/profileObjectives.test.ts",
+  // Accessibility profiles that really differ, and one trip compared across all ten (judge-demo plan, phase 3).
+  "src/__tests__/profileDifferences.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test
@@ -99,6 +101,7 @@ const ALL_ENTRIES = [
   "src/__tests__/api/admin.test.ts",
   // Completion-phase 2 — B3 (exclusion reasons through the API) and B5 (ML status profile).
   "src/__tests__/api/exclusionReasons.test.ts",
+  "src/__tests__/api/compareProfiles.test.ts",
 ]
 
 const filters = process.argv.slice(2)

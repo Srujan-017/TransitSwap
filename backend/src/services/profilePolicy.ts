@@ -1,5 +1,7 @@
 import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
-import type { CrowdLevel, ExclusionReasonType, ProfileFit, RouteCrowdSummary } from "../types/intelligence"
+import type { CheckedAccessibilityStation, CrowdLevel, ExclusionReasonType, ProfileFit, RouteCrowdSummary } from "../types/intelligence"
+import { METRO_LINES, METRO_STATIONS } from "../data/transitData"
+import { metroOnboardCrowd } from "../data/crowdData"
 
 /**
  * Travel rules for riders with accessibility needs — the single place they live.
@@ -43,15 +45,50 @@ export interface ProfilePolicy {
   preferLowCrowd: boolean
   /** Wheelchair riders are told the auto is an accessible cab. */
   autoLabel: string
+  // ── Judge-demo plan, phase 3: what makes each profile genuinely different ──
+  /** Walking pace used for this rider's walking legs (standard 1.3 m/s). Older-adult studies report 0.8-0.9 m/s means. */
+  walkSpeedMps: number
+  /** Extra minutes allowed at every change of vehicle (moving through a station, waiting for lifts). */
+  transferBufferMin: number
+  /**
+   * What every metro station on the route must offer:
+   *  step_free: a lift and step-free entrance and platform (wheelchair);
+   *  lift: a lift — strollers should not ride escalators (MTR, KONE, Singapore BCA safety guidance);
+   *  lift_or_escalator: no stairs-only station;
+   *  lift_preferred: a lift; a station with only an escalator is a last resort.
+   */
+  stationNeed: "step_free" | "lift" | "lift_or_escalator" | "lift_preferred"
+  /** A MEDIUM-crowd metro option is ruled out whenever a LOW-crowd metro option exists (standing in a busy carriage). */
+  avoidMediumWhenLowExists: boolean
+  /** Prefers to board where a seat is likely: where the line starts, or where trains arrive not full (BMRCL data). */
+  prefersSeat: boolean
+  /** Changing lines at an interchange (Majestic, RV Road) counts double. */
+  avoidsInterchanges: boolean
+  /** The vehicle for the first and last mile: an auto-rickshaw, an app cab, or a wheelchair-accessible cab. */
+  firstLastMile: "auto" | "cab" | "accessible_cab"
+  /** Use the cab only for legs at least this long (metres); shorter legs stay autos. */
+  cabFromM: number
 }
 
+// Assumed fares (no official tariff exists for app cabs or accessible cabs): an app cab about Rs 60 + Rs 20/km; a
+// wheelchair-accessible cab about Rs 100 + Rs 22/km, booked about 15 minutes ahead. Shown as assumptions in the app.
+export const CAB_FARE = { base: 60, perKm: 20 }
+export const ACCESSIBLE_CAB_FARE = { base: 100, perKm: 22, bookingWaitMin: 15 }
+export const STANDARD_WALK_SPEED_MPS = 1.3
+
 export const PROFILE_POLICIES: Record<PolicyProfile, ProfilePolicy> = {
-  wheelchair: { profile: "wheelchair", noun: "a wheelchair user", label: "Wheelchair", maxWalkLegM: 150, maxWalkTotalM: 300, bus: "never", autoIsFirstChoice: false, preferLowCrowd: false, autoLabel: "auto / accessible cab" },
-  senior: { profile: "senior", noun: "a senior traveller", label: "Senior", maxWalkLegM: 300, maxWalkTotalM: 500, bus: "lowCrowdOnly", autoIsFirstChoice: false, preferLowCrowd: true, autoLabel: "auto" },
-  pregnant: { profile: "pregnant", noun: "a pregnant rider", label: "Pregnant", maxWalkLegM: 300, maxWalkTotalM: 500, bus: "never", autoIsFirstChoice: false, preferLowCrowd: true, autoLabel: "auto" },
-  stroller: { profile: "stroller", noun: "a rider with a stroller", label: "Stroller", maxWalkLegM: 300, maxWalkTotalM: 500, bus: "never", autoIsFirstChoice: false, preferLowCrowd: true, autoLabel: "auto" },
-  luggage: { profile: "luggage", noun: "a rider with heavy luggage", label: "Heavy luggage", maxWalkLegM: 300, maxWalkTotalM: 400, bus: "lowCrowdOnly", autoIsFirstChoice: true, preferLowCrowd: false, autoLabel: "auto" },
-  reduced_mobility: { profile: "reduced_mobility", noun: "a rider with reduced mobility", label: "Reduced mobility", maxWalkLegM: 300, maxWalkTotalM: 400, bus: "lowCrowdOnly", autoIsFirstChoice: false, preferLowCrowd: false, autoLabel: "auto" },
+  wheelchair: { profile: "wheelchair", noun: "a wheelchair user", label: "Wheelchair", maxWalkLegM: 150, maxWalkTotalM: 300, bus: "never", autoIsFirstChoice: false, preferLowCrowd: false, autoLabel: "accessible cab",
+    walkSpeedMps: 1.0, transferBufferMin: 5, stationNeed: "step_free", avoidMediumWhenLowExists: false, prefersSeat: false, avoidsInterchanges: true, firstLastMile: "accessible_cab", cabFromM: 0 },
+  senior: { profile: "senior", noun: "a senior traveller", label: "Senior", maxWalkLegM: 300, maxWalkTotalM: 500, bus: "lowCrowdOnly", autoIsFirstChoice: false, preferLowCrowd: true, autoLabel: "auto",
+    walkSpeedMps: 0.9, transferBufferMin: 3, stationNeed: "lift_or_escalator", avoidMediumWhenLowExists: false, prefersSeat: true, avoidsInterchanges: false, firstLastMile: "auto", cabFromM: 0 },
+  pregnant: { profile: "pregnant", noun: "a pregnant rider", label: "Pregnant", maxWalkLegM: 300, maxWalkTotalM: 500, bus: "never", autoIsFirstChoice: false, preferLowCrowd: true, autoLabel: "auto",
+    walkSpeedMps: 1.0, transferBufferMin: 2, stationNeed: "lift_or_escalator", avoidMediumWhenLowExists: true, prefersSeat: true, avoidsInterchanges: false, firstLastMile: "cab", cabFromM: 3000 },
+  stroller: { profile: "stroller", noun: "a rider with a stroller", label: "Stroller", maxWalkLegM: 300, maxWalkTotalM: 500, bus: "never", autoIsFirstChoice: false, preferLowCrowd: true, autoLabel: "auto",
+    walkSpeedMps: 1.1, transferBufferMin: 3, stationNeed: "lift", avoidMediumWhenLowExists: true, prefersSeat: false, avoidsInterchanges: true, firstLastMile: "auto", cabFromM: 0 },
+  luggage: { profile: "luggage", noun: "a rider with heavy luggage", label: "Heavy luggage", maxWalkLegM: 300, maxWalkTotalM: 400, bus: "lowCrowdOnly", autoIsFirstChoice: true, preferLowCrowd: false, autoLabel: "cab",
+    walkSpeedMps: 1.0, transferBufferMin: 3, stationNeed: "lift_or_escalator", avoidMediumWhenLowExists: false, prefersSeat: false, avoidsInterchanges: true, firstLastMile: "cab", cabFromM: 0 },
+  reduced_mobility: { profile: "reduced_mobility", noun: "a rider with reduced mobility", label: "Reduced mobility", maxWalkLegM: 300, maxWalkTotalM: 400, bus: "lowCrowdOnly", autoIsFirstChoice: false, preferLowCrowd: false, autoLabel: "auto",
+    walkSpeedMps: 0.8, transferBufferMin: 4, stationNeed: "lift_preferred", avoidMediumWhenLowExists: false, prefersSeat: true, avoidsInterchanges: false, firstLastMile: "auto", cabFromM: 0 },
 }
 
 // Namma Metro service hours — a synthetic assumption (about 05:00 to 23:00).
@@ -167,17 +204,177 @@ export const VALUE_OF_TIME_RS_PER_MIN = 2
  * time together — fare plus Rs 2 per minute — so a route is not chosen just for being two minutes
  * faster at three times the fare. Heavy luggage keeps "quickest first": an auto is meant to win there.
  */
-export function fitKey(route: MultimodalRoute, crowdLevel: CrowdLevel | undefined, policy: ProfilePolicy): number[] {
+export interface FitExtras {
+  /** True when the rider is likely to get a seat on the first metro leg (see seatLikelihood). */
+  seatLikely: boolean
+  /** Stations whose needed facilities are not recorded (unknown) or only partly met (escalator but no lift). */
+  stationPenalty: number
+}
+
+/** Metro line changes inside metro legs (e.g. Green -> Yellow at RV Road), which transitChanges() does not see. */
+function interchangeCount(route: MultimodalRoute): number {
+  return route.segments.reduce((n, s) => n + (s.mode === "metro" ? (s.transitDetails?.lineChanges?.length ?? 0) : 0), 0)
+}
+
+export function fitKey(route: MultimodalRoute, crowdLevel: CrowdLevel | undefined, policy: ProfilePolicy, extras: FitExtras = { seatLikely: true, stationPenalty: 0 }): number[] {
   const minutes = route.totalDurationSeconds / 60
   const cost = policy.autoIsFirstChoice
     ? [Math.round(route.totalDurationSeconds), route.totalFare]
     : [Math.round(route.totalFare + minutes * VALUE_OF_TIME_RS_PER_MIN)]
+  const hasMetro = route.segments.some((segment) => segment.mode === "metro")
   return [
     suitabilityTier(route, policy),
     policy.preferLowCrowd ? CROWD_RANK[crowdLevel ?? "LOW"] : 0,
-    transitChanges(route),
+    policy.prefersSeat && hasMetro && !extras.seatLikely ? 1 : 0,
+    (transitChanges(route) + interchangeCount(route)) * (policy.avoidsInterchanges ? 2 : 1),
+    extras.stationPenalty,
     Math.round(route.totalWalkingMeters / 50),
     ...cost,
+  ]
+}
+
+// ── Phase 3 helpers: timing, vehicles, stations, seats ────────────────────────
+
+function rideKeyOf(segment: RouteSegment): string {
+  if (segment.mode === "bus") return `bus:${segment.transitDetails?.routeId ?? segment.transitDetails?.routeNumber ?? ""}`
+  if (segment.mode === "metro") return `metro:${segment.transitDetails?.lineName?.split(" + ")[0] ?? ""}`
+  return segment.mode
+}
+
+/**
+ * The same route as this rider would travel it: walking legs at the profile's own pace, extra minutes at every change of
+ * vehicle, and the first/last mile by the profile's vehicle (an app cab or a wheelchair-accessible cab, with its
+ * assumed fare and booking wait). Returns a copy; totals are recomputed.
+ */
+export function applyProfileTiming<T extends MultimodalRoute>(route: T, policy: ProfilePolicy): T {
+  let previousRide: string | null = null
+  const segments = route.segments.map((original) => {
+    const segment: RouteSegment = { ...original, ...(original.transitDetails ? { transitDetails: { ...original.transitDetails } } : {}) }
+    if (segment.mode === "walking") {
+      segment.durationSeconds = Math.round(segment.durationSeconds * (STANDARD_WALK_SPEED_MPS / policy.walkSpeedMps))
+    }
+    if (segment.mode === "auto") {
+      const useCab = policy.firstLastMile !== "auto" && segment.distanceMeters >= policy.cabFromM
+      if (useCab) {
+        const tariff = policy.firstLastMile === "accessible_cab" ? ACCESSIBLE_CAB_FARE : CAB_FARE
+        segment.estimatedFare = Math.round(tariff.base + (segment.distanceMeters / 1000) * tariff.perKm)
+        if (policy.firstLastMile === "accessible_cab") segment.durationSeconds += ACCESSIBLE_CAB_FARE.bookingWaitMin * 60
+        segment.vehicle = policy.firstLastMile
+        const label = policy.firstLastMile === "accessible_cab" ? "Take an accessible cab" : "Take a cab"
+        segment.instruction = segment.instruction.replace(/^Take (an )?[Aa]uto/, label)
+      } else {
+        segment.vehicle = "auto"
+      }
+    }
+    if (segment.mode !== "walking") {
+      const key = rideKeyOf(segment)
+      const changes = (previousRide !== null && key !== previousRide ? 1 : 0) + (segment.mode === "metro" ? (segment.transitDetails?.lineChanges?.length ?? 0) : 0)
+      if (changes > 0) segment.durationSeconds += changes * policy.transferBufferMin * 60
+      previousRide = key
+    }
+    return segment
+  })
+  return {
+    ...route,
+    segments,
+    totalDurationSeconds: segments.reduce((sum, segment) => sum + segment.durationSeconds, 0),
+    totalFare: segments.reduce((sum, segment) => sum + segment.estimatedFare, 0),
+  }
+}
+
+export interface StationNeedVerdict {
+  blocked: boolean
+  reason?: string
+  /** Unknown facilities (and, for reduced mobility, escalator-only stations): ranks the route lower. */
+  penalty: number
+  /** Short facts for the explanation, e.g. "lifts at Challaghatta and Majestic". */
+  facts: string[]
+}
+
+/** Checks every METRO station on the route against what this profile needs (bus stops have no lifts to check). */
+export function stationNeedVerdict(stations: CheckedAccessibilityStation[], policy: ProfilePolicy): StationNeedVerdict {
+  let penalty = 0
+  const withLift: string[] = []
+  for (const station of stations) {
+    if (station.stationId.startsWith("b-")) continue
+    const lift = station.hasLift
+    const escalator = station.hasEscalator
+    const name = station.stationName
+    if (lift === true) withLift.push(name.replace(/ Metro$/, ""))
+    if (policy.stationNeed === "step_free") {
+      if (lift === false || station.stepFreeEntrance === false || station.stepFreePlatform === false) {
+        return { blocked: true, reason: `${name} has no step-free access (no lift, or steps at the entrance or platform) — not usable by ${policy.noun}.`, penalty, facts: [] }
+      }
+      if (lift == null || station.stepFreeEntrance == null || station.stepFreePlatform == null) penalty++
+    } else if (policy.stationNeed === "lift") {
+      if (lift === false) return { blocked: true, reason: `${name} has no lift, and strollers should not ride escalators (metro and escalator-maker safety guidance).`, penalty, facts: [] }
+      if (lift == null) penalty++
+    } else if (policy.stationNeed === "lift_or_escalator") {
+      if (lift === false && escalator === false) return { blocked: true, reason: `${name} has stairs only (no lift or escalator) — avoided for ${policy.noun}.`, penalty, facts: [] }
+      if (lift == null && escalator == null) penalty++
+    } else {
+      if (lift === false && escalator === false) return { blocked: true, reason: `${name} has stairs only — avoided for ${policy.noun}.`, penalty, facts: [] }
+      if (lift !== true) penalty++
+    }
+  }
+  const facts = withLift.length > 0 ? [`lift${withLift.length === 1 ? "" : "s"} at ${withLift.join(", ")}`] : []
+  return { blocked: false, penalty, facts }
+}
+
+const LINE_ENDS = new Set(METRO_LINES.flatMap((line) => [line.stations[0], line.stations[line.stations.length - 1]]))
+const stationIdByName = new Map(METRO_STATIONS.map((station) => [station.name.toLowerCase(), station.id]))
+
+export interface SeatLikelihood { likely: boolean; reason?: string }
+
+/**
+ * Is a seat likely on the first metro leg? Yes when the rider boards where the line starts (the train arrives empty),
+ * or when BMRCL's ridership says the train usually reaches the boarding station less than 40% full at that hour.
+ */
+export function seatLikelihood(route: MultimodalRoute, travelTime: Date): SeatLikelihood {
+  let elapsed = 0
+  for (const segment of route.segments) {
+    if (segment.mode === "metro") {
+      const boardId = stationIdByName.get(segment.from.name.toLowerCase())
+      if (!boardId) return { likely: false }
+      const line = segment.transitDetails?.lineName?.split(" + ")[0] ?? "the line"
+      if (LINE_ENDS.has(boardId)) return { likely: true, reason: `Seat likely: you board at ${segment.from.name.replace(/ Metro$/, "")}, where the ${line} starts.` }
+      const nextName = segment.transitDetails?.stops?.[1]
+      const nextId = nextName ? stationIdByName.get(nextName.toLowerCase()) : undefined
+      const when = new Date(travelTime.getTime() + elapsed * 1000)
+      const dayType = when.getDay() === 0 || when.getDay() === 6 ? "weekend" : "weekday"
+      const onboard = nextId ? metroOnboardCrowd(boardId, nextId, dayType, when.getHours()) : undefined
+      if (onboard && onboard.load < 0.4) {
+        return { likely: true, reason: `Seat likely: trains reaching ${segment.from.name.replace(/ Metro$/, "")} at that hour are usually under 40% full (BMRCL ridership).` }
+      }
+      return { likely: false }
+    }
+    elapsed += segment.durationSeconds
+  }
+  return { likely: false }
+}
+
+/** Plain-language list of the rules this profile was planned with (shown as "How this profile was planned"). */
+export function describePolicy(policy: ProfilePolicy): string[] {
+  const vehicle = policy.firstLastMile === "accessible_cab"
+    ? `First and last mile by wheelchair-accessible cab (assumed Rs ${ACCESSIBLE_CAB_FARE.base} + Rs ${ACCESSIBLE_CAB_FARE.perKm}/km, booked ~${ACCESSIBLE_CAB_FARE.bookingWaitMin} min ahead).`
+    : policy.firstLastMile === "cab"
+      ? `First and last mile by ${policy.cabFromM > 0 ? `app cab for legs over ${policy.cabFromM / 1000} km (smoother than an auto)` : "app cab (room for bags)"} — assumed Rs ${CAB_FARE.base} + Rs ${CAB_FARE.perKm}/km.`
+      : "First and last mile by auto when a walk would be too long."
+  const station = {
+    step_free: "Every metro station must have a lift and step-free entrance and platform; unknown facilities rank lower.",
+    lift: "Every metro station must have a lift (strollers should not ride escalators).",
+    lift_or_escalator: "No stairs-only stations (a lift or an escalator is needed).",
+    lift_preferred: "Stations with a lift come first; escalator-only stations are a last resort.",
+  }[policy.stationNeed]
+  return [
+    `Walking at most ${policy.maxWalkLegM} m at a time and ${policy.maxWalkTotalM} m in total, timed at ${policy.walkSpeedMps} m/s (standard 1.3 m/s).`,
+    policy.bus === "never" ? "No buses." : "Buses only when they are LOW crowd, ranked below metro and autos.",
+    "No HIGH-crowd metro leg." + (policy.avoidMediumWhenLowExists ? " MEDIUM is ruled out whenever a LOW-crowd metro option exists." : ""),
+    station,
+    `${policy.transferBufferMin} extra minutes at every change of vehicle.` + (policy.avoidsInterchanges ? " Changing lines at an interchange counts double." : ""),
+    ...(policy.prefersSeat ? ["Prefers boarding where a seat is likely (where the line starts, or where trains arrive less than 40% full)."] : []),
+    vehicle,
+    "Metro runs about 05:00-23:00; a door-to-door ride is always offered as a fallback.",
   ]
 }
 
@@ -255,8 +452,20 @@ export function buildProfileFit(
     if (route.totalFare === cheapest && route.totalFare >= fastestRoute.totalFare) reasons.push("Also the lowest fare of the suitable options.")
   }
 
+  const insights = (route as MultimodalRoute).profileInsights
+  if (insights?.seatReason) reasons.push(insights.seatReason)
+  if (insights?.stationFacts?.length) reasons.push(`Station facilities checked (OpenStreetMap): ${insights.stationFacts.join("; ")}.`)
+  if (walkTotal > 0) reasons.push(`Walking times use ${policy.walkSpeedMps} m/s, a comfortable pace for ${policy.noun} (standard is 1.3 m/s).`)
+  const cabLegs = route.segments.filter((segment) => segment.vehicle === "cab" || segment.vehicle === "accessible_cab")
+  if (cabLegs.length > 0) {
+    const km = Math.round(cabLegs.reduce((sum, s) => sum + s.distanceMeters, 0) / 100) / 10
+    reasons.push(cabLegs[0].vehicle === "accessible_cab"
+      ? `A wheelchair-accessible cab covers ${km} km (assumed fare; book about ${ACCESSIBLE_CAB_FARE.bookingWaitMin} minutes ahead).`
+      : `An app cab covers ${km} km — a smoother ride with room for bags (assumed fare).`)
+  }
+
   if (policy.profile === "wheelchair") {
-    if (autoLegs.length > 0) tips.push("Autos are labelled as accessible cabs: confirm the vehicle can take a wheelchair when you book.")
+    if (autoLegs.length > 0) tips.push("Book a wheelchair-accessible cab in advance and confirm it has a ramp or lift.")
     if (hasMetro) tips.push("Ask metro station staff at the customer-care counter for help with lifts if you need it.")
   } else if (policy.profile === "pregnant" || policy.profile === "senior") {
     if (hasMetro) tips.push("Ask for a priority seat; station staff can help with lifts.")

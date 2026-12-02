@@ -12,8 +12,8 @@ import { parseLocalDateTime } from "../utils/dateTime"
 import { describeRoute } from "../utils/routeDescription"
 import { AppError } from "../middleware/errorHandler"
 import {
-  PROFILE_POLICIES, buildProfileFit, compareKeys, coreSignature, evaluatePolicy, fitKey, isPolicyProfile,
-  type ProfilePolicy,
+  PROFILE_POLICIES, applyProfileTiming, buildProfileFit, compareKeys, coreSignature, describePolicy, evaluatePolicy, fitKey, isPolicyProfile,
+  seatLikelihood, stationNeedVerdict, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict,
 } from "./profilePolicy"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 import type { AccessibilityEvaluation, EnrichedRoute, ExcludedRouteSummary, RouteCrowdSummary, WeatherData } from "../types/intelligence"
@@ -71,28 +71,52 @@ interface ProfileSelection {
  * distinct way of travelling — at most three, best first.
  */
 async function selectForProfile(body: MultimodalRequest, policy: ProfilePolicy, travelTime: Date, badWeather: boolean): Promise<ProfileSelection> {
-  const pool = await multimodalService.generateRoutes(body, { pool: true, badWeather })
-  if (pool.length === 0) {
+  const generated = await multimodalService.generateRoutes(body, { pool: true, badWeather })
+  if (generated.length === 0) {
     throw new AppError("No multimodal route found. The selected locations may be outside the demo transit service area.", 404)
   }
+  // The candidates as THIS rider would travel them: their own walking pace, extra minutes at every change, and the
+  // first/last mile by their vehicle (app cab / wheelchair-accessible cab). Boarding times are recomputed to match.
+  const departure = parseLocalDateTime(body.departureTime)
+  const pool = generated.map((route) => multimodalService.refreshBoardingEstimates(applyProfileTiming(route, policy), departure))
 
   const { feasible, excluded } = await accessibilityService.partitionRoutes(pool, policy.profile)
   const excludedAll: ExcludedRouteSummary[] = excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))
 
   const withCrowd = await Promise.all(feasible.map(async (route) => ({ route, crowd: await crowdService.routeSummary(route, travelTime) })))
-  const suitable: Array<{ route: (typeof feasible)[number]; crowd: RouteCrowdSummary; key: number[] }> = []
+  const suitable: Array<{ route: (typeof feasible)[number]; crowd: RouteCrowdSummary; key: number[]; seat: SeatLikelihood; stations: StationNeedVerdict }> = []
+  const exclude = (route: MultimodalRoute, reasonType: ExcludedRouteSummary["reasonType"], reason: string) => excludedAll.push({
+    summary: describeRoute(route),
+    durationMinutes: Math.round(route.totalDurationSeconds / 60),
+    walkingMeters: Math.round(route.totalWalkingMeters),
+    reasonType,
+    reason,
+  })
   for (const { route, crowd } of withCrowd) {
     const verdict = evaluatePolicy(route, crowd, travelTime, policy)
     if (verdict.blocked) {
-      excludedAll.push({
-        summary: describeRoute(route),
-        durationMinutes: Math.round(route.totalDurationSeconds / 60),
-        walkingMeters: Math.round(route.totalWalkingMeters),
-        reasonType: verdict.reasonType!,
-        reason: verdict.reason!,
-      })
-    } else {
-      suitable.push({ route, crowd, key: fitKey(route, crowd.level, policy) })
+      exclude(route, verdict.reasonType!, verdict.reason!)
+      continue
+    }
+    // What every metro station on the route must offer this rider (lift, step-free, no stairs-only).
+    const stations = stationNeedVerdict(route.accessibility?.checkedStations ?? [], policy)
+    if (stations.blocked) {
+      exclude(route, "station", stations.reason!)
+      continue
+    }
+    const seat = seatLikelihood(route, travelTime)
+    suitable.push({ route, crowd, seat, stations, key: fitKey(route, crowd.level, policy, { seatLikely: seat.likely, stationPenalty: stations.penalty }) })
+  }
+
+  // Pregnant and stroller riders: a MEDIUM-crowd metro/bus option is ruled out whenever a LOW-crowd one exists.
+  const usesTransit = (route: MultimodalRoute) => route.segments.some((segment) => segment.mode === "metro" || segment.mode === "bus")
+  if (policy.avoidMediumWhenLowExists && suitable.some((entry) => usesTransit(entry.route) && entry.crowd.level === "LOW")) {
+    for (let i = suitable.length - 1; i >= 0; i--) {
+      const entry = suitable[i]
+      if (usesTransit(entry.route) && entry.crowd.level === "MEDIUM") {
+        exclude(entry.route, "crowd", `MEDIUM crowd at that time — a LOW-crowd option exists, which is better for ${policy.noun} (less standing in a busy carriage).`)
+        suitable.splice(i, 1)
+      }
     }
   }
 
@@ -123,6 +147,15 @@ async function selectForProfile(body: MultimodalRequest, policy: ProfilePolicy, 
     if (!bestPerOption.has(core)) bestPerOption.set(core, entry)
   }
   const chosen = [...bestPerOption.values()].slice(0, MAX_OPTIONS_SHOWN)
+  for (const entry of chosen) {
+    entry.route.profileInsights = {
+      walkSpeedMps: policy.walkSpeedMps,
+      transferBufferMin: policy.transferBufferMin,
+      seatLikely: entry.seat.likely,
+      ...(policy.prefersSeat && entry.seat.reason ? { seatReason: entry.seat.reason } : {}),
+      ...(entry.stations.facts.length ? { stationFacts: entry.stations.facts } : {}),
+    }
+  }
 
   const routes = await Promise.all(chosen.map((entry) => multimodalService.snapRouteGeometry(entry.route)))
   const crowd = new Map(chosen.map((entry, i) => [routes[i].id, entry.crowd] as const))
@@ -204,12 +237,9 @@ function decorateForProfile(routes: EnrichedRoute[], policy: ProfilePolicy, suit
     route.profileFit = buildProfileFit(route, rank, suitableCount, routes, policy)
     route.labelDisplay = rank === 1 ? "Best for you" : "Also suitable"
     route.labelColor = rank === 1 ? "#0f766e" : "#475569"
-    if (policy.autoLabel !== "auto") {
-      route.segments = route.segments.map((segment) =>
-        segment.mode === "auto" ? { ...segment, instruction: segment.instruction.replace(/^Take Auto/, `Take an ${policy.autoLabel}`) } : segment,
-      )
-      route.summary = route.summary.replace(/Auto/g, "Auto / accessible cab")
-    }
+    // The first/last-mile vehicle is already set per leg (applyProfileTiming); the one-line summary says it too.
+    if (route.segments.some((segment) => segment.vehicle === "accessible_cab")) route.summary = route.summary.replace(/Auto/g, "Accessible cab")
+    else if (route.segments.some((segment) => segment.vehicle === "cab")) route.summary = route.summary.replace(/Auto/g, "Cab")
   })
 }
 
@@ -257,6 +287,19 @@ export interface TripPlan {
   isPersonalized: boolean
   excludedRoutes: ExcludedRouteSummary[]
   busAlternativeNote: string
+  /** The rules this trip was planned with, in plain language ("How this profile was planned"). */
+  profileRules: string[]
+}
+
+// What the general profiles do (the accessibility profiles describe themselves: describePolicy in profilePolicy.ts).
+export const GENERAL_PROFILE_RULES: Record<string, string[]> = {
+  standard: [
+    "Bus and metro first, ordered by a balance of time, fare, walking, crowd and reliability (personalised once TransitDNA has learned you).",
+    "One extra 'faster with an auto' option when it saves at least 10 minutes, with what it costs.",
+  ],
+  fastest: ["The quickest option first; autos are allowed for the first and last mile."],
+  cheapest: ["The lowest fare first; walking, bus and metro only (no autos generated)."],
+  comfort: ["Least crowd, fewest changes and least walking first; nothing 1.5x slower than the quickest option."],
 }
 
 /**
@@ -489,9 +532,127 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     const longWalkRemains =
       weatherAssessment.bad &&
       rankedRoutes.some((route) => route.segments.some((s) => s.mode === "walking" && s.distanceMeters > BAD_WEATHER_MAX_WALK_M))
+    const profileRules = policy ? describePolicy(policy) : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)
     return {
       weather: summariseWeather(weather, weatherAssessment, longWalkRemains),
-      rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(),
+      rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules,
     }
   }
+}
+
+
+// ── Compare every profile on one trip (judge-demo plan, phase 3) ─────────────
+
+export const COMPARE_PROFILES = ["standard", "fastest", "cheapest", "comfort", "wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility"] as const
+const GENERAL_LABELS: Record<string, string> = { standard: "Standard", fastest: "Fastest", cheapest: "Cheapest", comfort: "Comfort" }
+export const profileLabel = (profile: string) => GENERAL_LABELS[profile] ?? (isPolicyProfile(profile) ? PROFILE_POLICIES[profile].label : profile)
+
+export interface ComparedRoute {
+  durationMinutes: number
+  fare: number
+  walkingMeters: number
+  transfers: number
+  crowdLevel?: string
+  legs: string[]
+}
+
+export interface ProfileComparisonRow {
+  profile: string
+  label: string
+  best?: ComparedRoute
+  optionsCount: number
+  excludedCount: number
+  excludedByReason: Record<string, number>
+  rules: string[]
+  differsFromStandard: string[]
+  error?: string
+}
+
+/** One line per leg, the way a rider reads it: "Bus 226-NA: Kumbalagodu → Kengeri Metro Station". */
+export function describeLegs(route: MultimodalRoute): string[] {
+  return route.segments.flatMap((segment) => {
+    const km = Math.round(segment.distanceMeters / 100) / 10
+    if (segment.mode === "walking") return segment.distanceMeters >= 30 ? [`Walk ${Math.round(segment.distanceMeters)} m`] : []
+    if (segment.mode === "auto") {
+      const vehicle = segment.vehicle === "accessible_cab" ? "Accessible cab" : segment.vehicle === "cab" ? "Cab" : "Auto"
+      return [`${vehicle} ${km} km`]
+    }
+    if (segment.mode === "bus") return [`Bus ${segment.transitDetails?.routeNumber ?? ""}: ${segment.from.name} → ${segment.to.name}`]
+    return [`Metro (${segment.transitDetails?.lineName ?? "metro"}): ${segment.from.name.replace(/ Metro$/, "")} → ${segment.to.name.replace(/ Metro$/, "")}`]
+  })
+}
+
+function compareRoute(route: EnrichedRoute): ComparedRoute {
+  return {
+    durationMinutes: Math.round(route.totalDurationSeconds / 60),
+    fare: Math.round(route.totalFare),
+    walkingMeters: Math.round(route.totalWalkingMeters),
+    transfers: route.transferCount,
+    crowdLevel: route.crowd?.level,
+    legs: describeLegs(route),
+  }
+}
+
+const rideSignature = (legs: string[]) => legs.filter((leg) => !leg.startsWith("Walk")).map((leg) => leg.replace(/ [\d.]+ km$/, "")).join(" | ")
+
+/** Why this profile's best route is not Standard's — or, when it is the same, what still differs. */
+export function explainDifference(profile: string, route: ComparedRoute, standard: ComparedRoute | undefined, raw?: EnrichedRoute): string[] {
+  if (!standard || profile === "standard") return []
+  const policy = isPolicyProfile(profile) ? PROFILE_POLICIES[profile] : undefined
+  const out: string[] = []
+  const signed = (n: number, unit: string) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n)}${unit}`
+  const sameRide = rideSignature(route.legs) === rideSignature(standard.legs)
+  if (sameRide) {
+    out.push(`Same vehicles as Standard — that route already meets the ${profileLabel(profile)} rules.`)
+    if (route.durationMinutes !== standard.durationMinutes) out.push(`Timed for this rider: ${route.durationMinutes} min (${signed(route.durationMinutes - standard.durationMinutes, " min")}).`)
+  } else {
+    const standardBus = standard.legs.some((leg) => leg.startsWith("Bus"))
+    const thisBus = route.legs.some((leg) => leg.startsWith("Bus"))
+    if (standardBus && !thisBus && policy?.bus === "never") out.push(`No bus: buses are never suggested for ${policy.noun}.`)
+    else if (standardBus && !thisBus && policy) out.push("No bus: Standard's bus was too crowded at that time for this profile (only LOW-crowd buses are allowed).")
+    const cab = route.legs.find((leg) => /^(Accessible cab|Cab|Auto) /.test(leg))
+    if (cab && !standard.legs.some((leg) => /^(Accessible cab|Cab|Auto) /.test(leg))) out.push(`${cab.split(" ")[0] === "Accessible" ? "A wheelchair-accessible cab" : cab.startsWith("Cab") ? "An app cab" : "An auto"} covers the first/last mile (${cab.replace(/^(Accessible cab|Cab|Auto) /, "")}).`)
+    out.push(`${route.durationMinutes} min (${signed(route.durationMinutes - standard.durationMinutes, " min")}), Rs ${route.fare} (${signed(route.fare - standard.fare, "")}), ${route.walkingMeters} m walking (Standard ${standard.walkingMeters} m).`)
+    if (route.crowdLevel && standard.crowdLevel && route.crowdLevel !== standard.crowdLevel) out.push(`${route.crowdLevel} crowd instead of ${standard.crowdLevel}.`)
+    if (route.transfers !== standard.transfers) out.push(`${route.transfers} change${route.transfers === 1 ? "" : "s"} instead of ${standard.transfers}.`)
+  }
+  if (raw?.profileInsights?.seatReason) out.push(raw.profileInsights.seatReason)
+  if (policy && route.walkingMeters > 0) out.push(`Walking timed at ${policy.walkSpeedMps} m/s (Standard 1.3 m/s).`)
+  return out.slice(0, 5)
+}
+
+/**
+ * Plans the same trip for every profile (the real pipeline, one profile at a time) and says, per profile, what it chose,
+ * which rules it applied, what it ruled out and how that differs from Standard.
+ */
+export async function compareProfiles(body: MultimodalRequest, options: { userId?: string } = {}): Promise<{ rows: ProfileComparisonRow[]; distinctBestRoutes: number; weather?: WeatherReport }> {
+  const rows: ProfileComparisonRow[] = []
+  const raws: Record<string, EnrichedRoute | undefined> = {}
+  let weather: WeatherReport | undefined
+  for (const profile of COMPARE_PROFILES) {
+    try {
+      const plan = await planTrip({ ...body, profile: profile as MultimodalRequest["profile"] }, options)
+      weather = weather ?? plan.weather
+      const excludedByReason: Record<string, number> = {}
+      for (const e of plan.excludedRoutes) excludedByReason[e.reasonType] = (excludedByReason[e.reasonType] ?? 0) + 1
+      raws[profile] = plan.rankedRoutes[0]
+      rows.push({
+        profile, label: profileLabel(profile),
+        best: plan.rankedRoutes[0] ? compareRoute(plan.rankedRoutes[0]) : undefined,
+        optionsCount: plan.rankedRoutes.length,
+        excludedCount: plan.excludedRoutes.length,
+        excludedByReason,
+        rules: plan.profileRules,
+        differsFromStandard: [],
+      })
+    } catch (err) {
+      rows.push({ profile, label: profileLabel(profile), optionsCount: 0, excludedCount: 0, excludedByReason: {}, rules: [], differsFromStandard: [], error: (err as Error).message })
+    }
+  }
+  const standard = rows.find((row) => row.profile === "standard")?.best
+  for (const row of rows) {
+    if (row.best) row.differsFromStandard = explainDifference(row.profile, row.best, standard, raws[row.profile])
+  }
+  const distinctBestRoutes = new Set(rows.filter((row) => row.best).map((row) => rideSignature(row.best!.legs))).size
+  return { rows, distinctBestRoutes, weather }
 }

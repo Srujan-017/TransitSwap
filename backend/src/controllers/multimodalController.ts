@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express"
 import { accessibilityService } from "../services/accessibilityService"
 import { crowdService } from "../services/crowdService"
-import { planTrip } from "../services/tripPlanner"
+import { compareProfiles, planTrip } from "../services/tripPlanner"
 import { multimodalService } from "../services/multimodalService"
 import type { NearbyTransitResult } from "../services/multimodalService"
 import { sendSuccess } from "../utils/response"
@@ -12,7 +12,7 @@ export async function calculateMultimodalRoute(req: Request, res: Response, next
   try {
     const body = req.body as MultimodalRequest
     const authUserId = (req as unknown as { user?: { userId: string } }).user?.userId
-    const { rankedRoutes, statusMessage, excludedRoutes, busAlternativeNote, weather } = await planTrip(body, { userId: authUserId })
+    const { rankedRoutes, statusMessage, excludedRoutes, busAlternativeNote, weather, profileRules } = await planTrip(body, { userId: authUserId })
 
     // Not sendSuccess() here — busAlternativeNote is a new, optional,
     // top-level field alongside the unchanged `data` array, so every
@@ -23,12 +23,25 @@ export async function calculateMultimodalRoute(req: Request, res: Response, next
       data: rankedRoutes,
       // What the weather is, whether it is bad for walking, and what the planner did about it.
       weather,
+      // The rules this trip was planned with ("How this profile was planned").
+      profileRules,
       message: `TransitSwap ML Intelligence Engine: Pairwise Logistic Regression ranker active (${statusMessage}). Evaluated with weather, accessibility, reliability & Monte Carlo simulation.`,
       ...(busAlternativeNote ? { busAlternativeNote } : {}),
       // Candidate routes that were ruled out for this profile, each with its typed
       // reason — optional, so every existing consumer is unaffected.
       ...(excludedRoutes.length ? { excludedRoutes } : {}),
     })
+  } catch (err: unknown) {
+    next(err)
+  }
+}
+
+// ── Judge-demo plan, phase 3 — the same trip for every profile ────────────────
+export async function compareMultimodalProfiles(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = req.body as MultimodalRequest
+    const authUserId = (req as unknown as { user?: { userId: string } }).user?.userId
+    sendSuccess(res, await compareProfiles(body, { userId: authUserId }))
   } catch (err: unknown) {
     next(err)
   }

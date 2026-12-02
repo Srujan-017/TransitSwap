@@ -148,6 +148,8 @@ export default function PlanTripPage() {
   // Demo weather chosen by the rider ("live" = the real weather/forecast), and what the planner reported.
   const [weatherMode, setWeatherMode]                     = useState<WeatherMode>("live")
   const [weatherReport, setWeatherReport]                 = useState<WeatherReport | undefined>(undefined)
+  // The rules the current results were planned with ("How this profile was planned").
+  const [profileRules, setProfileRules]                   = useState<string[]>([])
   // Candidate routes ruled out for the selected profile, with typed reasons (B3).
   const [excludedRoutes, setExcludedRoutes]               = useState<ExcludedRoute[]>([])
   const [activeNavRoute, setActiveNavRoute]               = useState<MultimodalRoute | null>(null)
@@ -278,6 +280,7 @@ export default function PlanTripPage() {
         const result = await multimodalService.getRoutes(origin!, destination!, profile, departureTime, weatherMode)
         setMultimodalRoutes(result.routes)
         setWeatherReport(result.weather)
+        setProfileRules(result.profileRules ?? [])
         setBusAlternativeNote(result.busAlternativeNote ?? "")
         setExcludedRoutes(result.excludedRoutes ?? [])
         setMultimodalStatus("success")
@@ -645,6 +648,8 @@ export default function PlanTripPage() {
                 onSaveRoute={handleSaveRoute}
                 saveRouteStatus={saveRouteStatus}
                 saveRouteMessage={saveRouteMessage}
+                profileRules={profileRules}
+                onCompareProfiles={() => multimodalService.compareProfiles(origin, destination, buildLocalDepartureDateTime(date, time), weatherMode)}
               />
             )}
 

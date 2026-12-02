@@ -538,6 +538,12 @@ export const accessibilityService = {
         stationName: record.stationName,
         status: record.status,
         warnings: stationWarnings(record, profile),
+        hasLift: record.hasLift,
+        hasEscalator: record.hasEscalator,
+        stepFreeEntrance: record.stepFreeEntrance,
+        stepFreePlatform: record.stepFreePlatform,
+        accessibleToilet: record.accessibleToilet,
+        verificationSource: record.verificationSource,
       }
     })
 

@@ -9,7 +9,8 @@ import SegmentTimeline from "./SegmentTimeline"
 import WeatherBanner from "./WeatherBanner"
 import Button from "../ui/Button"
 import Badge from "../ui/Badge"
-import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport } from "../../types/multimodal"
+import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison } from "../../types/multimodal"
+import CompareProfiles from "./CompareProfiles"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
@@ -36,6 +37,10 @@ interface Props {
   // Voice-guided turn-by-turn navigation (ActiveNavigationView.tsx) — a pure
   // mode switch, synchronous, no loading state needed.
   onStartNavigation?: (route: MultimodalRoute) => void
+  // The rules this trip was planned with, in plain words ("How this profile was planned").
+  profileRules?: string[]
+  // Plans the same trip for every profile (the "Same trip, every profile" panel).
+  onCompareProfiles?: () => Promise<ProfileComparison>
 }
 
 function transitSegments(route: MultimodalRoute): RouteSegment[] {
@@ -78,6 +83,8 @@ export default function MultimodalResults({
   busAlternativeNote = "",
   weatherReport,
   onStartNavigation,
+  profileRules,
+  onCompareProfiles,
 }: Props) {
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
   const [accessibilityIssue, setAccessibilityIssue] = useState("lift_unavailable")
@@ -242,6 +249,21 @@ export default function MultimodalResults({
         </section>
       )}
 
+      {/* The rules this profile was planned with — so the result can be checked against them */}
+      {profileRules && profileRules.length > 0 && (
+        <details className="rounded-panel border border-navy-100 bg-white px-4 py-3 text-xs text-navy-700">
+          <summary className="cursor-pointer text-sm font-semibold text-navy-800">How this profile was planned</summary>
+          <ul className="mt-2 space-y-1">
+            {profileRules.map((rule) => (
+              <li key={rule} className="flex items-start gap-1.5">
+                <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-brand-700" aria-hidden="true" />
+                <span>{rule}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {/* Why Recommended Explainable Box */}
       {!selected.profileFit && selected.whyRecommended && selected.whyRecommended.length > 0 && (
         <div className="space-y-2 rounded-panel bg-brand-50 p-4">
@@ -314,6 +336,9 @@ export default function MultimodalResults({
             {selected.confidenceInterval?.explanation ?? "Estimated arrival window based on historical segment variance."}
           </p>
         </div>
+
+        {/* Same trip, every profile — the profile rules at work, side by side */}
+        {onCompareProfiles && <CompareProfiles onCompare={onCompareProfiles} />}
 
         {/* Missed Connection Risk Card */}
         <div className={`${PANEL} space-y-2`}>

@@ -1,6 +1,6 @@
 import api from "./api"
 import type { GeoLocation } from "../types/map"
-import type { ExcludedRoute, MultimodalRoute, NearbyTransitResponse, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, MultimodalRoute, NearbyTransitResponse, ProfileComparison, WeatherMode, WeatherReport } from "../types/multimodal"
 
 export const multimodalService = {
   async getRoutes(
@@ -9,13 +9,14 @@ export const multimodalService = {
     profile?: string,
     departureTime?: string,
     weather?: WeatherMode,
-  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport }> {
+  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[] }> {
     const { data } = await api.post<{
       success: boolean
       data: MultimodalRoute[]
       busAlternativeNote?: string
       excludedRoutes?: ExcludedRoute[]
       weather?: WeatherReport
+      profileRules?: string[]
     }>(
       "/routes/multimodal",
       {
@@ -28,7 +29,22 @@ export const multimodalService = {
       },
       { timeout: 15000 },
     )
-    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather }
+    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules }
+  },
+
+  /** The same trip planned for every profile — what each chose and how it differs from Standard. */
+  async compareProfiles(origin: GeoLocation, destination: GeoLocation, departureTime?: string, weather?: WeatherMode): Promise<ProfileComparison> {
+    const { data } = await api.post<{ success: boolean; data: ProfileComparison }>(
+      "/routes/multimodal/compare-profiles",
+      {
+        origin:      { name: origin.name,      latitude: origin.latitude,      longitude: origin.longitude      },
+        destination: { name: destination.name, latitude: destination.latitude, longitude: destination.longitude },
+        departureTime,
+        ...(weather && weather !== "live" ? { weather } : {}),
+      },
+      { timeout: 60000 },
+    )
+    return data.data
   },
 
   // Problem 11 — Nearby Transit

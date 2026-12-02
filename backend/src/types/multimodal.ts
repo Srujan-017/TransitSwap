@@ -77,14 +77,26 @@ export interface RouteSegment {
   instruction: string
   geometry: { type: "LineString"; coordinates: [number, number][] }
   transitDetails?: TransitDetails
+  // Auto legs: which vehicle the rider takes — an auto-rickshaw, an app cab, or a wheelchair-accessible cab (profile rule).
+  vehicle?: "auto" | "cab" | "accessible_cab"
   // Turn-by-turn steps for walking and auto legs, when the road router supplied them.
   steps?: TurnStep[]
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"
 
+// How the rider's profile shaped this route (phase 3), for the explanation.
+export interface ProfileInsights {
+  walkSpeedMps: number
+  transferBufferMin: number
+  seatLikely?: boolean
+  seatReason?: string
+  stationFacts?: string[]
+}
+
 export interface MultimodalRoute {
   id: string
+  profileInsights?: ProfileInsights
   label: RouteLabel
   labelDisplay: string
   labelColor: string

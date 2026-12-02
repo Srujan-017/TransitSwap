@@ -61,10 +61,12 @@ function LegChip({ seg }: { seg: RouteSegment }) {
     )
   }
   if (seg.mode === "auto") {
+    // The rider's profile may make the first/last mile an app cab or a wheelchair-accessible cab.
+    const label = seg.vehicle === "accessible_cab" ? "Accessible cab" : seg.vehicle === "cab" ? "Cab" : MODE_LABEL.auto
     return (
       <span className={`${base} bg-auto-400 text-navy-900`}>
         <ModeIcon mode="auto" className="h-3.5 w-3.5" />
-        {MODE_LABEL.auto}
+        {label}
       </span>
     )
   }

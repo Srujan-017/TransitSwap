@@ -83,6 +83,13 @@ export interface CheckedAccessibilityStation {
   stationName: string
   status: AccessibilityStatus
   warnings: string[]
+  // The facilities the profile rules check (phase 3); null = not recorded.
+  hasLift?: boolean | null
+  hasEscalator?: boolean | null
+  stepFreeEntrance?: boolean | null
+  stepFreePlatform?: boolean | null
+  accessibleToilet?: boolean | null
+  verificationSource?: string
 }
 
 export interface AccessibilityEvaluation {

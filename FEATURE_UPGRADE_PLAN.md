@@ -66,6 +66,19 @@ These are your rules. Where you didn't specify something, I filled the gap with 
 
 **Bad weather (all profiles, Phase 5).** Bad weather means rain, a thunderstorm, or a feels-like temperature of 35 °C or more **(added: the definition)**. In bad weather, any walk longer than 300 m becomes an auto. For the standard profile, walking-heavy routes are ranked lower and get a warning.
 
+**Added in the judge-demo plan, phase 3 (Dec 2026) — what makes each profile genuinely different.** The no-bus rule for wheelchair, pregnant and stroller riders is unchanged (owner's decision, 2 Dec 2026).
+
+| Profile | Walking pace | Extra min per change | Metro stations must have | Crowd | Seat | Interchanges | First/last mile |
+|---|---|---|---|---|---|---|---|
+| Wheelchair | 1.0 m/s | 5 | lift + step-free entrance and platform (unknown = ranked lower) | HIGH excluded | — | count double | wheelchair-accessible cab (assumed Rs 100 + Rs 22/km, booked ~15 min ahead) |
+| Senior | 0.9 m/s | 3 | lift or escalator | HIGH excluded, LOW first | preferred | — | auto |
+| Pregnant | 1.0 m/s | 2 | lift or escalator | HIGH excluded; MEDIUM excluded when a LOW option exists | preferred | — | app cab for legs over 3 km (assumed Rs 60 + Rs 20/km), else auto |
+| Stroller | 1.1 m/s | 3 | **a lift** (strollers should not ride escalators) | as pregnant | — | count double | auto |
+| Heavy luggage | 1.0 m/s | 3 | lift or escalator | HIGH excluded | — | count double | app cab (door-to-door first choice) |
+| Reduced mobility | 0.8 m/s | 4 | a lift (escalator-only = last resort) | HIGH excluded | preferred | — | auto |
+
+"Seat likely" = boarding where the line starts, or where BMRCL ridership says trains arrive under 40% full at that hour. Walking paces follow older-adult gait studies (means of 0.8–0.9 m/s; PMC5485874, PMC12682371); the stroller lift rule follows MTR, KONE and Singapore BCA safety guidance; unknown station facilities being ranked lower rather than excluded follows OpenTripPlanner's accessibility costs. All other numbers (buffers, cab tariffs, the 40% seat threshold) are design assumptions. Every plan returns these rules as "How this profile was planned", and `POST /api/routes/multimodal/compare-profiles` plans one trip for all ten profiles.
+
 **How the "one best option" is chosen for an accessibility profile:**
 1. No rule broken (modes, walking caps, no HIGH-crowd metro, buses only where allowed, metro hours).
 2. A route another suitable route beats on time, fare, walking *and* crowd is dropped.
