@@ -29,7 +29,7 @@ import { useGeolocation } from "../hooks/useGeolocation"
 import { useAuthContext } from "../context/AuthContext"
 import { buildLocalDepartureDateTime } from "../utils/formatters"
 import type { GeoLocation, RouteResult, RouteStatus, TransportMode } from "../types/map"
-import type { ExcludedRoute, MultimodalRoute } from "../types/multimodal"
+import type { ExcludedRoute, MultimodalRoute, WeatherEffect } from "../types/multimodal"
 import { excludedRoutesFromError } from "../utils/excludedRoutes"
 import type { AccessibilityProfile } from "../types"
 import type { WeatherMode, WeatherReport } from "../types/multimodal"
@@ -150,6 +150,9 @@ export default function PlanTripPage() {
   const [weatherReport, setWeatherReport]                 = useState<WeatherReport | undefined>(undefined)
   // The rules the current results were planned with ("How this profile was planned").
   const [profileRules, setProfileRules]                   = useState<string[]>([])
+  // What the weather changed for the current results, and a pending "try another time" re-plan.
+  const [weatherEffect, setWeatherEffect]                 = useState<WeatherEffect | undefined>(undefined)
+  const [retimeTo, setRetimeTo]                           = useState<string | null>(null)
   // Candidate routes ruled out for the selected profile, with typed reasons (B3).
   const [excludedRoutes, setExcludedRoutes]               = useState<ExcludedRoute[]>([])
   const [activeNavRoute, setActiveNavRoute]               = useState<MultimodalRoute | null>(null)
@@ -281,6 +284,7 @@ export default function PlanTripPage() {
         setMultimodalRoutes(result.routes)
         setWeatherReport(result.weather)
         setProfileRules(result.profileRules ?? [])
+        setWeatherEffect(result.weatherEffect)
         setBusAlternativeNote(result.busAlternativeNote ?? "")
         setExcludedRoutes(result.excludedRoutes ?? [])
         setMultimodalStatus("success")
@@ -396,6 +400,15 @@ export default function PlanTripPage() {
     },
     [destination, profile, weatherMode],
   )
+
+  // "Try another time": once the new time is in state, run the same search again.
+  useEffect(() => {
+    if (retimeTo && time === retimeTo && date) {
+      setRetimeTo(null)
+      void handleSearch({ preventDefault() {} } as React.FormEvent)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retimeTo, time, date])
 
   // A search that starts or finishes makes sure the panel is at least half open (it never closes itself), and a finished
   // search scrolls the panel down to its results.
@@ -649,6 +662,16 @@ export default function PlanTripPage() {
                 saveRouteStatus={saveRouteStatus}
                 saveRouteMessage={saveRouteMessage}
                 profileRules={profileRules}
+                weatherEffect={weatherEffect}
+                onRetime={(t) => {
+                  // Same trip, another departure time: today (or the chosen day) at t, then search again.
+                  if (!date) {
+                    const now = new Date()
+                    setDate(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`)
+                  }
+                  setTime(t)
+                  setRetimeTo(t)
+                }}
                 onCompareProfiles={() => multimodalService.compareProfiles(origin, destination, buildLocalDepartureDateTime(date, time), weatherMode)}
               />
             )}

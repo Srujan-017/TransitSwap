@@ -87,6 +87,8 @@ const ALL_ENTRIES = [
   "src/__tests__/profileDifferences.test.ts",
   // Rider reports change routes; what-if outages (judge-demo plan, phase 4).
   "src/__tests__/liveAccessibility.test.ts",
+  // Weather and crowd made visible (judge-demo plan, phase 5).
+  "src/__tests__/weatherCrowdVisibility.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test

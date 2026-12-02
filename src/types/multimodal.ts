@@ -124,6 +124,10 @@ export interface LegCrowd {
   boardLevel?: CrowdLevel
   alightLevel?: CrowdLevel
   onboardLevel?: CrowdLevel
+  // Metro legs with real BMRCL data: riders an hour on the busiest stretch, which stretch, and the day's curve.
+  onboardRidersPerHour?: number
+  busiestStretch?: string
+  hourlyLoads?: number[]
 }
 
 export interface RouteCrowdSummary {
@@ -198,6 +202,15 @@ export interface LastMileOption {
 
 // What the rider is told about the weather (mirrors backend WeatherReport).
 export type WeatherMode = "live" | "clear" | "rain" | "heavy_rain" | "heat"
+
+// What the weather changed: the same trip planned in clear weather, compared (backend tripPlanner.ts).
+export interface WeatherEffect {
+  changed: boolean
+  summary: string
+  checked: string
+  withoutWeather?: ComparedRoute
+  withWeather?: ComparedRoute
+}
 
 export interface WeatherReport {
   available: boolean

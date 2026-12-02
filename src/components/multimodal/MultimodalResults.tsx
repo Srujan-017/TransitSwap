@@ -9,8 +9,10 @@ import SegmentTimeline from "./SegmentTimeline"
 import WeatherBanner from "./WeatherBanner"
 import Button from "../ui/Button"
 import Badge from "../ui/Badge"
-import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison } from "../../types/multimodal"
+import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData } from "../../types/multimodal"
 import CompareProfiles from "./CompareProfiles"
+import WeatherEffect from "./WeatherEffect"
+import CrowdCurve from "./CrowdCurve"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
@@ -41,6 +43,23 @@ interface Props {
   profileRules?: string[]
   // Plans the same trip for every profile (the "Same trip, every profile" panel).
   onCompareProfiles?: () => Promise<ProfileComparison>
+  // What the weather changed (the same trip in clear weather, compared).
+  weatherEffect?: WeatherEffectData
+  // Re-plans the same trip leaving at another time ("HH:MM"), to see crowding change.
+  onRetime?: (time: string) => void
+}
+
+const RETIME_CHOICES = ["08:45", "11:00", "14:30", "21:00"]
+
+/** The hour the rider boards a leg: the departure time (or now) plus the legs before it. */
+function boardingHour(route: MultimodalRoute, segmentId: string): number {
+  const start = route.departureAt ? new Date(route.departureAt) : new Date()
+  let seconds = 0
+  for (const segment of route.segments) {
+    if (segment.id === segmentId) break
+    seconds += segment.durationSeconds
+  }
+  return new Date(start.getTime() + seconds * 1000).getHours()
 }
 
 function transitSegments(route: MultimodalRoute): RouteSegment[] {
@@ -85,6 +104,8 @@ export default function MultimodalResults({
   onStartNavigation,
   profileRules,
   onCompareProfiles,
+  weatherEffect,
+  onRetime,
 }: Props) {
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
   const [accessibilityIssue, setAccessibilityIssue] = useState("lift_unavailable")
@@ -208,6 +229,7 @@ export default function MultimodalResults({
   return (
     <div className="space-y-4">
       <WeatherBanner weather={weatherReport} />
+      <WeatherEffect effect={weatherEffect} />
 
       {/* Where from and to, and a reminder that the data is a demonstration */}
       <div className="flex items-center justify-between gap-3 px-1 text-xs text-navy-600">
@@ -452,10 +474,14 @@ export default function MultimodalResults({
           <div className="space-y-1">
             {selected.crowd?.legs && selected.crowd.legs.length > 0
               ? selected.crowd.legs.map((leg) => (
-                  <p key={leg.segmentId} className="text-xs text-navy-600">
-                    <span className="font-semibold text-navy-700">{leg.label}</span> {leg.from} → {leg.to}:{" "}
-                    <span className="font-semibold">{leg.level ?? "unknown"}</span>
-                  </p>
+                  <div key={leg.segmentId}>
+                    <p className="text-xs text-navy-600">
+                      <span className="font-semibold text-navy-700">{leg.label}</span> {leg.from} → {leg.to}:{" "}
+                      <span className="font-semibold">{leg.level ?? "unknown"}</span>
+                      {leg.onboardRidersPerHour !== undefined && <> · ~{leg.onboardRidersPerHour.toLocaleString("en-IN")} riders/hour on the busiest stretch</>}
+                    </p>
+                    {leg.hourlyLoads && <CrowdCurve loads={leg.hourlyLoads} hour={boardingHour(selected, leg.segmentId)} label={`${leg.label} ${leg.from} to ${leg.to}`} />}
+                  </div>
                 ))
               : crowdStations.slice(0, 2).map((station) => (
                   <p key={station.stationId} className="text-xs text-navy-600">
@@ -463,6 +489,16 @@ export default function MultimodalResults({
                   </p>
                 ))}
           </div>
+          {onRetime && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-navy-100 pt-2" role="group" aria-label="Try another departure time">
+              <span className="text-xs font-medium text-navy-600">Try another time:</span>
+              {RETIME_CHOICES.map((t) => (
+                <button key={t} type="button" onClick={() => onRetime(t)} className="min-h-8 rounded-full bg-navy-100 px-2.5 py-1 text-xs font-semibold text-navy-700 hover:bg-navy-200">
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

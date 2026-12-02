@@ -1,6 +1,6 @@
 import api from "./api"
 import type { GeoLocation } from "../types/map"
-import type { ExcludedRoute, MultimodalRoute, NearbyTransitResponse, ProfileComparison, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, MultimodalRoute, NearbyTransitResponse, ProfileComparison, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
 
 export const multimodalService = {
   async getRoutes(
@@ -9,7 +9,7 @@ export const multimodalService = {
     profile?: string,
     departureTime?: string,
     weather?: WeatherMode,
-  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[] }> {
+  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect }> {
     const { data } = await api.post<{
       success: boolean
       data: MultimodalRoute[]
@@ -17,6 +17,7 @@ export const multimodalService = {
       excludedRoutes?: ExcludedRoute[]
       weather?: WeatherReport
       profileRules?: string[]
+      weatherEffect?: WeatherEffect
     }>(
       "/routes/multimodal",
       {
@@ -29,7 +30,7 @@ export const multimodalService = {
       },
       { timeout: 15000 },
     )
-    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules }
+    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect }
   },
 
   /** The same trip planned for every profile — what each chose and how it differs from Standard. */

@@ -217,6 +217,12 @@ export function metroOnboardCrowd(fromStationId: string, toStationId: string, da
   return best
 }
 
+/** The same, hour by hour (0-23): how full the busiest stretch between two stations is through the day. */
+export function metroOnboardCurve(fromStationId: string, toStationId: string, dayType: DayType): number[] | undefined {
+  if (!metroOnboardCrowd(fromStationId, toStationId, dayType, 0)) return undefined
+  return Array.from({ length: 24 }, (_, hour) => metroOnboardCrowd(fromStationId, toStationId, dayType, hour)?.load ?? 0)
+}
+
 function legacyAnchor(stationId: string, dayType: DayType, hour: number): CrowdLevel | undefined {
   // Real ridership replaces the old hand-written spot readings for metro stations.
   if (hasRealMetroData(stationId)) return undefined

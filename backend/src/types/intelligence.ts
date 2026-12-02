@@ -170,6 +170,8 @@ export interface LegCrowd {
   /** Metro legs with real data: riders an hour on the busiest stretch of the ride, and which stretch that is. */
   onboardRidersPerHour?: number
   busiestStretch?: string
+  /** Metro legs with real data: train load (0..1) on this ride for every hour of the day type, for the day's curve. */
+  hourlyLoads?: number[]
 }
 
 export interface RouteCrowdSummary {

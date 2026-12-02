@@ -1,7 +1,7 @@
 import mongoose from "mongoose"
 import { CrowdReport } from "../models/CrowdReport"
 import {
-  DEMO_CROWD_DATA, REAL_METRO_LABEL, busRouteCrowdLevel, hasRealMetroData, metroOnboardCrowd, realStationRiders, type DemoCrowdRecord,
+  DEMO_CROWD_DATA, REAL_METRO_LABEL, busRouteCrowdLevel, hasRealMetroData, metroOnboardCrowd, metroOnboardCurve, realStationRiders, type DemoCrowdRecord,
 } from "../data/crowdData"
 import { METRO_STATIONS, BUS_STOPS, BUS_ROUTES } from "../data/transitData"
 import { AppError } from "../middleware/errorHandler"
@@ -344,6 +344,7 @@ export const crowdService = {
       let onboardLevel: CrowdLevel | undefined
       let onboardRidersPerHour: number | undefined
       let busiestStretch: string | undefined
+      let hourlyLoads: number[] | undefined
       let label = segment.transitDetails?.lineName ?? "Metro"
       if (segment.mode === "bus") {
         const number = segment.transitDetails?.routeNumber
@@ -357,6 +358,7 @@ export const crowdService = {
           onboardLevel = onboard.level
           onboardRidersPerHour = onboard.ridersPerHour
           busiestStretch = onboard.busiestStretch
+          hourlyLoads = metroOnboardCurve(board.stationId, alight.stationId, currentDayType(board.time))?.map((load) => Math.round(load * 1000) / 1000)
         }
       }
 
@@ -383,6 +385,7 @@ export const crowdService = {
         alightLevel: alightEstimate.crowdLevel,
         onboardLevel,
         ...(onboardRidersPerHour !== undefined ? { onboardRidersPerHour, busiestStretch } : {}),
+        ...(hourlyLoads ? { hourlyLoads } : {}),
       }
     })
 

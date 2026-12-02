@@ -292,7 +292,21 @@ export interface TripPlan {
   busAlternativeNote: string
   /** The rules this trip was planned with, in plain language ("How this profile was planned"). */
   profileRules: string[]
+  /** What the weather changed: the same trip planned in clear weather, compared (only computed in bad weather). */
+  weatherEffect: WeatherEffect
 }
+
+export interface WeatherEffect {
+  changed: boolean
+  summary: string
+  /** The rule that was checked, so "no change" is visibly a decision, not an omission. */
+  checked: string
+  withoutWeather?: ComparedRoute
+  withWeather?: ComparedRoute
+}
+
+export const WEATHER_RULE_TEXT =
+  "Rain of 0.5 mm/h or more, heavy rain (5 mm/h), a thunderstorm or a feels-like temperature of 35 °C or more replaces every walk over 300 m with an auto, and routes with less walking come first."
 
 // What the general profiles do (the accessibility profiles describe themselves: describePolicy in profilePolicy.ts).
 export const GENERAL_PROFILE_RULES: Record<string, string[]> = {
@@ -311,7 +325,7 @@ export const GENERAL_PROFILE_RULES: Record<string, string[]> = {
  * so the HTTP endpoint and the offline test matrix run exactly the same code.
  * Throws AppError (404) when no route exists or every route is excluded.
  */
-export async function planTrip(body: MultimodalRequest, options: { userId?: string } = {}): Promise<TripPlan> {
+export async function planTrip(body: MultimodalRequest, options: { userId?: string; skipWeatherEffect?: boolean } = {}): Promise<TripPlan> {
   {
     const profile = body.profile ?? "standard"
     // The time the rider will actually be at the stations — the chosen departure
@@ -536,9 +550,40 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       weatherAssessment.bad &&
       rankedRoutes.some((route) => route.segments.some((s) => s.mode === "walking" && s.distanceMeters > BAD_WEATHER_MAX_WALK_M))
     const profileRules = policy ? describePolicy(policy) : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)
+
+    // What the weather changed (a counterfactual: the same trip, same profile, in clear weather). Only in bad weather.
+    let weatherEffect: WeatherEffect = {
+      changed: false,
+      checked: WEATHER_RULE_TEXT,
+      summary: weather
+        ? `${weather.condition}, ${weather.temperatureC}°C${weather.rainMm ? `, ${weather.rainMm} mm rain` : ""} — no weather rule applies, so the routes are the same as in clear weather.`
+        : "Weather unavailable — routes were planned without it.",
+    }
+    if (weatherAssessment.bad && !options.skipWeatherEffect && rankedRoutes[0]) {
+      try {
+        const clear = await planTrip({ ...body, weather: "clear" }, { ...options, skipWeatherEffect: true })
+        const withWeather = compareRoute(rankedRoutes[0])
+        const withoutWeather = clear.rankedRoutes[0] ? compareRoute(clear.rankedRoutes[0]) : undefined
+        const changed = Boolean(withoutWeather) && (withoutWeather!.legs.join("|") !== withWeather.legs.join("|"))
+        const signed = (n: number, unit: string) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n)}${unit}`
+        weatherEffect = {
+          changed,
+          checked: WEATHER_RULE_TEXT,
+          withWeather,
+          ...(withoutWeather ? { withoutWeather } : {}),
+          summary: !withoutWeather
+            ? `${weatherAssessment.headline}: walks over 300 m were replaced with autos.`
+            : changed
+              ? `Because of ${weatherAssessment.headline.toLowerCase()}, the best route changed: ${withWeather.walkingMeters} m of walking instead of ${withoutWeather.walkingMeters} m in clear weather (${signed(withWeather.durationMinutes - withoutWeather.durationMinutes, " min")}, ${signed(withWeather.fare - withoutWeather.fare, "")} Rs).`
+              : `${weatherAssessment.headline}: the best route has no walk over 300 m, so nothing needed to change.`,
+        }
+      } catch {
+        // The comparison is a nice-to-have; the plan itself stands.
+      }
+    }
     return {
       weather: summariseWeather(weather, weatherAssessment, longWalkRemains),
-      rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules,
+      rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules, weatherEffect,
     }
   }
 }
@@ -634,7 +679,7 @@ export async function compareProfiles(body: MultimodalRequest, options: { userId
   let weather: WeatherReport | undefined
   for (const profile of COMPARE_PROFILES) {
     try {
-      const plan = await planTrip({ ...body, profile: profile as MultimodalRequest["profile"] }, options)
+      const plan = await planTrip({ ...body, profile: profile as MultimodalRequest["profile"] }, { ...options, skipWeatherEffect: true })
       weather = weather ?? plan.weather
       const excludedByReason: Record<string, number> = {}
       for (const e of plan.excludedRoutes) excludedByReason[e.reasonType] = (excludedByReason[e.reasonType] ?? 0) + 1
