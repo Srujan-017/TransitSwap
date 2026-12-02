@@ -8,6 +8,11 @@ import { WEATHER_MODES } from "../services/weatherService"
 const router = Router()
 
 const multimodalValidation = [
+  // What-if outages for demonstrations: applied to this one search only (never stored).
+  body("simulate").optional().isObject(),
+  body("simulate.outages").optional().isArray({ max: 5 }),
+  body("simulate.outages.*.stationId").optional().isString().trim().isLength({ min: 2, max: 20 }),
+  body("simulate.outages.*.issue").optional().isIn(["lift_unavailable", "ramp_blocked", "escalator_not_working", "stairs_issue", "entrance_blocked", "tactile_paving_damaged", "accessible_toilet_unavailable", "station_accessibility_issue", "other"]),
   body("origin.latitude")
     .isFloat({ min: -90, max: 90 })
     .withMessage("Origin latitude must be between -90 and 90"),

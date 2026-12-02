@@ -150,13 +150,13 @@ export default function MultimodalResults({
     setReportMessage("")
     setReportError("")
     try {
-      await intelligenceService.reportAccessibilityIssue({
+      const result = await intelligenceService.reportAccessibilityIssue({
         stationId: reportStationId,
         stationName: reportStation.from.name,
         issueType: accessibilityIssue,
         description: `User reported ${accessibilityIssue.split("_").join(" ")} at ${reportStation.from.name}.`,
       })
-      setReportMessage("Accessibility issue submitted for verification.")
+      setReportMessage(result?.nextStep ?? "Accessibility issue submitted for verification.")
     } catch (err) {
       setReportError(err instanceof Error ? err.message : "Accessibility report failed.")
     }
@@ -538,6 +538,7 @@ export default function MultimodalResults({
                   <option value="escalator_not_working">Escalator not working</option>
                   <option value="stairs_issue">Stairs issue</option>
                   <option value="other">Other issue</option>
+                  <option value="working_again">Working again (it is fixed)</option>
                 </select>
                 <Button size="sm" variant="outline" fullWidth icon={<ShieldAlert className="h-3.5 w-3.5" />} onClick={() => void submitAccessibilityReport()}>
                   Report issue

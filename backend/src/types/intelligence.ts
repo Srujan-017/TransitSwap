@@ -70,6 +70,9 @@ export interface AccessibilityRecord {
   // Never persisted; accessibilityService.extractTransitStations() creates
   // this on the fly so such a station is never silently dropped from
   // scoring, warnings, or checkedStations.
+  /** Set when rider reports (or a simulated outage) changed this record for the current search (phase 4). */
+  liveIssues?: LiveIssue[]
+  liveWarnings?: string[]
   verificationSource: "synthetic_demo" | "field_survey" | "community_report" | "transit_authority" | "external_dataset" | "Demo Accessibility Dataset" | "Surveyed Dataset" | "User Report" | "no_record_found"
   status: AccessibilityStatus
   notes: string | null
@@ -90,6 +93,25 @@ export interface CheckedAccessibilityStation {
   stepFreePlatform?: boolean | null
   accessibleToilet?: boolean | null
   verificationSource?: string
+  /** Rider reports (or a simulated outage) affecting this station right now (phase 4). */
+  liveIssues?: LiveIssue[]
+}
+
+/** One reported problem at a station, as the live status sees it. */
+export interface LiveIssue {
+  issueType: string
+  /** active: confirmed by an admin, or reported by 2+ different riders within 6 h; unverified: one rider so far. */
+  state: "active" | "unverified"
+  reporters: number
+  confirmedByAdmin: boolean
+  minutesAgo: number
+  simulated?: boolean
+}
+
+export interface LiveStationStatus {
+  stationId: string
+  stationName: string
+  issues: LiveIssue[]
 }
 
 export interface AccessibilityEvaluation {

@@ -146,8 +146,11 @@ export const intelligenceService = {
     stationName: string
     issueType: string
     description: string
-  }): Promise<void> {
-    await api.post("/accessibility/report", input)
+  }): Promise<{ nextStep?: string; liveState?: "active" | "unverified" | null }> {
+    // The server says what the report does now (unverified until a second rider or an admin confirms; then routes
+    // avoid the station for riders who need the facility).
+    const { data } = await api.post<{ nextStep?: string; liveState?: "active" | "unverified" | null }>("/accessibility/report", input)
+    return { nextStep: data.nextStep, liveState: data.liveState }
   },
 
   async reportCrowd(input: {

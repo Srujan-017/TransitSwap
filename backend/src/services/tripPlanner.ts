@@ -38,7 +38,10 @@ const MAX_EXCLUDED_SHOWN = 12
 
 // Distinct excluded routes, interleaved across reason types so a long list of (say) walking exclusions
 // cannot push the crowd or station reasons out of the capped list the rider sees.
-function dedupeExcluded(list: ExcludedRouteSummary[]): ExcludedRouteSummary[] {
+function dedupeExcluded(input: ExcludedRouteSummary[]): ExcludedRouteSummary[] {
+  // Exclusions caused by a live rider report or a what-if outage are what the rider most needs to see: listed first.
+  const isLive = (e: ExcludedRouteSummary) => /simulated outage|reported by \d+ rider/.test(e.reason)
+  const list = [...input.filter(isLive), ...input.filter((e) => !isLive(e))]
   const seen = new Set<string>()
   const byType = new Map<string, ExcludedRouteSummary[]>()
   for (const item of list) {
@@ -80,7 +83,7 @@ async function selectForProfile(body: MultimodalRequest, policy: ProfilePolicy, 
   const departure = parseLocalDateTime(body.departureTime)
   const pool = generated.map((route) => multimodalService.refreshBoardingEstimates(applyProfileTiming(route, policy), departure))
 
-  const { feasible, excluded } = await accessibilityService.partitionRoutes(pool, policy.profile)
+  const { feasible, excluded } = await accessibilityService.partitionRoutes(pool, policy.profile, { simulateOutages: body.simulate?.outages })
   const excludedAll: ExcludedRouteSummary[] = excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))
 
   const withCrowd = await Promise.all(feasible.map(async (route) => ({ route, crowd: await crowdService.routeSummary(route, travelTime) })))
@@ -344,7 +347,7 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
           404,
         )
       }
-      const partition = await accessibilityService.partitionRoutes(routes, profile)
+      const partition = await accessibilityService.partitionRoutes(routes, profile, { simulateOutages: body.simulate?.outages })
       // Shaped before enrichment, so the reliability simulation only runs for options the rider will see.
       accessibilityFiltered = shapeOptionsForProfile(partition.feasible, profile, weatherAssessment.bad)
       excludedRoutes = partition.excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))

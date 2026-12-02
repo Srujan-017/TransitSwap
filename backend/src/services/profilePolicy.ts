@@ -291,9 +291,29 @@ export interface StationNeedVerdict {
   facts: string[]
 }
 
+// Which reported problems matter for which station need (an unverified one ranks the route lower; an active one has
+// already switched the facility off in the record).
+const NEED_ISSUES: Record<ProfilePolicy["stationNeed"], string[]> = {
+  step_free: ["lift_unavailable", "ramp_blocked", "entrance_blocked", "station_accessibility_issue"],
+  lift: ["lift_unavailable", "entrance_blocked"],
+  lift_or_escalator: ["lift_unavailable", "escalator_not_working", "stairs_issue"],
+  lift_preferred: ["lift_unavailable", "escalator_not_working"],
+}
+
+/** " (lift out of service — reported by 2 riders, 20 min ago)" when a live report caused the failure. */
+function liveCause(station: CheckedAccessibilityStation, need: ProfilePolicy["stationNeed"]): string {
+  const issue = station.liveIssues?.find((i) => i.state === "active" && NEED_ISSUES[need].includes(i.issueType))
+  if (!issue) return ""
+  if (issue.simulated) return " (simulated outage for this demonstration)"
+  return ` (reported by ${issue.reporters} rider${issue.reporters === 1 ? "" : "s"}${issue.confirmedByAdmin ? ", confirmed by an admin" : ""}, ${issue.minutesAgo} min ago)`
+}
+
 /** Checks every METRO station on the route against what this profile needs (bus stops have no lifts to check). */
 export function stationNeedVerdict(stations: CheckedAccessibilityStation[], policy: ProfilePolicy): StationNeedVerdict {
   let penalty = 0
+  for (const station of stations) {
+    if (station.liveIssues?.some((i) => i.state === "unverified" && NEED_ISSUES[policy.stationNeed].includes(i.issueType))) penalty++
+  }
   const withLift: string[] = []
   for (const station of stations) {
     if (station.stationId.startsWith("b-")) continue
@@ -303,14 +323,14 @@ export function stationNeedVerdict(stations: CheckedAccessibilityStation[], poli
     if (lift === true) withLift.push(name.replace(/ Metro$/, ""))
     if (policy.stationNeed === "step_free") {
       if (lift === false || station.stepFreeEntrance === false || station.stepFreePlatform === false) {
-        return { blocked: true, reason: `${name} has no step-free access (no lift, or steps at the entrance or platform) — not usable by ${policy.noun}.`, penalty, facts: [] }
+        return { blocked: true, reason: `${name} has no step-free access (no lift, or steps at the entrance or platform)${liveCause(station, "step_free")} — not usable by ${policy.noun}.`, penalty, facts: [] }
       }
       if (lift == null || station.stepFreeEntrance == null || station.stepFreePlatform == null) penalty++
     } else if (policy.stationNeed === "lift") {
-      if (lift === false) return { blocked: true, reason: `${name} has no lift, and strollers should not ride escalators (metro and escalator-maker safety guidance).`, penalty, facts: [] }
+      if (lift === false) return { blocked: true, reason: `${name} has no working lift${liveCause(station, "lift")}, and strollers should not ride escalators (metro and escalator-maker safety guidance).`, penalty, facts: [] }
       if (lift == null) penalty++
     } else if (policy.stationNeed === "lift_or_escalator") {
-      if (lift === false && escalator === false) return { blocked: true, reason: `${name} has stairs only (no lift or escalator) — avoided for ${policy.noun}.`, penalty, facts: [] }
+      if (lift === false && escalator === false) return { blocked: true, reason: `${name} has stairs only (no working lift or escalator)${liveCause(station, "lift_or_escalator")} — avoided for ${policy.noun}.`, penalty, facts: [] }
       if (lift == null && escalator == null) penalty++
     } else {
       if (lift === false && escalator === false) return { blocked: true, reason: `${name} has stairs only — avoided for ${policy.noun}.`, penalty, facts: [] }

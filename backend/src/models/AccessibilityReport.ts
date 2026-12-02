@@ -10,6 +10,8 @@ export type AccessibilityIssueType =
   | "accessible_toilet_unavailable"
   | "station_accessibility_issue"
   | "other"
+  // A rider says the facility works again: clears earlier reports at that station.
+  | "working_again"
 
 export interface IAccessibilityReport extends Document {
   userId: mongoose.Types.ObjectId
@@ -39,6 +41,7 @@ const accessibilityReportSchema = new Schema<IAccessibilityReport>(
         "accessible_toilet_unavailable",
         "station_accessibility_issue",
         "other",
+        "working_again",
       ],
       required: true,
     },

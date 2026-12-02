@@ -5,6 +5,7 @@ import {
   getStationReports,
   listAccessibilityStations,
   reportAccessibilityIssue,
+  getLiveAccessibilityStatus,
 } from "../controllers/accessibilityController"
 import { requireAuth } from "../middleware/auth"
 import { validate } from "../middleware/validate"
@@ -12,6 +13,8 @@ import { validate } from "../middleware/validate"
 const router = Router()
 
 router.get("/stations", requireAuth, listAccessibilityStations)
+// Stations with a problem riders reported in the last 24 hours (active or unverified) — phase 4.
+router.get("/live-status", requireAuth, getLiveAccessibilityStatus)
 router.get(
   "/stations/:stationId",
   requireAuth,
@@ -43,6 +46,7 @@ router.post(
         "accessible_toilet_unavailable",
         "station_accessibility_issue",
         "other",
+        "working_again",
       ])
       .withMessage("Invalid issue type"),
     body("description").isString().trim().isLength({ min: 5, max: 600 }).withMessage("Description is required"),

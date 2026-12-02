@@ -3,6 +3,7 @@ import { Accessibility } from "../models/Accessibility"
 import { AccessibilityReport } from "../models/AccessibilityReport"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import { AppError } from "../middleware/errorHandler"
+import type { LiveIssue, LiveStationStatus } from "../types/intelligence"
 import type { AccessibilityProfile } from "../types"
 import type {
   AccessibilityEvaluation,
@@ -242,7 +243,7 @@ function calculateProfileAccessibilityScore(
 // ── Station-Level Warnings ──────────────────────────────────────────────────
 
 function stationWarnings(record: AccessibilityRecord, profile: AccessibilityEvaluation["profile"]): string[] {
-  const warnings: string[] = []
+  const warnings: string[] = [...(record.liveWarnings ?? [])]
 
   // Data-source warning
   if (record.verificationSource === "synthetic_demo" || record.verificationSource === "Demo Accessibility Dataset") {
@@ -467,6 +468,120 @@ function determineDataSource(records: AccessibilityRecord[]): AccessibilityEvalu
   return "mixed"
 }
 
+// ── Live status from rider reports (judge-demo plan, phase 4) ─────────────────
+//
+// Like the lift-outage feeds that MTA (New York) and TfL (London) publish for trip planners, but built from riders'
+// reports: one report is "unverified" (a warning, and the station ranks lower for riders who need it); two different
+// riders within 6 hours, or an admin's confirmation, make it "active" — the station's record is changed for routing (a
+// broken lift becomes hasLift = false), so the profile rules avoid it. Reports expire after 24 hours; a rider's "working
+// again" report clears earlier reports at that station; an admin can mark a report resolved or rejected.
+
+export const UNVERIFIED_WINDOW_MS = 6 * 60 * 60 * 1000
+export const REPORT_LIFETIME_MS = 24 * 60 * 60 * 1000
+
+export interface ReportLike {
+  userId: string
+  stationId: string
+  stationName: string
+  issueType: string
+  status: string
+  createdAt: Date
+  updatedAt?: Date
+}
+
+const ISSUE_LABELS: Record<string, string> = {
+  lift_unavailable: "lift out of service",
+  escalator_not_working: "escalator not working",
+  ramp_blocked: "ramp blocked",
+  entrance_blocked: "step-free entrance blocked",
+  stairs_issue: "problem on the stairs",
+  accessible_toilet_unavailable: "accessible toilet unavailable",
+  tactile_paving_damaged: "tactile paving damaged",
+  station_accessibility_issue: "accessibility problem",
+  other: "reported problem",
+}
+export const issueLabel = (issueType: string) => ISSUE_LABELS[issueType] ?? issueType.replace(/_/g, " ")
+
+/** Pure: turns reports into each station's live issues at `now` (see the rules above). */
+export function aggregateReports(reports: ReportLike[], now: Date): Map<string, LiveStationStatus> {
+  const fresh = reports.filter((r) => (r.status === "pending" || r.status === "confirmed") &&
+    now.getTime() - Math.max(r.createdAt.getTime(), r.status === "confirmed" ? (r.updatedAt ?? r.createdAt).getTime() : 0) <= REPORT_LIFETIME_MS &&
+    r.createdAt.getTime() <= now.getTime())
+  const clearedAt = new Map<string, number>()
+  for (const r of fresh) {
+    if (r.issueType === "working_again") clearedAt.set(r.stationId, Math.max(clearedAt.get(r.stationId) ?? 0, r.createdAt.getTime()))
+  }
+  const groups = new Map<string, ReportLike[]>()
+  for (const r of fresh) {
+    if (r.issueType === "working_again" || r.createdAt.getTime() <= (clearedAt.get(r.stationId) ?? -1)) continue
+    const key = `${r.stationId}|${r.issueType}`
+    const list = groups.get(key)
+    if (list) list.push(r)
+    else groups.set(key, [r])
+  }
+  const out = new Map<string, LiveStationStatus>()
+  for (const list of groups.values()) {
+    const confirmedByAdmin = list.some((r) => r.status === "confirmed")
+    const recentUsers = new Set(list.filter((r) => now.getTime() - r.createdAt.getTime() <= UNVERIFIED_WINDOW_MS).map((r) => r.userId))
+    const state: LiveIssue["state"] | null = confirmedByAdmin || recentUsers.size >= 2 ? "active" : recentUsers.size === 1 ? "unverified" : null
+    if (!state) continue
+    const last = Math.max(...list.map((r) => r.createdAt.getTime()))
+    const issue: LiveIssue = {
+      issueType: list[0].issueType, state, reporters: new Set(list.map((r) => r.userId)).size, confirmedByAdmin,
+      minutesAgo: Math.max(0, Math.round((now.getTime() - last) / 60000)),
+    }
+    const station = out.get(list[0].stationId) ?? { stationId: list[0].stationId, stationName: list[0].stationName, issues: [] }
+    station.issues.push(issue)
+    out.set(station.stationId, station)
+  }
+  return out
+}
+
+/** What an active issue switches off in the station's record for routing. */
+function applyIssue(record: AccessibilityRecord, issueType: string): void {
+  if (issueType === "lift_unavailable") record.hasLift = false
+  else if (issueType === "escalator_not_working") record.hasEscalator = false
+  else if (issueType === "ramp_blocked") { record.hasRamp = false; record.stepFreeEntrance = false }
+  else if (issueType === "entrance_blocked") record.stepFreeEntrance = false
+  else if (issueType === "accessible_toilet_unavailable") record.accessibleToilet = false
+  else if (issueType === "tactile_paving_damaged") record.tactilePaving = false
+  else if (issueType === "station_accessibility_issue" && record.status === "accessible") record.status = "partially_accessible"
+}
+
+function describeIssue(stationName: string, issue: LiveIssue): string {
+  const what = issueLabel(issue.issueType)
+  if (issue.simulated) return `Simulated for this demonstration: ${what} at ${stationName}.`
+  const who = `${issue.reporters} rider${issue.reporters === 1 ? "" : "s"}${issue.confirmedByAdmin ? ", confirmed by an admin" : ""}`
+  return issue.state === "active"
+    ? `Live report: ${what} at ${stationName} (${who}, ${issue.minutesAgo} min ago) — routes avoid it for riders who need it.`
+    : `Unverified report: ${what} at ${stationName} (1 rider, ${issue.minutesAgo} min ago) — ranked lower for riders who need it until confirmed.`
+}
+
+/**
+ * The station records as they are right now: every active issue (and every simulated outage) switches off the facility
+ * it concerns; unverified issues only add a warning. Returns new objects; the stored records are not changed.
+ */
+export function applyLiveStatus(
+  records: AccessibilityRecord[],
+  live: Map<string, LiveStationStatus>,
+  simulated: Array<{ stationId: string; issue: string }> = [],
+): AccessibilityRecord[] {
+  const simulatedById = new Map<string, LiveIssue[]>()
+  for (const o of simulated) {
+    const list = simulatedById.get(o.stationId) ?? []
+    list.push({ issueType: o.issue, state: "active", reporters: 0, confirmedByAdmin: false, minutesAgo: 0, simulated: true })
+    simulatedById.set(o.stationId, list)
+  }
+  if (live.size === 0 && simulatedById.size === 0) return records
+  return records.map((record) => {
+    const issues = [...(live.get(record.stationId)?.issues ?? []), ...(simulatedById.get(record.stationId) ?? [])]
+    if (issues.length === 0) return record
+    const next: AccessibilityRecord = { ...record, liveIssues: issues, liveWarnings: issues.map((issue) => describeIssue(record.stationName, issue)) }
+    for (const issue of issues) if (issue.state === "active") applyIssue(next, issue.issueType)
+    return next
+  })
+}
+
 // ── Main Service ────────────────────────────────────────────────────────────
 
 export const accessibilityService = {
@@ -544,6 +659,7 @@ export const accessibilityService = {
         stepFreePlatform: record.stepFreePlatform,
         accessibleToilet: record.accessibleToilet,
         verificationSource: record.verificationSource,
+        ...(record.liveIssues?.length ? { liveIssues: record.liveIssues } : {}),
       }
     })
 
@@ -602,8 +718,27 @@ export const accessibilityService = {
    * "no accessible route" — the reasons had already been thrown away, and the
    * page showed an unrelated "no combination connects them" explanation.
    */
-  async partitionRoutes<T extends MultimodalRoute>(routes: T[], profile: AccessibilityProfile | "fastest" | "cheapest" | "comfort") {
-    const records = await this.listStations()
+  /** Each station's live issues from rider reports (no database: none). */
+  async liveStatus(now = new Date()): Promise<Map<string, LiveStationStatus>> {
+    if (mongoose.connection.readyState !== 1) return new Map()
+    try {
+      const reports = await AccessibilityReport.find({
+        status: { $in: ["pending", "confirmed"] },
+        $or: [{ createdAt: { $gte: new Date(now.getTime() - REPORT_LIFETIME_MS) } }, { updatedAt: { $gte: new Date(now.getTime() - REPORT_LIFETIME_MS) } }],
+      }).select("userId stationId stationName issueType status createdAt updatedAt").lean()
+      return aggregateReports(reports.map((r) => ({ ...r, userId: String(r.userId) })) as ReportLike[], now)
+    } catch {
+      return new Map()
+    }
+  },
+
+  async partitionRoutes<T extends MultimodalRoute>(
+    routes: T[],
+    profile: AccessibilityProfile | "fastest" | "cheapest" | "comfort",
+    options: { simulateOutages?: Array<{ stationId: string; issue: string }> } = {},
+  ) {
+    // The records as they are right now: rider reports and any what-if outage applied (never stored).
+    const records = applyLiveStatus(await this.listStations(), await this.liveStatus(), options.simulateOutages ?? [])
     const evaluated = await Promise.all(routes.map(async (route) => ({ route, evaluation: await this.evaluateRoute(route, profile, records) })))
     return {
       feasible: evaluated
@@ -623,7 +758,7 @@ export const accessibilityService = {
     if (mongoose.connection.readyState !== 1) {
       throw new AppError("Database is not connected. Configure MONGODB_URI to submit reports.", 503)
     }
-    return AccessibilityReport.create({
+    const report = await AccessibilityReport.create({
       userId,
       stationId: input.stationId,
       stationName: input.stationName,
@@ -631,6 +766,19 @@ export const accessibilityService = {
       description: input.description,
       status: "pending",
     })
+    // Tell the rider what their report does now.
+    const issue = (await this.liveStatus()).get(input.stationId)?.issues.find((i) => i.issueType === input.issueType)
+    const nextStep = input.issueType === "working_again"
+      ? `Thanks — earlier reports of problems at ${input.stationName} are cleared, so routes can use it again.`
+      : issue?.state === "active"
+        ? `Confirmed by ${issue.reporters} riders: routes now avoid ${input.stationName} for riders who need the ${issueLabel(input.issueType).replace(/ (out of service|not working|blocked|unavailable|damaged)$/, "")} (for 24 hours, or until someone reports it working again).`
+        : `Thanks — one more report from another rider within 6 hours, or an admin's confirmation, will make routes avoid ${input.stationName} for riders who need it.`
+    return { report, liveState: issue?.state ?? null, nextStep }
+  },
+
+  /** Stations with a reported problem right now (for the "Live station status" list). */
+  async liveStatusList(): Promise<LiveStationStatus[]> {
+    return [...(await this.liveStatus()).values()].sort((a, b) => a.stationName.localeCompare(b.stationName))
   },
 
   /**

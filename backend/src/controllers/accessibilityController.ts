@@ -26,8 +26,18 @@ export async function getAccessibilityStation(req: Request, res: Response, next:
 
 export async function reportAccessibilityIssue(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    const report = await accessibilityService.reportIssue(req.user!.userId, req.body)
-    sendSuccess(res, report, "Accessibility report submitted for verification.", 201)
+    const { report, liveState, nextStep } = await accessibilityService.reportIssue(req.user!.userId, req.body)
+    // `data` stays the stored report (existing clients read it); what happens next is a new optional field.
+    res.status(201).json({ success: true, data: report, message: "Accessibility report submitted for verification.", liveState, nextStep })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getLiveAccessibilityStatus(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const stations = await accessibilityService.liveStatusList()
+    sendSuccess(res, stations, `${stations.length} station(s) with reported problems right now.`)
   } catch (err) {
     next(err)
   }

@@ -113,7 +113,14 @@ export interface MultimodalRoute {
   departureAt?: string
 }
 
+/** A what-if outage for demonstrations: applied to this one search only, never stored. */
+export interface SimulatedOutage {
+  stationId: string
+  issue: string
+}
+
 export interface MultimodalRequest {
+  simulate?: { outages?: SimulatedOutage[] }
   origin: { name?: string; latitude: number; longitude: number }
   destination: { name?: string; latitude: number; longitude: number }
   profile?: AccessibilityProfile | "fastest" | "cheapest" | "comfort"
