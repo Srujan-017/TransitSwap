@@ -315,8 +315,8 @@ export default function LandingPage() {
               <span className="font-display text-sm font-bold text-navy-800">TransitSwap</span>
             </div>
             <p className="mt-3 max-w-sm text-sm text-navy-600">
-              A rule-based multimodal urban mobility platform: a final-year engineering project. The transit, crowd and accessibility
-              data in the app are demonstration data.
+              A rule-based multimodal urban mobility platform: a final-year engineering project. Bus, metro and place data are real
+              open data (BMTC, BMRCL, OpenStreetMap); bus crowding and bus-stop accessibility are synthetic demonstration data.
             </p>
           </div>
           <nav aria-label="Footer" className="text-sm">

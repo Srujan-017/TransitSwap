@@ -7,6 +7,7 @@ import { CrowdReport } from "../models/CrowdReport"
 import { AccessibilityReport } from "../models/AccessibilityReport"
 import { Accessibility } from "../models/Accessibility"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
+import { BUS_ROUTES, BUS_STOPS, METRO_STATIONS } from "../data/transitData"
 import { AppError } from "../middleware/errorHandler"
 
 function dbReady() {
@@ -278,12 +279,14 @@ export const adminService = {
       ? await Accessibility.countDocuments().catch(() => DEMO_ACCESSIBILITY_DATA.length)
       : DEMO_ACCESSIBILITY_DATA.length
     const crowdCount = await safeCount(CrowdReport)
+    const fromOsm = DEMO_ACCESSIBILITY_DATA.filter((r) => r.verificationSource === "external_dataset").length
+    const baseline = `${fromOsm} metro stations with OpenStreetMap facts; ${DEMO_ACCESSIBILITY_DATA.length - fromOsm} synthetic records (bus stops, unmapped details)`
 
     return [
       {
         dataset: "Accessibility dataset",
         records: accessibilityCount,
-        source: dbReady() && accessibilityCount !== DEMO_ACCESSIBILITY_DATA.length ? "Admin-managed + synthetic demo baseline" : "Synthetic demo dataset",
+        source: dbReady() && accessibilityCount !== DEMO_ACCESSIBILITY_DATA.length ? `Admin-managed + baseline (${baseline})` : baseline,
         status: "active",
       },
       {
@@ -294,8 +297,8 @@ export const adminService = {
       },
       {
         dataset: "Transit route dataset",
-        records: "static demo corridor",
-        source: "Synthetic demo dataset (backend/src/data/transitData.ts) — not live GTFS",
+        records: `${BUS_ROUTES.length} BMTC routes, ${BUS_STOPS.length} stops, ${METRO_STATIONS.length} metro stations`,
+        source: "BMTC community GTFS feed (ODbL; timings approximate) and Namma Metro stations from OpenStreetMap; metro crowding from BMRCL hourly ridership (RTI 2025)",
         status: "active",
       },
     ]

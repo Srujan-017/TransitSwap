@@ -144,7 +144,7 @@ describe("the results page", () => {
     renderResults([makeRoute("a")])
     expect(screen.getByText("Whitefield")).toBeInTheDocument()
     expect(screen.getByText("MG Road")).toBeInTheDocument()
-    expect(screen.getByText("Demo data")).toBeInTheDocument()
+    expect(screen.getByText("Real + synthetic data")).toBeInTheDocument()
   })
 
   it("puts the options, then the step-by-step journey, ahead of the detail panels", () => {

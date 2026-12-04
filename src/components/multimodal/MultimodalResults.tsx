@@ -232,12 +232,12 @@ export default function MultimodalResults({
       <WeatherBanner weather={weatherReport} />
       <WeatherEffect effect={weatherEffect} />
 
-      {/* Where from and to, and a reminder that the data is a demonstration */}
+      {/* Where from and to, and a reminder that part of the data is synthetic (see "Explain this route") */}
       <div className="flex items-center justify-between gap-3 px-1 text-xs text-navy-600">
         <p className="min-w-0 truncate">
           <span className="font-semibold text-navy-800">{origin.name}</span> → <span className="font-semibold text-navy-800">{destination.name}</span>
         </p>
-        <Badge variant="warning" dot className="flex-shrink-0">Demo data</Badge>
+        <Badge variant="warning" dot className="flex-shrink-0">Real + synthetic data</Badge>
       </div>
 
       {busAlternativeNote && (

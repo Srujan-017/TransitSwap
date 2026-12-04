@@ -7,7 +7,7 @@ import Photo from "../components/ui/Photo"
 const POINTS = [
   { Icon: ShieldCheck, label: "Accessibility-first", desc: "Wheelchair, senior, stroller and more" },
   { Icon: CloudRain, label: "Weather-aware", desc: "Live weather, no long walks in the rain" },
-  { Icon: Users, label: "Crowd intelligence", desc: "Hour-by-hour estimates (demonstration data)" },
+  { Icon: Users, label: "Crowd intelligence", desc: "Hour-by-hour metro crowding from BMRCL ridership" },
   { Icon: History, label: "Journey history", desc: "Saved to your account, private to you" },
 ]
 

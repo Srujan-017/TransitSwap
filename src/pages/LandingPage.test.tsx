@@ -76,7 +76,7 @@ describe("Landing page content", () => {
     expect(text).not.toMatch(/OpenWeatherMap/)
     expect(text).toMatch(/Open-Meteo/)
     expect(text).toMatch(/OpenStreetMap/)
-    expect(text).toMatch(/demonstration data/)
+    expect(text).toMatch(/synthetic demonstration data/)
   })
 
   it("links to the sections from the header and to the credits from the footer", () => {
