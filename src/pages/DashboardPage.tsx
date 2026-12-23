@@ -188,12 +188,13 @@ export default function DashboardPage() {
   // saved/planned journey. A journey only becomes "completed" once the user
   // has submitted feedback for it.
   const completedJourneys = journeys.filter((j) => j.status === "completed")
-  const completedThisMonth = journeysThisMonth.filter((j) => j.status === "completed")
   const totalFareThisMonth = journeysThisMonth.reduce((sum, j) => sum + (j.estimatedFare ?? 0), 0)
   const totalWalkingThisMonth = journeysThisMonth.reduce((sum, j) => sum + (j.walkingDistanceMeters ?? 0), 0)
 
   const STATS: Array<{ label: string; value: string; icon: ReactNode; tone: "brand" | "warn" | "go" }> = [
-    { label: "Trips Completed", value: String(completedThisMonth.length), icon: <Bus className="h-4 w-4" />, tone: "brand" },
+    // "Journeys saved", not "trips completed": a journey counts as completed only once it is rated, so a month of saved
+    // journeys awaiting feedback used to read "Trips completed: 0" beside three journeys (found in the 5-day audit).
+    { label: "Journeys Saved", value: String(journeysThisMonth.length), icon: <Bus className="h-4 w-4" />, tone: "brand" },
     { label: "Est. Fare Spent", value: `₹${totalFareThisMonth}`, icon: <TrendingUp className="h-4 w-4" />, tone: "warn" },
     { label: "Walking Distance", value: `${(totalWalkingThisMonth / 1000).toFixed(1)} km`, icon: <Footprints className="h-4 w-4" />, tone: "go" },
   ]
@@ -212,7 +213,7 @@ export default function DashboardPage() {
   const avgTransfers = totalTrips > 0 ? Number((totalTransfersAll / totalTrips).toFixed(1)) : 0
 
   const TRAVEL_STATS = [
-    { label: "Trips Completed", value: String(completedJourneys.length) },
+    { label: "Journeys Rated", value: `${completedJourneys.length} of ${totalTrips}` },
     { label: "Avg Travel Time", value: totalTrips > 0 ? `${avgDurationMinutes} min` : "—" },
     { label: "Total Est. Fare", value: `₹${totalFareAll}` },
     { label: "Avg Est. Fare", value: totalTrips > 0 ? `₹${avgFare}` : "—" },

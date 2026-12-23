@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import Skeleton from "../ui/Skeleton"
 
 const STEPS = {
@@ -10,6 +11,13 @@ const STEPS = {
  * shape the real route cards will take, so nothing jumps when they arrive. Announced once, politely.
  */
 export default function ResultsSkeleton({ mode }: { mode: "multimodal" | "road" }) {
+  // A search normally answers in a few seconds. The hosted server sleeps when unused, and its first answer can take up to
+  // half a minute: after a few seconds the rider is told so, instead of wondering whether anything is happening.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 6000)
+    return () => clearTimeout(timer)
+  }, [])
   return (
     <div role="status" aria-live="polite" className="space-y-4" data-testid="results-skeleton">
       <div>
@@ -28,6 +36,11 @@ export default function ResultsSkeleton({ mode }: { mode: "multimodal" | "road" 
             </li>
           ))}
         </ul>
+        {slow && (
+          <p className="mt-2 rounded-control bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Still working: the server may be waking up, which takes up to half a minute the first time. Your search will finish.
+          </p>
+        )}
       </div>
       {[0, 1].map((i) => (
         <div key={i} className="space-y-3 rounded-panel border border-navy-100 bg-white p-4 shadow-card" aria-hidden="true">

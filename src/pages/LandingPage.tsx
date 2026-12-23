@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import SkipLink from "../components/ui/SkipLink"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import {
   Accessibility,
   ArrowRight,
@@ -20,6 +20,7 @@ import Button from "../components/ui/Button"
 import Photo from "../components/ui/Photo"
 import ProfileIcon from "../components/ui/ProfileIcon"
 import HeroSearch from "../components/landing/HeroSearch"
+import { DEMO_TRIPS } from "../components/planner/DemoTrips"
 import { useScrollReveal } from "../hooks/useScrollReveal"
 import type { PhotoId } from "../data/photoCredits"
 
@@ -42,6 +43,30 @@ function RevealSection({ id, className = "", children }: { id?: string; classNam
     >
       {children}
     </section>
+  )
+}
+
+/**
+ * One tap to a real result, no typing and no account: the demonstration trips open the planner with both places set
+ * (the same router state Saved Routes uses), so a visitor or a judge sees TransitSwap work within seconds.
+ */
+function LandingDemoTrips() {
+  const navigate = useNavigate()
+  const trips = DEMO_TRIPS.slice(0, 3)
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Try a demo trip">
+      <span className="text-sm font-medium text-white/85">Or try:</span>
+      {trips.map((trip) => (
+        <button
+          key={trip.id}
+          type="button"
+          onClick={() => navigate("/plan", { state: { useRouteOrigin: trip.origin, useRouteDestination: trip.destination } })}
+          className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+        >
+          {trip.label.replace("Don Bosco Institute of Technology", "DBIT")}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -69,7 +94,7 @@ const FEATURES: Feature[] = [
     photo: "bmtc-bus",
     Icon: BusFront,
     title: "Buses with their numbers",
-    text: "Every bus leg shows its route number and direction, the next departures and when you arrive, from a demonstration timetable of BMTC-style routes.",
+    text: "Every bus leg shows the number printed on the bus, its direction, the next departures and when you arrive, from BMTC's own route data (timings are approximate).",
   },
   {
     photo: "autos-vidhana-soudha",
@@ -87,7 +112,7 @@ const FEATURES: Feature[] = [
     photo: "green-line-train",
     Icon: Users,
     title: "How busy it will be",
-    text: "An hour-by-hour crowd estimate for the stations and stops on your route, shown on every leg. It is demonstration data, and labelled as such.",
+    text: "Hour-by-hour crowding for every metro leg from BMRCL's own ridership figures (released under RTI). Bus crowding is an estimate, and labelled as one.",
   },
   {
     photo: "streets-of-bangalore",
@@ -166,18 +191,19 @@ export default function LandingPage() {
             <div className="mx-auto mb-10 max-w-3xl text-center">
               <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-sm font-medium text-brand-300 backdrop-blur-sm">
                 <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                Rule-Based Multimodal Urban Mobility Intelligence
+                Bengaluru's inclusive journey planner · no sign-up needed
               </p>
               <h1 className="mb-6 font-display text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">
                 Travel Smarter, <span className="text-brand-300">Not Just Faster</span>
               </h1>
               <p className="mx-auto max-w-2xl text-lg leading-relaxed text-white">
-                TransitSwap evaluates weather, accessibility, and crowd levels using transparent rule-based logic to help you find a
-                journey that actually works for you — not just the shortest one on paper.
+                Metro, BMTC bus, auto and walking, planned around who is travelling, the rain and the crowds, with a plain reason
+                for every choice. Not just the shortest route on paper: the one that works for you.
               </p>
             </div>
             <div className="mx-auto max-w-2xl">
               <HeroSearch isAuthenticated={isAuthenticated} />
+              <LandingDemoTrips />
               <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-navy-200" aria-label="What it plans">
                 <li className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-300" aria-hidden="true" /> Accessibility-first routing</li>
                 <li className="flex items-center gap-1.5"><Users className="h-4 w-4 text-brand-300" aria-hidden="true" /> Crowd intelligence</li>

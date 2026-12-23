@@ -82,7 +82,9 @@ describe("MultimodalResults", () => {
       />,
     )
     expect(screen.getByText("Fastest")).toBeInTheDocument()
-    expect(screen.getByText("Route 1")).toBeInTheDocument()
+    // The chosen route is the page's answer (5-day plan, phase 2: answer first).
+    expect(screen.getByRole("article", { name: /Best for you/ })).toBeInTheDocument()
+    expect(screen.getByText("Best for you")).toBeInTheDocument()
   })
 
   it("calls onSelectRoute with the clicked route's index when a second route card is clicked", async () => {
@@ -101,7 +103,8 @@ describe("MultimodalResults", () => {
       />,
     )
 
-    const secondCard = screen.getByText("Route 2").closest("button")!
+    // The other options are one row each; choosing one makes it the answer.
+    const secondCard = screen.getByRole("button", { name: /Option 2: Cheapest/ })
     await user.click(secondCard)
 
     expect(onSelectRoute).toHaveBeenCalledWith(1)

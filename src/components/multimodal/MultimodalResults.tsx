@@ -2,18 +2,19 @@ import { useMemo, useState } from "react"
 import {
   CloudSun, Database, Navigation, Save, Bookmark,
   ShieldAlert, ShieldCheck, Users, Activity, Clock, Sparkles, AlertCircle, Compass, Bus,
-  Armchair, User, Check,
+  Armchair, User, Check, Shuffle,
 } from "lucide-react"
 import RouteCard from "./RouteCard"
 import SegmentTimeline from "./SegmentTimeline"
 import WeatherBanner from "./WeatherBanner"
 import Button from "../ui/Button"
 import Badge from "../ui/Badge"
-import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData } from "../../types/multimodal"
+import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute } from "../../types/multimodal"
 import CompareProfiles from "./CompareProfiles"
 import ExplainRoute from "./ExplainRoute"
 import WeatherEffect from "./WeatherEffect"
 import CrowdCurve from "./CrowdCurve"
+import ExcludedRoutes from "./ExcludedRoutes"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
@@ -50,6 +51,13 @@ interface Props {
   onRetime?: (time: string) => void
   // Set for a visitor without an account: saving and reporting need one, so these offer a sign-in instead.
   onSignInToSave?: () => void
+  // Swap Now: something went wrong with this route (the bus did not come, too crowded, rain...) — plan a Plan B.
+  onSwap?: (route: MultimodalRoute) => void
+  // Candidate routes ruled out for this profile, with typed reasons (shown under "Why this route?").
+  excludedRoutes?: ExcludedRoute[]
+  profileLabel?: string
+  // Travelling together: what the whole group pays for each route, by route id.
+  groupFares?: Record<string, { people: number; total: number; perPerson: number }>
 }
 
 const RETIME_CHOICES = ["08:45", "11:00", "14:30", "21:00"]
@@ -110,6 +118,10 @@ export default function MultimodalResults({
   weatherEffect,
   onRetime,
   onSignInToSave,
+  onSwap,
+  excludedRoutes,
+  profileLabel,
+  groupFares,
 }: Props) {
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
   const [accessibilityIssue, setAccessibilityIssue] = useState("lift_unavailable")
@@ -187,28 +199,28 @@ export default function MultimodalResults({
     }
   }
 
-  // What you can do with the chosen route: start it (the one green button), or keep it. It sits directly under the chosen
-  // card, so the choice and its actions are never far apart however many options there are.
+  // What you can do with the chosen route: start it (the one green button), swap to a Plan B, or keep it. Directly under
+  // the answer, so the choice and its actions are never far apart.
   const actions = (
-    <div className="space-y-2.5 rounded-panel border border-brand-100 bg-brand-50/60 p-3">
-      {selected.transitDnaScore !== undefined && (
-        <Badge variant="brand" className="font-bold">
-          TransitDNA Match: {selected.transitDnaScore}%
-        </Badge>
-      )}
+    <div className="space-y-2.5">
       {onStartNavigation && (
         <Button variant="go" size="lg" fullWidth onClick={() => onStartNavigation(selected)} icon={<Navigation className="h-4 w-4" />}>
           Start Journey
         </Button>
       )}
       <div className="flex gap-2 [&>*]:flex-1">
+        {onSwap && (
+          <Button variant="outline" onClick={() => onSwap(selected)} icon={<Shuffle className="h-3.5 w-3.5" />}>
+            Swap
+          </Button>
+        )}
         {onSaveRoute && (
           <Button variant="outline" onClick={() => void onSaveRoute(selected)} loading={saveRouteStatus === "saving"} icon={<Bookmark className="h-3.5 w-3.5" />}>
             Save Route
           </Button>
         )}
         {onSaveJourney && (
-          <Button onClick={() => void onSaveJourney(selected)} loading={saveStatus === "saving"} icon={<Save className="h-3.5 w-3.5" />}>
+          <Button variant="outline" onClick={() => void onSaveJourney(selected)} loading={saveStatus === "saving"} icon={<Save className="h-3.5 w-3.5" />}>
             Save Journey
           </Button>
         )}
@@ -219,142 +231,174 @@ export default function MultimodalResults({
         )}
       </div>
       {saveMessage && (
-        <p role="status" className={`text-xs font-medium ${saveStatus === "error" ? "text-red-800" : "text-go-800"}`}>{saveMessage}</p>
+        <p role="status" className={`text-sm font-medium ${saveStatus === "error" ? "text-red-800" : "text-go-800"}`}>{saveMessage}</p>
       )}
       {saveRouteMessage && (
-        <p role="status" className={`text-xs font-medium ${saveRouteStatus === "error" ? "text-red-800" : "text-go-800"}`}>{saveRouteMessage}</p>
+        <p role="status" className={`text-sm font-medium ${saveRouteStatus === "error" ? "text-red-800" : "text-go-800"}`}>{saveRouteMessage}</p>
       )}
     </div>
   )
 
-  // One option: its card, and (when it is the chosen one) the actions right under it.
-  const renderOption = (route: MultimodalRoute, i: number) => (
-    <div key={route.id} className="space-y-3">
-      <RouteCard route={route} selected={i === selectedIndex} onSelect={() => onSelectRoute(i)} index={i} />
-      {i === selectedIndex && actions}
-    </div>
+  // The one-line reason under the answer: the profile's own headline reason, else why it beat the next option, else the
+  // first plain reason the engine gave. The full set is in "Why this route?".
+  const topReason =
+    selected.profileFit?.reasons?.[0] ??
+    (selectedIndex === 0 ? selected.whyFirst?.[0] : undefined) ??
+    selected.whyRecommended?.[0]
+  const heroLabel = selectedIndex === 0 ? "Best for you" : `Option ${selectedIndex + 1}`
+  const others = routes.map((route, i) => ({ route, i })).filter(({ i }) => i !== selectedIndex)
+  const hasWhy = Boolean(
+    selected.profileFit || (selected.whyFirst && selected.whyFirst.length) || (selected.whyRecommended && selected.whyRecommended.length) ||
+      (profileRules && profileRules.length) || weatherEffect || busAlternativeNote || (excludedRoutes && excludedRoutes.length),
   )
 
   return (
-    <div className="space-y-4">
-      <WeatherBanner weather={weatherReport} />
-      <WeatherEffect effect={weatherEffect} />
-
-      {/* Where from and to, and a reminder that part of the data is synthetic (see "Explain this route") */}
-      <div className="flex items-center justify-between gap-3 px-1 text-xs text-navy-600">
+    <div className="space-y-5">
+      {/* The trip in one line, and where the data comes from (see "Explain this route") */}
+      <div className="flex items-center justify-between gap-3 px-1 text-sm text-navy-600">
         <p className="min-w-0 truncate">
           <span className="font-semibold text-navy-800">{origin.name}</span> → <span className="font-semibold text-navy-800">{destination.name}</span>
         </p>
         <Badge variant="warning" dot className="flex-shrink-0">Real + synthetic data</Badge>
       </div>
 
-      {busAlternativeNote && (
-        <div className="flex items-start gap-2 rounded-panel bg-brand-50 px-3 py-2.5">
-          <Bus className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-700" aria-hidden="true" />
-          <p className="text-xs font-medium text-brand-800">{busAlternativeNote}</p>
-        </div>
-      )}
+      {/* The weather, in one line (the rule and what it changed are under "Why this route?") */}
+      <WeatherBanner weather={weatherReport} />
 
-      {/* Accessibility profiles: why this route suits the rider (decided by the profile's own rules) */}
-      {selected.profileFit && (
-        <section aria-label="Why this route suits you" className="space-y-2 rounded-panel border border-go-200 bg-go-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-go-900">
-            <Sparkles className="h-4 w-4 text-go-700" aria-hidden="true" />
-            {selected.profileFit.headline}
-          </div>
-          <ul className="space-y-1">
-            {selected.profileFit.reasons.map((reason) => (
-              <li key={reason} className="flex items-start gap-1.5 text-xs font-medium text-go-900">
-                <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-go-700" aria-hidden="true" />
-                <span>{stripLeadingEmoji(reason)}</span>
-              </li>
-            ))}
-          </ul>
-          {selected.profileFit.tips.length > 0 && (
-            <ul className="space-y-1 border-t border-go-200 pt-2">
-              {selected.profileFit.tips.map((tip) => (
-                <li key={tip} className="text-xs text-go-800">Tip: {tip}</li>
-              ))}
-            </ul>
-          )}
+      {/* The answer */}
+      <section aria-label={heroLabel} className="space-y-3">
+        <RouteCard route={selected} selected index={selectedIndex} onSelect={() => onSelectRoute(selectedIndex)} variant="hero" heroLabel={heroLabel} groupFare={groupFares?.[selected.id]} />
+        {topReason && (
+          <p className="flex items-start gap-2 px-1 text-sm font-medium text-navy-700">
+            <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-600" aria-hidden="true" />
+            <span>{stripLeadingEmoji(topReason)}</span>
+          </p>
+        )}
+        {actions}
+      </section>
+
+      {/* The other options, one row each; choosing one makes it the answer above */}
+      {others.length > 0 && (
+        <section aria-labelledby="other-options-heading" className="space-y-2">
+          <h2 id="other-options-heading" className="px-1 font-display text-base font-semibold text-navy-800">
+            Other options ({others.length})
+          </h2>
+          {others.map(({ route, i }) => (
+            <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} />
+          ))}
         </section>
       )}
 
-      {/* The rules this profile was planned with — so the result can be checked against them */}
-      {profileRules && profileRules.length > 0 && (
-        <details className="rounded-panel border border-navy-100 bg-white px-4 py-3 text-xs text-navy-700">
-          <summary className="cursor-pointer text-sm font-semibold text-navy-800">How this profile was planned</summary>
-          <ul className="mt-2 space-y-1">
-            {profileRules.map((rule) => (
-              <li key={rule} className="flex items-start gap-1.5">
-                <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-brand-700" aria-hidden="true" />
-                <span>{rule}</span>
-              </li>
-            ))}
-          </ul>
+      {/* The journey leg by leg */}
+      <SegmentTimeline route={selected} profile={selected.accessibility?.profile} />
+
+      {/* Why this route? Everything that explains the choice, folded until asked for */}
+      {hasWhy && (
+        <details className="group rounded-panel border border-navy-100 bg-white shadow-card">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-display text-base font-semibold text-navy-800 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-brand-600" aria-hidden="true" /> Why this route?</span>
+            <span className="text-sm font-medium text-brand-700 group-open:hidden">Show</span>
+            <span className="hidden text-sm font-medium text-brand-700 group-open:inline">Hide</span>
+          </summary>
+          <div className="space-y-4 border-t border-navy-100 px-4 pb-4 pt-4">
+            {/* Accessibility profiles: why this route suits the rider (decided by the profile's own rules) */}
+            {selected.profileFit && (
+              <section aria-label="Why this route suits you" className="space-y-2 rounded-panel border border-go-200 bg-go-50 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-go-900">
+                  <Sparkles className="h-4 w-4 text-go-700" aria-hidden="true" />
+                  {selected.profileFit.headline}
+                </div>
+                <ul className="space-y-1">
+                  {selected.profileFit.reasons.map((reason) => (
+                    <li key={reason} className="flex items-start gap-1.5 text-sm text-go-900">
+                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-go-700" aria-hidden="true" />
+                      <span>{stripLeadingEmoji(reason)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {selected.profileFit.tips.length > 0 && (
+                  <ul className="space-y-1 border-t border-go-200 pt-2">
+                    {selected.profileFit.tips.map((tip) => (
+                      <li key={tip} className="text-sm text-go-800">Tip: {tip}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {/* Why the first route beat the second (from the ranking's own score breakdown) */}
+            {selectedIndex === 0 && selected.whyFirst && selected.whyFirst.length > 0 && (
+              <section aria-label="Why this route is first" className="space-y-1 text-sm text-navy-700">
+                <p className="font-semibold text-navy-900">Why this route beat the next one</p>
+                <ul className="space-y-0.5">
+                  {selected.whyFirst.map((reason) => <li key={reason}>• {reason}</li>)}
+                </ul>
+                {selected.isPersonalized && typeof selected.defaultRank === "number" && selected.defaultRank !== 1 && (
+                  <p className="font-medium text-brand-800">Without your travel history this route would be #{selected.defaultRank} — TransitDNA moved it up for you.</p>
+                )}
+              </section>
+            )}
+
+            {/* The engine's plain reasons */}
+            {!selected.profileFit && selected.whyRecommended && selected.whyRecommended.length > 0 && (
+              <section aria-label="Why TransitSwap recommends this route" className="space-y-1.5">
+                <p className="text-sm font-semibold text-navy-900">Why TransitSwap Recommends This Route</p>
+                {selected.whyRecommended.map((reason, idx) => (
+                  <p key={idx} className="flex items-start gap-1.5 text-sm text-navy-700">
+                    <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-go-700" aria-hidden="true" />
+                    <span>{stripLeadingEmoji(reason)}</span>
+                  </p>
+                ))}
+                {selected.transitDnaScore !== undefined && (
+                  <Badge variant="brand" className="font-bold">TransitDNA Match: {selected.transitDnaScore}%</Badge>
+                )}
+              </section>
+            )}
+
+            {busAlternativeNote && (
+              <div className="flex items-start gap-2 rounded-panel bg-brand-50 px-3 py-2.5">
+                <Bus className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-700" aria-hidden="true" />
+                <p className="text-sm text-brand-800">{busAlternativeNote}</p>
+              </div>
+            )}
+
+            {/* What the weather changed */}
+            <WeatherEffect effect={weatherEffect} />
+
+            {/* The rules this profile was planned with — so the result can be checked against them */}
+            {profileRules && profileRules.length > 0 && (
+              <section aria-label="How this profile was planned" className="space-y-1.5">
+                <p className="text-sm font-semibold text-navy-900">How this profile was planned</p>
+                <ul className="space-y-1">
+                  {profileRules.map((rule) => (
+                    <li key={rule} className="flex items-start gap-1.5 text-sm text-navy-700">
+                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-brand-700" aria-hidden="true" />
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Routes that were ruled out for this profile, with the reason for each */}
+            {excludedRoutes && excludedRoutes.length > 0 && (
+              <ExcludedRoutes routes={excludedRoutes} profileLabel={profileLabel ?? "this profile"} variant="some-left" />
+            )}
+
+            {/* Where every fact on the route comes from, and how its score was built */}
+            <ExplainRoute route={selected} />
+          </div>
         </details>
       )}
 
-      {/* Why the first route beat the second (from the ranking's own score breakdown) */}
-      {selectedIndex === 0 && selected.whyFirst && selected.whyFirst.length > 0 && (
-        <section aria-label="Why this route is first" className="space-y-1 rounded-panel border border-brand-100 bg-white p-3 text-xs text-navy-700">
-          <p className="text-sm font-semibold text-navy-900">Why this route beat the next one</p>
-          <ul className="space-y-0.5">
-            {selected.whyFirst.map((reason) => <li key={reason}>• {reason}</li>)}
-          </ul>
-          {selected.isPersonalized && typeof selected.defaultRank === "number" && selected.defaultRank !== 1 && (
-            <p className="font-medium text-brand-800">Without your travel history this route would be #{selected.defaultRank} — TransitDNA moved it up for you.</p>
-          )}
-        </section>
-      )}
-
-      {/* Why Recommended Explainable Box */}
-      {!selected.profileFit && selected.whyRecommended && selected.whyRecommended.length > 0 && (
-        <div className="space-y-2 rounded-panel bg-brand-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-brand-900">
-            <Sparkles className="h-4 w-4 text-brand-700" aria-hidden="true" />
-            Why TransitSwap Recommends This Route
-          </div>
-          <div className="space-y-1.5 pt-1">
-            {selected.whyRecommended.map((reason, idx) => (
-              <p key={idx} className="flex items-start gap-1.5 text-xs font-medium text-brand-800">
-                <span>{stripLeadingEmoji(reason)}</span>
-              </p>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Accessibility profiles: the best route up front, the other suitable options tucked away */}
-      {routes.length > 1 && routes[0].profileFit && (
-        <div className="space-y-3">
-          {renderOption(routes[0], 0)}
-          <details className="rounded-panel bg-navy-100/60 px-5 py-3" open={selectedIndex > 0 ? true : undefined}>
-            <summary className="cursor-pointer text-sm font-medium text-navy-700">
-              Show other suitable options ({routes.length - 1})
-            </summary>
-            <div className="mt-3 space-y-3">
-              {routes.slice(1).map((route, i) => renderOption(route, i + 1))}
-            </div>
-          </details>
-        </div>
-      )}
-
-      {/* Available Routes List */}
-      {routes.length > 1 && !routes[0].profileFit && (
-        <div>
-          <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-navy-500">Candidate Journeys Ranked by Preference</p>
-          <div className="space-y-3">
-            {routes.map((route, i) => renderOption(route, i))}
-          </div>
-        </div>
-      )}
-
-      {routes.length === 1 && renderOption(routes[0], 0)}
-
-      {/* Segment Details Timeline */}
-      <SegmentTimeline route={selected} profile={selected.accessibility?.profile} />
-
+      {/* Timing, crowding, weather and reports for the chosen route */}
+      <details className="group rounded-panel border border-navy-100 bg-white shadow-card">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-display text-base font-semibold text-navy-800 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2"><Clock className="h-5 w-5 text-brand-600" aria-hidden="true" /> Timing, crowding and reports</span>
+          <span className="text-sm font-medium text-brand-700 group-open:hidden">Show</span>
+          <span className="hidden text-sm font-medium text-brand-700 group-open:inline">Hide</span>
+        </summary>
+        <div className="space-y-4 border-t border-navy-100 px-4 pb-4 pt-4">
       {/* Reliability & Predictive Intelligence */}
       <div className="grid grid-cols-1 gap-3">
         {/* Confidence Interval Card */}
@@ -381,11 +425,7 @@ export default function MultimodalResults({
           </p>
         </div>
 
-        {/* Where every fact on the selected route comes from, and how its score was built */}
-        <ExplainRoute route={selected} />
 
-        {/* Same trip, every profile — the profile rules at work, side by side */}
-        {onCompareProfiles && <CompareProfiles onCompare={onCompareProfiles} />}
 
         {/* Missed Connection Risk Card */}
         <div className={`${PANEL} space-y-2`}>
@@ -623,9 +663,15 @@ export default function MultimodalResults({
         </div>
       )}
 
-      <p className="flex items-center justify-center gap-1.5 pt-2 text-center text-xs text-navy-500">
+        </div>
+      </details>
+
+      {/* The same trip for every profile — the profile rules at work, side by side */}
+      {onCompareProfiles && <CompareProfiles onCompare={onCompareProfiles} />}
+
+      <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-xs text-navy-500">
         <Navigation className="h-3.5 w-3.5 flex-shrink-0 text-brand-600" aria-hidden="true" />
-        TransitSwap Intelligence Engine active: Multimodal routing, TransitDNA, Weather, Accessibility, Monte Carlo transfer risk, &amp; Confidence Intervals.
+        Real BMTC, BMRCL and OpenStreetMap data; estimates are labelled in "Explain this route".
       </p>
     </div>
   )

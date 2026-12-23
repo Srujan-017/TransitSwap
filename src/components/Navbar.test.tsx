@@ -40,9 +40,25 @@ describe("top bar", () => {
     expect(main.className).toContain("hidden")
     expect(main.className).toContain("md:flex")
     const links = within(main).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])
+    // The rider's own pages; Demo Lab and Research are in the "For judges" menu (5-day plan, phase 2).
     expect(links).toEqual([
-      ["Dashboard", "/dashboard"], ["Plan Trip", "/plan"], ["History", "/history"], ["Saved Routes", "/saved-routes"], ["Research", "/research"], ["Demo Lab", "/demo-lab"],
+      ["Home", "/dashboard"], ["Plan Trip", "/plan"], ["Saved Routes", "/saved-routes"], ["History", "/history"],
     ])
+  })
+
+  it("keeps Demo Lab and Research in a 'For judges' menu that opens, says so and closes on Escape", async () => {
+    const user = userEvent.setup()
+    renderBar()
+    const button = within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: /For judges/ })
+    expect(button).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByRole("link", { name: /Demo Lab/ })).toBeNull()
+    await user.click(button)
+    expect(button).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByRole("link", { name: /Demo Lab/ })).toHaveAttribute("href", "/demo-lab")
+    expect(screen.getByRole("link", { name: /Research/ })).toHaveAttribute("href", "/research")
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("link", { name: /Demo Lab/ })).toBeNull()
+    expect(button).toHaveFocus()
   })
 
   it("marks the current page", () => {

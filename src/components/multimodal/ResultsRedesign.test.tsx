@@ -98,18 +98,22 @@ describe("the chosen route's actions", () => {
     expect(screen.getByRole("button", { name: "Start Journey" }).className).toContain("bg-go-600")
   })
 
-  it("sit directly under the chosen card, and move when another option is chosen", () => {
+  it("sit directly under the answer, before the other options, and follow the chosen option", () => {
     const routes = [makeRoute("a"), makeRoute("b"), makeRoute("c")]
     const { rerender } = renderResults(routes, 0, { onStartNavigation: () => {} })
-    const cardOf = (n: number) => screen.getByText(`Route ${n}`).closest("button")!
+    const answer = () => screen.getByRole("article")
     const start = () => screen.getByRole("button", { name: "Start Journey" })
+    const row = (n: number) => screen.getByRole("button", { name: new RegExp(`^Option ${n}:`) })
     const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(after(cardOf(1), start())).toBe(true)
-    expect(after(start(), cardOf(2))).toBe(true)
+    expect(answer()).toHaveAccessibleName(/Best for you/)
+    expect(after(answer(), start())).toBe(true)
+    expect(after(start(), row(2))).toBe(true)
+    // Choosing option 3 makes it the answer: one Start button, under it, and option 1 is now a row below.
     rerender(<MultimodalResults routes={routes} selectedIndex={2} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} onStartNavigation={() => {}} />)
     expect(screen.getAllByRole("button", { name: "Start Journey" })).toHaveLength(1)
-    expect(after(cardOf(2), start())).toBe(true)
-    expect(after(cardOf(3), start())).toBe(true)
+    expect(answer()).toHaveAccessibleName(/Option 3/)
+    expect(after(answer(), start())).toBe(true)
+    expect(after(start(), row(1))).toBe(true)
   })
 
   it("act on the route that is chosen", async () => {
@@ -150,7 +154,7 @@ describe("the results page", () => {
   it("puts the options, then the step-by-step journey, ahead of the detail panels", () => {
     renderResults([makeRoute("a")])
     const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    const card = screen.getByText("Route 1").closest("button")!
+    const card = screen.getByRole("article")
     const steps = screen.getByRole("button", { name: /Step-by-step journey/ })
     expect(after(card, steps)).toBe(true)
     expect(after(steps, screen.getByText("Arrival Confidence Interval"))).toBe(true)

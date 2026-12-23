@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
-import { Bus, ChevronDown, FlaskConical, History, LogOut, Shield, User } from "lucide-react"
+import { Award, Bus, ChevronDown, FlaskConical, History, LogOut, Shield, User } from "lucide-react"
 import { useAuthContext } from "../context/AuthContext"
 import Avatar from "./ui/Avatar"
 
@@ -38,21 +38,41 @@ export default function Navbar() {
     navigate("/")
   }
 
+  // The rider's own pages first; the pages that show judges and examiners how it works (Demo Lab, Research) live in
+  // the "For judges" menu beside them, so a rider's bar stays short and calm.
   const navLinks = isAuthenticated
     ? [
-        { to: "/dashboard", label: "Dashboard" },
+        { to: "/dashboard", label: "Home" },
         { to: "/plan", label: "Plan Trip" },
-        { to: "/history", label: "History" },
         { to: "/saved-routes", label: "Saved Routes" },
-        { to: "/research", label: "Research" },
-        { to: "/demo-lab", label: "Demo Lab" },
+        { to: "/history", label: "History" },
         ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
       ]
     : // A visitor without an account can plan trips and try the Demo Lab.
       [
         { to: "/plan", label: "Plan Trip" },
-        { to: "/demo-lab", label: "Demo Lab" },
       ]
+  const judgeLinks = isAuthenticated
+    ? [
+        { to: "/demo-lab", label: "Demo Lab", note: "See every feature change a real result" },
+        { to: "/research", label: "Research", note: "The ranking model, benchmark and evaluation" },
+      ]
+    : [{ to: "/demo-lab", label: "Demo Lab", note: "See every feature change a real result" }]
+  const [judgesOpen, setJudgesOpen] = useState(false)
+  const judgesMenuId = useId()
+  const judgesButtonRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { setJudgesOpen(false) }, [pathname])
+  useEffect(() => {
+    if (!judgesOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setJudgesOpen(false)
+        judgesButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [judgesOpen])
 
   const menuLink = "flex min-h-11 items-center gap-2.5 px-4 py-2.5 text-sm text-navy-700 transition-colors hover:bg-navy-50"
 
@@ -85,6 +105,34 @@ export default function Navbar() {
                   {l.label}
                 </NavLink>
               ))}
+              <div className="relative">
+                <button
+                  ref={judgesButtonRef}
+                  type="button"
+                  onClick={() => setJudgesOpen((v) => !v)}
+                  aria-expanded={judgesOpen}
+                  aria-controls={judgesMenuId}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-4 ${
+                    judgeLinks.some((l) => pathname.startsWith(l.to)) ? "bg-white text-navy-900 shadow-card" : "text-navy-600 hover:text-navy-900"
+                  }`}
+                >
+                  <Award className="h-3.5 w-3.5" aria-hidden="true" /> For judges
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${judgesOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
+                {judgesOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" aria-hidden="true" onClick={() => setJudgesOpen(false)} />
+                    <div id={judgesMenuId} className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-panel border border-navy-100 bg-white py-2 shadow-float">
+                      {judgeLinks.map((l) => (
+                        <Link key={l.to} to={l.to} className="flex min-h-11 flex-col px-4 py-2.5 transition-colors hover:bg-navy-50">
+                          <span className="text-sm font-semibold text-navy-900">{l.label}</span>
+                          <span className="text-xs text-navy-600">{l.note}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             </nav>
           )}
 

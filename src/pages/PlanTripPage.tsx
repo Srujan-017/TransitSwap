@@ -687,15 +687,8 @@ export default function PlanTripPage() {
                   setRetimeTo(t)
                 }}
                 onCompareProfiles={() => multimodalService.compareProfiles(origin, destination, buildLocalDepartureDateTime(date, time), weatherMode)}
-              />
-            )}
-
-            {/* Candidate routes that were ruled out for this profile (B3) — collapsed beside the results. */}
-            {routingMode === "multimodal" && multimodalStatus === "success" && excludedRoutes.length > 0 && (
-              <ExcludedRoutes
-                routes={excludedRoutes}
+                excludedRoutes={excludedRoutes}
                 profileLabel={PROFILES.find((p) => p.id === profile)?.label ?? profile}
-                variant="some-left"
               />
             )}
 
@@ -754,7 +747,7 @@ export default function PlanTripPage() {
 
           <p className="text-center text-xs text-navy-500">
             {routingMode === "multimodal"
-              ? "Demo multimodal transit data, enriched with weather, accessibility and crowd context · Real transit feeds in a future phase"
+              ? "Real BMTC buses, all 88 Namma Metro stations, BMRCL crowding and live weather · estimates are labelled in \"Explain this route\""
               : "Road routing via OpenStreetMap/OSRM · Switch to Multimodal for weather, accessibility and crowd-aware transit routes"}
           </p>
         </div>
@@ -788,7 +781,7 @@ export default function PlanTripPage() {
         {/* Map badge */}
         <div className="absolute left-3 top-3 z-10">
           {selectedMultimodalRoute ? (
-            <Badge variant="warning" dot>Demo Transit</Badge>
+            <Badge variant="info" dot>Real + estimated data</Badge>
           ) : selectedRoadRoute?.isDemoData ? (
             <Badge variant="warning" dot>Demo Route</Badge>
           ) : (

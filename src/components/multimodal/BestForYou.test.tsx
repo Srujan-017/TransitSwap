@@ -66,20 +66,21 @@ describe("Best for you", () => {
     expect(screen.getByText("Why TransitSwap Recommends This Route")).toBeInTheDocument()
   })
 
-  it("tucks the other suitable options behind a toggle, best route first", async () => {
+  it("leads with the best route as the answer, and lists the other suitable options as one row each", async () => {
     const onSelect = vi.fn()
     const routes = [makeRoute("a", 1, fit(1, ["r1"])), makeRoute("b", 2, fit(2, ["r2"])), makeRoute("c", 3, fit(3, ["r3"]))]
     renderResults(routes, 0, onSelect)
-    expect(screen.getByText("Show other suitable options (2)")).toBeInTheDocument()
-    expect(screen.queryByText("Candidate Journeys Ranked by Preference")).toBeNull()
-    await userEvent.click(screen.getByText("Show other suitable options (2)"))
-    expect(screen.getAllByText("Also suitable").length).toBeGreaterThanOrEqual(2)
-    expect(screen.getAllByText("Best for you").length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByRole("article", { name: /Best for you/ })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Other options (2)" })).toBeInTheDocument()
+    const rows = screen.getAllByRole("button", { name: /^Option \d: Also suitable/ })
+    expect(rows).toHaveLength(2)
+    await userEvent.click(rows[0])
+    expect(onSelect).toHaveBeenCalledWith(1)
   })
 
-  it("keeps the ranked list for profiles without a fit", () => {
+  it("lists the other options the same way for profiles without a fit", () => {
     renderResults([makeRoute("a", 1), makeRoute("b", 2)])
-    expect(screen.getByText("Candidate Journeys Ranked by Preference")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Other options (1)" })).toBeInTheDocument()
     expect(screen.queryByText(/Show other suitable options/)).toBeNull()
   })
 })

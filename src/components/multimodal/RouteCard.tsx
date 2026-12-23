@@ -10,6 +10,17 @@ interface Props {
   selected: boolean
   onSelect: () => void
   index: number
+  /**
+   * "default": the full card (one button that chooses this option).
+   * "hero": the chosen option as the page's answer — larger, not a button (it is already chosen); its reasons live in
+   *   "Why this route?" beside it.
+   * "compact": one row for the other options, a button that makes it the chosen one.
+   */
+  variant?: "default" | "hero" | "compact"
+  /** The headline above a hero card, e.g. "Best for you". */
+  heroLabel?: string
+  /** What the whole group pays (Travel Together); the card then shows the total and the cost each. */
+  groupFare?: { people: number; total: number; perPerson: number }
 }
 
 const MODE_LABEL: Record<MultimodalMode, string> = {
@@ -120,15 +131,166 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
   )
 }
 
+/** The legs in order, as chips with arrows between them. */
+function LegStrip({ route, size = "md" }: { route: MultimodalRoute; size?: "md" | "sm" }) {
+  return (
+    <div className={`flex flex-wrap items-center ${size === "sm" ? "gap-1" : "gap-1.5"}`}>
+      {route.segments.map((seg, i) => (
+        <div key={seg.id} className="flex items-center gap-1">
+          <LegChip seg={seg} />
+          {i < route.segments.length - 1 && <ArrowRight className="h-3 w-3 flex-shrink-0 text-navy-400" aria-hidden="true" />}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Each leg's share of the time, in the colours the map draws it in. */
+function JourneyBar({ route, className = "" }: { route: MultimodalRoute; className?: string }) {
+  return (
+    <div className={`flex h-2 items-center gap-0.5 overflow-hidden rounded-full ${className}`} aria-hidden="true">
+      {route.segments.map((seg) => (
+        <div
+          key={seg.id}
+          className="h-full first:rounded-l-full last:rounded-r-full"
+          style={{ backgroundColor: legColour(seg), flexGrow: Math.max(seg.durationSeconds, 1), flexBasis: 0 }}
+          title={`${MODE_LABEL[seg.mode]} · ${Math.ceil(seg.durationSeconds / 60)} min`}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** Fare as the rider pays it: one person, or — travelling together — the group's total and the cost each. */
+function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute; groupFare?: Props["groupFare"]; large?: boolean }) {
+  if (groupFare && groupFare.people > 1) {
+    return (
+      <div className="text-right">
+        <p className={`flex items-center justify-end font-bold tabular-nums text-navy-900 ${large ? "text-xl" : "text-base"}`}>
+          <IndianRupee className={large ? "h-4 w-4 text-navy-500" : "h-3.5 w-3.5 text-navy-500"} aria-hidden="true" />
+          {groupFare.total}
+          <span className="sr-only"> for {groupFare.people} people</span>
+        </p>
+        <p className="text-xs font-medium text-navy-600">₹{groupFare.perPerson} each · {groupFare.people} people</p>
+      </div>
+    )
+  }
+  return (
+    <p className={`flex items-center font-bold tabular-nums text-navy-900 ${large ? "text-xl" : "text-base"}`}>
+      <IndianRupee className={large ? "h-4 w-4 text-navy-500" : "h-3.5 w-3.5 text-navy-500"} aria-hidden="true" />
+      <span>{route.totalFare}</span>
+      <span className="ml-1 text-xs font-medium text-navy-500">est.</span>
+    </p>
+  )
+}
+
+/**
+ * The chosen option, as the page's answer: big and calm. Not a button (it is already chosen); its reasons, the rules
+ * and the data sources sit in "Why this route?" right below it.
+ */
+function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: { route: MultimodalRoute; durationMin: number; arriveBy: string | null; heroLabel?: string; groupFare?: Props["groupFare"] }) {
+  const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
+  return (
+    <article aria-label={`${heroLabel ?? route.labelDisplay}: ${formatDuration(durationMin)}`} className="rounded-sheet border border-brand-200 bg-white p-5 shadow-float">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {heroLabel && <span className="font-display text-sm font-bold uppercase tracking-wider text-brand-700">{heroLabel}</span>}
+        <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white" style={{ backgroundColor: route.labelColor }}>
+          {route.profileFit?.isBest && <Star className="h-3 w-3" aria-hidden="true" />}
+          {route.labelDisplay}
+        </span>
+        {route.isPersonalized === true && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800">
+            <Brain className="h-3 w-3" aria-hidden="true" /> Personalised for you
+          </span>
+        )}
+      </div>
+
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <p className="font-display text-4xl font-bold leading-none tracking-tight text-navy-900">{formatDuration(durationMin)}</p>
+          {arriveBy && <p className="mt-2 text-sm font-medium text-navy-600">Arrive by {arriveBy}</p>}
+        </div>
+        <FareLine route={route} groupFare={groupFare} large />
+      </div>
+
+      <LegStrip route={route} />
+      <JourneyBar route={route} className="mb-4 mt-3" />
+
+      {route.segments.some((seg) => seg.mode === "bus") && (
+        <div className="mb-4 space-y-2">
+          {route.segments.filter((seg) => seg.mode === "bus").map((seg) => (
+            <BusLeg key={seg.id} seg={seg} crowd={route.crowd?.legs?.find((leg) => leg.segmentId === seg.id)} />
+          ))}
+        </div>
+      )}
+
+      <ul className="flex flex-wrap gap-2 text-sm" aria-label="At a glance">
+        <li className="inline-flex items-center gap-1.5 rounded-full bg-navy-100 px-3 py-1 font-medium text-navy-700">
+          <Footprints className="h-4 w-4" aria-hidden="true" /> Walk {formatDistance(route.totalWalkingMeters)}
+        </li>
+        <li className="inline-flex items-center gap-1.5 rounded-full bg-navy-100 px-3 py-1 font-medium text-navy-700">
+          <ArrowRight className="h-4 w-4 rotate-90" aria-hidden="true" /> {route.transferCount} change{route.transferCount !== 1 ? "s" : ""}
+        </li>
+        {crowdLevel && (
+          <li className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ${crowdClass(crowdLevel)}`}>
+            <Users className="h-4 w-4" aria-hidden="true" /> {crowdLevel} crowd
+          </li>
+        )}
+        {route.weatherImpact?.weatherFriendly && (
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-go-50 px-3 py-1 font-medium text-go-800">
+            <CloudRain className="h-4 w-4" aria-hidden="true" /> Weather-friendly
+          </li>
+        )}
+        {route.accessibility && route.accessibility.status !== "unknown" && (
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 font-medium text-brand-800">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {route.accessibility.status.replace("_", " ")}
+          </li>
+        )}
+      </ul>
+    </article>
+  )
+}
+
+/** Another option, as one row: how long, the legs, the fare. Choosing it makes it the answer above. */
+function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupFare }: { route: MultimodalRoute; index: number; onSelect: () => void; durationMin: number; arriveBy: string | null; groupFare?: Props["groupFare"] }) {
+  const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={`Option ${index + 1}: ${route.labelDisplay}, ${formatDuration(durationMin)}, ${groupFare && groupFare.people > 1 ? `Rs ${groupFare.total} for ${groupFare.people} people` : `Rs ${route.totalFare}`}. Show this route.`}
+      className="flex w-full items-center gap-3 rounded-panel border border-navy-100 bg-white px-4 py-3 text-left shadow-card transition-all hover:border-navy-300 hover:shadow-float"
+    >
+      <div className="w-20 flex-shrink-0">
+        <p className="font-display text-xl font-bold leading-tight text-navy-900">{formatDuration(durationMin)}</p>
+        {arriveBy && <p className="text-xs text-navy-600">by {arriveBy}</p>}
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <LegStrip route={route} size="sm" />
+        <p className="text-xs text-navy-600">
+          {route.labelDisplay} · walk {formatDistance(route.totalWalkingMeters)}
+          {crowdLevel ? ` · ${crowdLevel} crowd` : ""}
+        </p>
+      </div>
+      <div className="flex-shrink-0">
+        <FareLine route={route} groupFare={groupFare} />
+      </div>
+    </button>
+  )
+}
+
 /**
  * One journey option, Citymapper style: the headline is how long it takes (and, once a departure time is chosen, when you
  * arrive), then a strip of the legs, a bar that shows each leg's share of the time in the colours the map uses, and the
  * facts that matter (fare, walking, changes, crowd, weather). The whole card is one button that chooses this option.
  */
-export default function RouteCard({ route, selected, onSelect, index }: Props) {
+export default function RouteCard({ route, selected, onSelect, index, variant = "default", heroLabel, groupFare }: Props) {
   const durationMin = Math.round(route.totalDurationSeconds / 60)
   const departure = route.departureAt ? new Date(route.departureAt) : null
   const arriveBy = departure && !Number.isNaN(departure.getTime()) ? formatClock(new Date(departure.getTime() + route.totalDurationSeconds * 1000)) : null
+
+  if (variant === "compact") return <CompactRouteRow route={route} index={index} onSelect={onSelect} durationMin={durationMin} arriveBy={arriveBy} groupFare={groupFare} />
+  if (variant === "hero") return <HeroRouteCard route={route} durationMin={durationMin} arriveBy={arriveBy} heroLabel={heroLabel} groupFare={groupFare} />
 
   return (
     <button
