@@ -66,3 +66,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 export function useT(): I18nValue {
   return useContext(I18nContext)
 }
+
+/** The text for a key built from server wording ("label.Balanced", "acc.accessible"); the server's own words when there is none. */
+export function translateWord(t: I18nValue["t"], prefix: string, word: string): string {
+  const key = `${prefix}.${word}` as TextKey
+  return key in en ? t(key) : word
+}
+
+/** A place's name in the rider's language: the official Kannada name (metro stations, BMTC stops) when the app is in Kannada. */
+export function usePlaceName(): (place: { name: string; nameKn?: string }) => string {
+  const { language } = useContext(I18nContext)
+  return (place) => (language === "kn" && place.nameKn ? place.nameKn : place.name)
+}

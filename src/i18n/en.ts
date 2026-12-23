@@ -109,6 +109,33 @@ export const en = {
   "res.dataBadge": "Real + synthetic data",
   "res.floodNear": "{n} flooding spot(s) nearby",
 
+  // ── Route labels and accessibility ──
+  "label.Fastest": "Fastest",
+  "label.Lowest Cost": "Lowest Cost",
+  "label.Least Walking": "Least Walking",
+  "label.Balanced": "Balanced",
+  "label.Best for you": "Best for you",
+  "label.Also suitable": "Also suitable",
+  "acc.accessible": "accessible",
+  "acc.partially accessible": "partially accessible",
+  "acc.not accessible": "not accessible",
+  "acc.unknown": "unknown",
+
+  // ── Steps ──
+  "step.walk": "Walk {distance} to {place}",
+  "step.wheel": "Wheel {distance} to {place}",
+  "step.auto": "Take an auto from {from} to {to}",
+  "step.cab": "Take a cab from {from} to {to}",
+  "step.accessibleCab": "Take an accessible cab from {from} to {to}",
+  "step.metro": "Take the metro from {from} to {to}",
+  "step.bus": "Take bus {number} from {from} to {to}",
+  "step.board": "Board at {place}",
+  "step.getOff": "Get off at {place} after {stops}",
+  "step.stops1": "1 stop",
+  "step.stops": "{n} stops",
+  "step.towards": "Towards {place}",
+  "step.arrives": "arrives ~{time}",
+
   // ── Modes ──
   "mode.walk": "Walk",
   "mode.bus": "Bus",

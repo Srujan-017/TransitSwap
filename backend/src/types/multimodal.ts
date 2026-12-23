@@ -6,6 +6,8 @@ export interface SegmentLocation {
   name: string
   latitude: number
   longitude: number
+  /** The place's official name in Kannada, for metro stations and BMTC stops (shown when the app is in Kannada). */
+  nameKn?: string
 }
 
 export interface TransitDetails {

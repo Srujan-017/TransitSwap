@@ -1,4 +1,4 @@
-import { METRO_LINES, METRO_STATIONS, getStation, stationsOnPath, autoMeterFare, busFareEstimate, isAutoNightTime, BUS_MAX_ORDINARY_FARE } from "../data/transitData"
+import { BUS_STOPS, kannadaNameFor, METRO_LINES, METRO_STATIONS, getStation, stationsOnPath, autoMeterFare, busFareEstimate, isAutoNightTime, BUS_MAX_ORDINARY_FARE } from "../data/transitData"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import { hasRealMetroData } from "../data/crowdData"
 import { isImplausibleWalk, multimodalService, setMultimodalRoadLegProviderForTesting } from "../services/multimodalService"
@@ -58,6 +58,9 @@ async function run() {
   assert(hasRealMetroData("pl-33") && hasRealMetroData("gl-30") && hasRealMetroData("yl-12"), "new Purple/Green/Yellow stations use BMRCL's real ridership")
   assert(!hasRealMetroData("pk-01"), "the Pink Line (opened after the RTI data) keeps a labelled estimate")
   assert(DEMO_ACCESSIBILITY_DATA.some((r) => r.stationId === "pk-03") && DEMO_ACCESSIBILITY_DATA.some((r) => r.stationId === "pl-33"), "new stations have accessibility records")
+  assert(BUS_STOPS.every((s) => typeof s.nameKn === "string" && /[\u0C80-\u0CFF]/.test(s.nameKn)), "every BMTC stop has its official Kannada name")
+  assert(kannadaNameFor("Majestic Metro") === getStation("pl-12")!.nameKn && Boolean(kannadaNameFor(BUS_STOPS[0].name)), "a place is found by the name the app shows")
+  assert(kannadaNameFor("Silk Board Junction") === undefined, "a place that is neither station nor stop has none")
   console.log("   ✅ network\n")
 
   console.log("2️⃣ Whitefield ITPL now starts at a station next door...")

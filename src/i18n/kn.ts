@@ -114,6 +114,33 @@ export const kn: Record<TextKey, string> = {
   "res.dataBadge": "ನಿಜ + ಅಂದಾಜು ದತ್ತಾಂಶ",
   "res.floodNear": "{n} ಪ್ರವಾಹ ಸ್ಥಳ(ಗಳು) ಹತ್ತಿರದಲ್ಲಿವೆ",
 
+  // ── Route labels and accessibility ──
+  "label.Fastest": "ಅತ್ಯಂತ ವೇಗ",
+  "label.Lowest Cost": "ಅತ್ಯಂತ ಕಡಿಮೆ ವೆಚ್ಚ",
+  "label.Least Walking": "ಕಡಿಮೆ ನಡಿಗೆ",
+  "label.Balanced": "ಸಮತೋಲಿತ",
+  "label.Best for you": "ನಿಮಗೆ ಉತ್ತಮ",
+  "label.Also suitable": "ಇದು ಕೂಡ ಸೂಕ್ತ",
+  "acc.accessible": "ಸುಲಭ ಪ್ರವೇಶ",
+  "acc.partially accessible": "ಭಾಗಶಃ ಸುಲಭ ಪ್ರವೇಶ",
+  "acc.not accessible": "ಸುಲಭ ಪ್ರವೇಶವಿಲ್ಲ",
+  "acc.unknown": "ತಿಳಿದಿಲ್ಲ",
+
+  // ── Steps ──
+  "step.walk": "{place} ವರೆಗೆ {distance} ನಡೆಯಿರಿ",
+  "step.wheel": "{place} ವರೆಗೆ {distance} ಗಾಲಿಕುರ್ಚಿಯಲ್ಲಿ ಹೋಗಿ",
+  "step.auto": "{from} ಇಂದ {to} ಗೆ ಆಟೋ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "step.cab": "{from} ಇಂದ {to} ಗೆ ಕ್ಯಾಬ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "step.accessibleCab": "{from} ಇಂದ {to} ಗೆ ಸುಲಭ ಪ್ರವೇಶದ ಕ್ಯಾಬ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "step.metro": "{from} ಇಂದ {to} ಗೆ ಮೆಟ್ರೋ ಹತ್ತಿ",
+  "step.bus": "{from} ಇಂದ {to} ಗೆ ಬಸ್ {number} ಹತ್ತಿ",
+  "step.board": "{place} ನಲ್ಲಿ ಹತ್ತಿ",
+  "step.getOff": "{stops} ನಂತರ {place} ನಲ್ಲಿ ಇಳಿಯಿರಿ",
+  "step.stops1": "1 ನಿಲ್ದಾಣ",
+  "step.stops": "{n} ನಿಲ್ದಾಣಗಳು",
+  "step.towards": "{place} ಕಡೆಗೆ",
+  "step.arrives": "~{time} ಕ್ಕೆ ತಲುಪುತ್ತದೆ",
+
   // ── Modes ──
   "mode.walk": "ನಡಿಗೆ",
   "mode.bus": "ಬಸ್",

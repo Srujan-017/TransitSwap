@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ChevronDown, ChevronUp, FlaskConical, Map as MapIcon, Repeat2 } from "lucide-react"
 import ModeIcon from "../ui/ModeIcon"
-import { useT } from "../../i18n/I18nProvider"
+import { usePlaceName, useT } from "../../i18n/I18nProvider"
 import LineBadge from "../ui/LineBadge"
 import type { MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd } from "../../types/multimodal"
 import { formatDuration, formatDistance } from "../../utils/formatters"
@@ -87,7 +87,17 @@ function StopsList({ seg }: { seg: RouteSegment }) {
 }
 
 function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: string; crowd?: LegCrowd }) {
+  const { t, language } = useT()
+  const place = usePlaceName()
   const durationMin = Math.ceil(seg.durationSeconds / 60)
+  // In Kannada the step is composed from the leg's facts (the server writes English sentences), with Kannada place names.
+  const distance = seg.distanceMeters < 1000 ? `${Math.round(seg.distanceMeters)} m` : `${(seg.distanceMeters / 1000).toFixed(1)} km`
+  const kannadaStep = (): string | null => {
+    if (language !== "kn") return null
+    if (seg.mode === "walking") return t(profile === "wheelchair" ? "step.wheel" : "step.walk", { distance, place: place(seg.to) })
+    if (seg.mode === "auto") return t(seg.vehicle === "accessible_cab" ? "step.accessibleCab" : seg.vehicle === "cab" ? "step.cab" : "step.auto", { from: place(seg.from), to: place(seg.to) })
+    return null
+  }
   const d = seg.transitDetails
   const isNumberedTransit = (seg.mode === "bus" || seg.mode === "metro") && d?.routeNumber
 
@@ -103,9 +113,9 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-tight text-navy-900">
-              {seg.mode === "bus" && d.towards ? `Towards ${d.towards}` : d.lineName}
+              {seg.mode === "bus" && d.towards ? t("step.towards", { place: d.towards }) : d.lineName}
             </p>
-            <p className="text-xs text-navy-600">{seg.from.name} → {seg.to.name}</p>
+            <p className="text-xs text-navy-600">{place(seg.from)} → {place(seg.to)}</p>
           </div>
           <span className="flex-shrink-0 whitespace-nowrap text-xs font-semibold text-navy-700">{formatDuration(durationMin)}</span>
         </div>
@@ -113,8 +123,8 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
         <BoardingLine seg={seg} />
         {seg.mode === "bus" && (
           <p className="text-xs text-navy-600">
-            Get off at {seg.to.name} after {d.stopCount === 1 ? "1 stop" : `${d.stopCount} stops`}
-            {d.estimatedArrivalTime ? <> · arrives ~{d.estimatedArrivalTime}</> : null}
+            {t("step.getOff", { place: place(seg.to), stops: d.stopCount === 1 ? t("step.stops1") : t("step.stops", { n: d.stopCount }) })}
+            {d.estimatedArrivalTime ? <> · {t("step.arrives", { time: d.estimatedArrivalTime })}</> : null}
           </p>
         )}
         <StopsList seg={seg} />
@@ -125,7 +135,7 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
   return (
     <div className="space-y-1 rounded-panel border border-navy-100 bg-white px-4 py-3 shadow-card">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-navy-800">{displayInstruction(seg.instruction, seg.mode, profile)}</p>
+        <p className="text-sm font-semibold text-navy-800">{kannadaStep() ?? displayInstruction(seg.instruction, seg.mode, profile)}</p>
         <span className="flex-shrink-0 whitespace-nowrap text-xs text-navy-600">{formatDuration(durationMin)}</span>
       </div>
 

@@ -8,6 +8,8 @@ import { I18nProvider, translate, useT } from "./I18nProvider"
 import LanguageSwitch from "../components/LanguageSwitch"
 import TravellersPicker from "../components/planner/TravellersPicker"
 import MonsoonBanner from "../components/multimodal/MonsoonBanner"
+import SegmentTimeline from "../components/multimodal/SegmentTimeline"
+import type { MultimodalRoute } from "../types/multimodal"
 
 /**
  * Kannada (5-day plan, phase 6): every English key has a Kannada text with the same {values}, the switch changes the screen,
@@ -82,5 +84,37 @@ describe("the switch", () => {
     )
     expect(screen.getByText(/ಬಿಬಿಎಂಪಿಯ ಪ್ರವಾಹ-ಪೀಡಿತ ಸ್ಥಳಗಳ ಪಟ್ಟಿ/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /ಸೈನ್ ಇನ್ ಮಾಡಿ/ })).toBeInTheDocument()
+  })
+})
+
+describe("route steps in Kannada", () => {
+  beforeEach(() => { window.localStorage.clear(); document.documentElement.lang = "en" })
+  const line = { type: "LineString" as const, coordinates: [[77.5, 12.9], [77.6, 12.95]] as [number, number][] }
+  const route = {
+    id: "r", label: "BALANCED", labelDisplay: "Balanced", labelColor: "#000",
+    segments: [
+      { id: "w", mode: "walking", from: { name: "Home", latitude: 1, longitude: 1 }, to: { name: "Madivala (Silk Board)", nameKn: "ಮಡಿವಾಳ", latitude: 1, longitude: 1 }, distanceMeters: 440, durationSeconds: 340, estimatedFare: 0, instruction: "Walk 440 m to Madivala (Silk Board)", geometry: line },
+      { id: "b", mode: "bus", from: { name: "Madivala (Silk Board)", nameKn: "ಮಡಿವಾಳ", latitude: 1, longitude: 1 }, to: { name: "Kempegowda Bus Station", nameKn: "ಕೆಂಪೇಗೌಡ ಬಸ್ ನಿಲ್ದಾಣ", latitude: 1, longitude: 1 }, distanceMeters: 11000, durationSeconds: 2280, estimatedFare: 27, instruction: "Take bus", geometry: line,
+        transitDetails: { lineName: "BMTC 360-K", lineColor: "#0f766e", routeNumber: "360-K", towards: "Kempegowda Bus Station", stopCount: 8, stops: ["a", "b"], waitMinutes: 8 } },
+    ],
+    totalDistanceMeters: 11440, totalDurationSeconds: 2620, totalFare: 27, totalWalkingMeters: 440, transferCount: 0, modes: ["walking", "bus"], summary: "", isDemoData: true,
+  } as unknown as MultimodalRoute
+
+  it("composes each step from the leg's facts, with the official Kannada place names", async () => {
+    window.localStorage.setItem("ts_lang", "kn")
+    const user = userEvent.setup()
+    render(<I18nProvider><SegmentTimeline route={route} /></I18nProvider>)
+    await user.click(screen.getByRole("button", { name: /ಹಂತ ಹಂತದ ಪ್ರಯಾಣ/ }))
+    expect(screen.getByText("ಮಡಿವಾಳ ವರೆಗೆ 440 m ನಡೆಯಿರಿ")).toBeInTheDocument()
+    expect(screen.getByText("ಮಡಿವಾಳ → ಕೆಂಪೇಗೌಡ ಬಸ್ ನಿಲ್ದಾಣ")).toBeInTheDocument()
+    expect(screen.getByText(/8 ನಿಲ್ದಾಣಗಳು ನಂತರ ಕೆಂಪೇಗೌಡ ಬಸ್ ನಿಲ್ದಾಣ ನಲ್ಲಿ ಇಳಿಯಿರಿ/)).toBeInTheDocument()
+  })
+
+  it("keeps the server's English sentence and place names in English", async () => {
+    const user = userEvent.setup()
+    render(<I18nProvider><SegmentTimeline route={route} /></I18nProvider>)
+    await user.click(screen.getByRole("button", { name: /Step-by-step journey/ }))
+    expect(screen.getByText("Walk 440 m to Madivala (Silk Board)")).toBeInTheDocument()
+    expect(screen.getByText("Madivala (Silk Board) → Kempegowda Bus Station")).toBeInTheDocument()
   })
 })

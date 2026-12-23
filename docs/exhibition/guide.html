@@ -168,6 +168,10 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="card"><h4>Real conditions</h4><p>Live weather forecast for the hour you travel (Open-Meteo), crowd estimates by time of day, walking paths along real streets (OpenStreetMap).</p></div>
     <div class="card"><h4>Live navigation</h4><p>Turn-by-turn guidance with GPS and voice, reroutes when you go off route, and a simulation mode for demos. Bus and metro positions are not live-tracked (honest label).</p></div>
     <div class="card"><h4>Explains itself</h4><p>"Why recommended" tags that are checked to be true against the other routes, plus a step-by-step journey with bus numbers, direction and next departures.</p></div>
+    <div class="card"><h4>Swap Now: a Plan B in one tap</h4><p>The bus did not come, the train is too packed, it started raining, a lift is broken: tap what happened and TransitSwap plans again from where you are, avoiding exactly that, and says what changed. Google Maps cannot be told "this bus is not coming".</p></div>
+    <div class="card"><h4>Travel Together</h4><p>One route for a whole group: you, a grandmother and a baby in a stroller. The group's rules are the strictest of each person's, each rule says who it is for, and the fare is for the whole group (tickets each, an auto shared).</p></div>
+    <div class="card"><h4>Monsoon mode</h4><p>BBMP's own list of 191 flood-vulnerable places is used in rain, and riders' live "this road is flooded" reports work whatever the forecast. Routes avoid the water when another route can, and the spots are drawn on the map.</p></div>
+    <div class="card"><h4>Kannada and voice search</h4><p>The whole rider app in Kannada (ಕನ್ನಡ) with official Kannada names of stations and stops, and a microphone: say the place in English or Kannada.</p></div>
     <div class="card"><h4>Full product around it</h4><p>Sign-in, dashboard, history with ratings, saved routes, profile, a Research page with the benchmark, and an admin console for lifts, stations and crowd reports.</p></div>
   </div>
 </section>
@@ -235,7 +239,9 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   <div class="stats">
     <div class="stat"><div class="v">220 / 221</div><div class="k">Bengaluru Urban localities within 1.2 km of a real stop or station (Raghuvanahalli: nearest BMTC stop 1.3 km)</div></div>
     <div class="stat"><div class="v">250</div><div class="k">real BMTC routes (e.g. <b>226-NA</b> from Kumbalagodu), 217 real stops, real timetables and fares</div></div>
-    <div class="stat"><div class="v">55</div><div class="k">metro stations at their real positions (OpenStreetMap), real fares (BMRCL chart)</div></div>
+    <div class="stat"><div class="v">88</div><div class="k">Namma Metro stations on four lines, every operational station incl. the Pink Line's first section, at their real positions (OpenStreetMap), real fares (BMRCL chart)</div></div>
+    <div class="stat"><div class="v">191</div><div class="k">flood-vulnerable places in BBMP's own list (58 severe), used by Monsoon mode</div></div>
+    <div class="stat"><div class="v">Rs 36 + Rs 18/km</div><div class="k">the official auto meter fare (from 1 Aug 2025), half again from 10 pm to 5 am</div></div>
     <div class="stat"><div class="v">22,600</div><div class="k">riders an hour from Majestic to Central College at 9 am on weekdays (BMRCL RTI data)</div></div>
     <div class="stat"><div class="v">7 of 10</div><div class="k">different best routes across the ten profiles for Don Bosco IT → Majestic at 08:45</div></div>
   </div>
@@ -268,7 +274,8 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="card" style="border-color:#99d5c9"><h4 style="color:var(--teal)">Real</h4><ul>
       <li>The whole software: engine, rules, ranking, learning, statistics, app, database</li>
       <li><b>BMTC buses:</b> numbers, stops, directions, timetables, fares (community GTFS from the Namma BMTC app)</li>
-      <li><b>Metro crowding:</b> BMRCL hourly ridership (RTI, 2025); <b>metro fares:</b> BMRCL chart</li>
+      <li><b>Metro crowding:</b> BMRCL hourly ridership (RTI, 2025); <b>metro fares:</b> BMRCL chart; <b>auto fares:</b> the official meter tariff</li>
+      <li><b>Flood-prone places:</b> BBMP's list of vulnerable points 2020-21 (via Citizen Matters); <b>Kannada names:</b> BMTC's and OpenStreetMap's own</li>
       <li><b>Stations:</b> positions, wheelchair access, mapped lifts (OpenStreetMap)</li>
       <li>221 locality names, weather (Open-Meteo), place search, walking paths (OSM, OSRM)</li>
       <li>Rider reports, saved journeys, learned preferences, the live site</li>
@@ -277,6 +284,8 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
       <li>Bus-stop accessibility and bus crowding (no bus stop was surveyed)</li>
       <li>Station details OpenStreetMap does not map (e.g. some escalators)</li>
       <li>Profile paces, change buffers, cab fares, train capacity (stated assumptions)</li>
+      <li>The 10-minute waterlogging delay, autos seating 3 and cabs 4 (assumptions); the flood list is from 2020 and says where water collects, not where it is collecting now</li>
+      <li>Pink Line crowding (it opened after the RTI data) and the Kannada text, which a native speaker should still review</li>
       <li>Delay history for arrival ranges and Monte Carlo</li>
       <li>Bus timings are approximate (the source app's timetables are known to be inaccurate)</li>
       <li>No study with real riders yet</li>
@@ -328,17 +337,17 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
 <section class="page-break section">
   <div class="part">Part B · Show the project</div>
   <h2>11. The three-minute exhibition demo</h2>
-  <p>Keep the laptop on the live site, signed in. Start in <b>Plan Trip</b>, then use the <b>Demo Lab</b> (top menu): every experiment there runs the real planner and shows the change.</p>
+  <p>Keep the laptop on the live site. <b>No sign-in is needed</b> to plan trips or use the Demo Lab (sign in only to show saving and learning). Everything below runs the real planner.</p>
   <table>
-    <tr><th style="width:6%">#</th><th style="width:40%">Do</th><th>Say (short)</th></tr>
-    <tr><td class="num">1</td><td>Plan Trip: type <b>Don Bosco</b>, pick <b>Don Bosco Institute of Technology</b>; destination <b>Majestic</b>; Find Routes. Open <b>Explain this route</b>.</td><td>"Real BMTC bus <b>226-NA</b> from Kumbalagodu, real metro fare, real crowding — and here is where every number comes from."</td></tr>
-    <tr><td class="num">2</td><td>Demo Lab → <b>Same trip, every profile</b> → Compare all 10.</td><td>"Same trip, ten riders, seven different answers. Wheelchair gets an accessible cab and step-free stations; pregnant a quiet train with a seat; luggage a cab. Each row says why."</td></tr>
-    <tr><td class="num">3</td><td><b>Weather what-if</b> → Rain.</td><td>"In rain, every walk over 300 m becomes an auto. The box shows the clear-weather route next to the rain route."</td></tr>
-    <tr><td class="num">4</td><td><b>Time of day</b> → 09:15, then 14:30.</td><td>"Real BMRCL ridership: the train into Majestic is busy at 9, quiet at 2:30 — the curve shows the whole day."</td></tr>
-    <tr><td class="num">5</td><td><b>A lift goes out of service</b> → Run.</td><td>"If Majestic's lift breaks, the stroller route avoids Majestic. Real rider reports do this once two riders confirm."</td></tr>
-    <tr><td class="num">6</td><td><b>TransitDNA learns a rider</b> → Cost-saver.</td><td>"A simulated rider makes 8 choices; the model's cost weight climbs and the same trip is re-ranked. That is the learning, visible."</td></tr>
+    <tr><th style="width:6%">#</th><th style="width:44%">Do</th><th>Say (short)</th></tr>
+    <tr><td class="num">1</td><td>Open the site. Tap <b>Or try: DBIT → Majestic</b> on the home page, then <b>Find Routes</b>. Open <b>Why this route?</b>.</td><td>"No sign-up. One clear answer first, the reasons one tap away. Real BMTC bus <b>226-NA</b> from Kumbalagodu, real metro fare, real crowding."</td></tr>
+    <tr><td class="num">2</td><td>Open <b>Travelling together</b>: add <b>Senior</b> and <b>Baby in a stroller</b>, Find Routes. Open the group's rules.</td><td>"Google Maps plans for one person; a family plans for the one who needs the most. A lift at every station for the stroller, the senior's pace — each rule says who it is for, and the fare is for all three."</td></tr>
+    <tr><td class="num">3</td><td>On the answer tap <b>Swap</b> → <b>My bus didn't come</b> → <b>Use Plan B</b>. (Or in Demo Lab, experiment 7.)</td><td>"The bus did not come. TransitSwap plans again avoiding exactly that bus and says what changed: five minutes shorter, thirty-three rupees more."</td></tr>
+    <tr><td class="num">4</td><td>Plan <b>Silk Board → Majestic</b>, open <b>Demo options</b> → <b>Heavy rain</b>. Show the blue flood spots on the map. (Or Demo Lab, experiment 9.)</td><td>"Monsoon mode: BBMP's own list of 191 flood-prone places, drawn on the map. Silk Board is on it; buses through it lose ten minutes. Riders' live flood reports work the same way."</td></tr>
+    <tr><td class="num">5</td><td>Tap <b>ಕನ್ನಡ</b> (top right), then the <b>microphone</b> beside a search box and say a place.</td><td>"The whole rider app in Kannada, with the official Kannada station and stop names, and voice search. All the Kannada text is in one file, and a test checks that no sentence is missing."</td></tr>
+    <tr><td class="num">6</td><td>Demo Lab (<b>For judges</b> menu) → <b>Same trip, every profile</b> → Compare all 10; then <b>A lift goes out of service</b> and <b>TransitDNA learns a rider</b>.</td><td>"Ten riders, different answers, each with a reason. A broken lift reroutes the stroller. The model's weights move as a simulated rider chooses."</td></tr>
   </table>
-  <div class="note"><b>Golden opener:</b> step 2 within the first minute — ten profiles, different answers, each with a reason. Then show that weather, time and a broken lift each change the route.</div>
+  <div class="note"><b>Golden opener:</b> steps 1 to 3 within the first two minutes — an answer without sign-up, a route that suits a whole family, and a Plan B when the bus does not come. Then show rain, Kannada and the ten profiles.</div>
 
   <h3>One line for each screen, if a judge points at it</h3>
   <div class="grid2">
@@ -508,6 +517,13 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="qa"><div class="q"><span class="no">E4</span>What happens when a rider reports a broken lift?</div><div class="a"><p>One report is a warning. When a second rider confirms within 6 hours, or an admin does, the station is avoided for riders who need a lift — for 24 hours or until someone reports it working again. Show it with the Demo Lab's lift-outage experiment.</p></div></div>
     <div class="qa tough"><div class="q"><span class="no">E5</span>How do you show that it learns?</div><div class="a"><p>The Demo Lab's learning lab: a simulated "cost-saver" makes eight real route choices, the pairwise logistic regression retrains after each, the cost weight climbs, and the same trip is re-ranked. For real riders, the first route says why it beat the second, and the Profile page charts the weights over time.</p></div></div>
     <div class="qa"><div class="q"><span class="no">E6</span>Where do the bus numbers come from?</div><div class="a"><p>BMTC's data from the Namma BMTC app, published as a GTFS feed by the open-data community (ODbL). Numbers, stops, directions, fares and timetables are real; the source app's timings are known to be imperfect, so we label them approximate.</p></div></div>
+
+    <h3>I. The newest features</h3>
+    <div class="qa"><div class="q"><span class="no">I1</span>What does Swap Now do that Google Maps does not?</div><div class="a"><p>You tell it what went wrong — "my bus didn't come", "too crowded", "a lift is broken", "the road is flooded" — and it plans again <i>avoiding exactly that</i>, from where you are, then shows what changed (time, fare). Google Maps only re-plans when you leave the route. Nothing is stored.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">I2</span>How does Travel Together combine people?</div><div class="a"><p>Each person's rules are the ones from their profile. The group takes the strictest of each: the shortest walks, the slowest pace, the most demanding station need (step-free beats lift beats escalator), no buses if anyone cannot take one. The route must also pass every member's own accessibility check — we test that on three trips and three groups. Fares: tickets each, an auto shared by 3, a cab by 4 (assumptions).</p></div></div>
+    <div class="qa tough"><div class="q"><span class="no">I3</span>Is the flood data live?</div><div class="a"><p>No, and the app says so. The known spots are BBMP's list of vulnerable points for 2020-21 (191 places, 58 severe) — where water collects. Live information comes from riders: one report is a warning, two riders or an admin make it active for three hours, and "the water has gone" clears it. The 10-minute delay through a flooded spot is our assumption.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">I4</span>Why does the metro now have 88 stations instead of 55?</div><div class="a"><p>We found from the OpenStreetMap line routes that the app knew 55 of the 88 operational stations, so some riders were sent on long walks past a nearer station. It now has every station on all four lines, including the Pink Line's first section, with Kannada names. Crowding for the new Purple, Green and Yellow stations comes from the same BMRCL data; the Pink Line opened after that data, so its crowding is a labelled estimate.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">I5</span>Who checked the Kannada?</div><div class="a"><p>The Kannada text is in one file (<code>src/i18n/kn.ts</code>) and a test makes sure every English text has a Kannada one. Place names are the official ones from BMTC and OpenStreetMap. Text written by the server (for example the weather line) is still English. Say honestly if the team has not reviewed every sentence yet.</p></div></div>
   </div>
 
 <!-- ============================ PART D ============================ -->

@@ -19,6 +19,7 @@ import { URBAN_METRO_STATIONS } from "./transitDataUrban"
 import { BMTC_BUS_STOPS, BMTC_BUS_ROUTES } from "./transitDataBmtc"
 import osmStations from "./metroStationsOsm.json"
 import metroNetwork from "./metroNetwork.json"
+import busStopNamesKn from "./busStopNamesKn.json"
 
 export interface MetroStation {
   id: string
@@ -65,6 +66,8 @@ export interface BusStop {
   routes: string[]
   /** The BMTC stop this is (GTFS stop_id), when it comes from the real network. */
   gtfsStopId?: string
+  /** The stop's name in Kannada, from BMTC's own data. */
+  nameKn?: string
 }
 
 export interface BusRoute {
@@ -293,6 +296,20 @@ const CORE_BUS_STOPS: BusStop[] = [
 // (scripts/build-bmtc-subset.py keeps their ids b-01..b-50 for the nearest real stop). Riders see real stops.
 void CORE_BUS_STOPS
 export const BUS_STOPS: BusStop[] = BMTC_BUS_STOPS
+// Official Kannada names (BMTC's own translations of its stop names): shown when the rider uses the app in Kannada.
+const KN_STOP_NAMES = busStopNamesKn.names as Record<string, string>
+for (const stop of BUS_STOPS) {
+  if (KN_STOP_NAMES[stop.id]) stop.nameKn = KN_STOP_NAMES[stop.id]
+}
+/** The Kannada name of a metro station or bus stop, by the name the app shows (undefined for other places). */
+const KANNADA_BY_NAME = new Map<string, string>()
+export function kannadaNameFor(name: string): string | undefined {
+  if (KANNADA_BY_NAME.size === 0) {
+    for (const station of METRO_STATIONS) if (station.nameKn) KANNADA_BY_NAME.set(station.name, station.nameKn)
+    for (const stop of BUS_STOPS) if (stop.nameKn) KANNADA_BY_NAME.set(stop.name, stop.nameKn)
+  }
+  return KANNADA_BY_NAME.get(name)
+}
 
 // ── Bus routes ────────────────────────────────────────────────────────────────
 // Route numbers are illustrative (BMTC-style), not drawn from an official

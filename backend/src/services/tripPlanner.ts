@@ -17,6 +17,7 @@ import {
 } from "./profilePolicy"
 import { groupFare, mergePolicies, normaliseTravellers, type GroupRule } from "./groupPolicy"
 import { applyMonsoon, type MonsoonReport } from "./floodService"
+import { kannadaNameFor } from "../data/transitData"
 import { floodReportService } from "./floodReportService"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 import type { AccessibilityEvaluation, EnrichedRoute, ExcludedRouteSummary, RouteCrowdSummary, WeatherData } from "../types/intelligence"
@@ -640,6 +641,16 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     const longWalkRemains =
       weatherAssessment.bad &&
       rankedRoutes.some((route) => route.segments.some((s) => s.mode === "walking" && s.distanceMeters > BAD_WEATHER_MAX_WALK_M))
+    // Kannada names for the metro stations and bus stops on every route (shown when the app is in Kannada).
+    for (const route of rankedRoutes) {
+      for (const segment of route.segments) {
+        for (const end of [segment.from, segment.to]) {
+          const kn = kannadaNameFor(end.name)
+          if (kn) end.nameKn = kn
+        }
+      }
+    }
+
     // A group's rules say who each one is for ("A working lift at every metro station — for the stroller").
     const profileRules = group && group.rules.length > 0
       ? [

@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router-dom"
 const plan = vi.fn()
 const coverage = vi.fn()
 const learning = vi.fn()
-vi.mock("../services/demoLabService", () => ({ demoLabService: { plan: (...a: unknown[]) => plan(...a), coverage: () => coverage(), learning: (...a: unknown[]) => learning(...a) } }))
+const swap = vi.fn()
+vi.mock("../services/demoLabService", () => ({ demoLabService: { plan: (...a: unknown[]) => plan(...a), coverage: () => coverage(), learning: (...a: unknown[]) => learning(...a), swap: (...a: unknown[]) => swap(...a) } }))
 vi.mock("../services/multimodalService", () => ({ multimodalService: { compareProfiles: vi.fn().mockResolvedValue({ rows: [], distinctBestRoutes: 0 }) } }))
 
 import DemoLabPage from "./DemoLabPage"
@@ -17,7 +18,7 @@ const route = (legs: Array<{ mode: string; from: string; to: string; number?: st
 
 describe("DemoLabPage", () => {
   beforeEach(() => {
-    plan.mockReset(); coverage.mockReset(); learning.mockReset()
+    plan.mockReset(); coverage.mockReset(); learning.mockReset(); swap.mockReset()
     coverage.mockResolvedValue({ localities: 221, within1200m: 220, medianNearestM: 430, gaps: [{ name: "Raghuvanahalli", nearestBmtcStopM: 1344 }], metroStations: 55, busStops: 217, busRoutes: 250, sample: [{ name: "Kumbalagodu", taluk: "Bengaluru South", nearestM: 150 }] })
   })
 
@@ -63,5 +64,45 @@ describe("DemoLabPage", () => {
     expect(learning).toHaveBeenCalledWith("cost_saver", 8)
     expect(screen.getByText("Bus 226-NA")).toBeInTheDocument()
     expect(screen.getByText(/In-memory; nothing is stored\./)).toBeInTheDocument()
+  })
+
+  it("Swap Now: plans the trip by bus, taps 'my bus didn't come' and shows the Plan B beside it", async () => {
+    const withBus = { ...route([{ mode: "walking", from: "Home", to: "Stop" }, { mode: "bus", from: "Stop", to: "KBS", number: "226-NA" }]) }
+    ;(withBus.segments[1] as unknown as { transitDetails: object }).transitDetails = { routeId: "bm-1", routeNumber: "226-NA" }
+    plan.mockResolvedValue({ routes: [withBus], excludedRoutes: [], profileRules: [] })
+    swap.mockResolvedValue({ routes: [route([{ mode: "metro", from: "Challaghatta Metro", to: "Majestic Metro" }])], swap: { reason: "bus_no_show", applied: "Planned without bus 226-NA (it did not come).", summary: "Plan B: Metro — 50 min, Rs 60. Compared with your plan: 5 min shorter, Rs 33 more." } })
+    setup()
+    fireEvent.click(screen.getByRole("button", { name: /Run: Don Bosco Institute of Technology → Majestic$/ }))
+    await waitFor(() => expect(screen.getByText("Plan B")).toBeInTheDocument())
+    expect(swap.mock.calls[0][3]).toBe("bus_no_show")
+    expect(swap.mock.calls[0][4]).toMatchObject({ busRouteId: "bm-1", busNumber: "226-NA" })
+    expect(screen.getByText(/Planned without bus 226-NA/)).toBeInTheDocument()
+    expect(screen.getByText(/Bus 226-NA/)).toBeInTheDocument()
+  })
+
+  it("Travel Together: plans the same trip alone and as a group of three, with the group's rules and fare", async () => {
+    plan.mockImplementation((_o: unknown, _d: unknown, opts: { travellers?: unknown[] }) => Promise.resolve(opts.travellers
+      ? { routes: [{ ...route([{ mode: "auto", from: "A", to: "B", vehicle: "auto" }, { mode: "metro", from: "Challaghatta Metro", to: "Majestic Metro" }]), groupFare: { people: 3, total: 301, perPerson: 100, breakdown: "1 auto per ride and 3 tickets per metro/bus ride" } }], excludedRoutes: [], profileRules: [],
+          group: { description: "You, the senior traveller and the stroller", people: 3, rules: [{ rule: "A working lift at every metro station (no escalators with a stroller)", for: ["the stroller"] }] } }
+      : { routes: [route([{ mode: "bus", from: "A", to: "B", number: "226-NA" }])], excludedRoutes: [], profileRules: [] }))
+    setup()
+    fireEvent.click(screen.getByRole("button", { name: /Run: Don Bosco Institute of Technology → Majestic, 10:30/ }))
+    await waitFor(() => expect(screen.getByText("Together (3 people)")).toBeInTheDocument())
+    expect(plan.mock.calls.some((c) => (c[2] as { travellers?: Array<{ profile: string }> }).travellers?.map((t) => t.profile).join() === "standard,senior,stroller")).toBe(true)
+    expect(screen.getByText(/group fare Rs 301 \(Rs 100 each/)).toBeInTheDocument()
+    expect(screen.getByText(/A working lift at every metro station.* — for the stroller/)).toBeInTheDocument()
+  })
+
+  it("Monsoon mode: Silk Board in clear weather and heavy rain, naming the flooding spot and its source", async () => {
+    plan.mockImplementation((_o: unknown, _d: unknown, opts: { weather?: string }) => Promise.resolve(opts.weather === "heavy_rain"
+      ? { routes: [{ ...route([{ mode: "walking", from: "Silk Board Junction", to: "Silk Board Metro" }, { mode: "metro", from: "Silk Board Metro", to: "Majestic Metro" }]), floodWarnings: [{ spotId: "fl-1", name: "Silk Board junction", source: "BBMP list of flood-vulnerable places (2020-21)" }] }], excludedRoutes: [], profileRules: [],
+          monsoon: { active: true, raining: true, avoided: [], markers: [], summary: "Monsoon mode: 1 known flooding spot is near this route — take care (Silk Board junction)." } }
+      : { routes: [route([{ mode: "walking", from: "Silk Board Junction", to: "Silk Board Metro" }])], excludedRoutes: [], profileRules: [] }))
+    setup()
+    fireEvent.click(screen.getByRole("button", { name: /Run: Silk Board Junction → Majestic/ }))
+    await waitFor(() => expect(screen.getByText(/Monsoon mode: 1 known flooding spot/)).toBeInTheDocument())
+    expect(plan.mock.calls.some((c) => (c[2] as { weather?: string }).weather === "heavy_rain")).toBe(true)
+    expect(screen.getByText(/Silk Board junction: BBMP list of flood-vulnerable places/)).toBeInTheDocument()
+    expect(screen.getByText(/It says where water collects, not where it is collecting now/)).toBeInTheDocument()
   })
 })

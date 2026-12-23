@@ -4,7 +4,7 @@ import { formatClock } from "../../navigation/clock"
 import type { MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd } from "../../types/multimodal"
 import { formatDuration, formatDistance } from "../../utils/formatters"
 import { stripLeadingEmoji } from "../../utils/text"
-import { useT } from "../../i18n/I18nProvider"
+import { translateWord, usePlaceName, useT } from "../../i18n/I18nProvider"
 
 interface Props {
   route: MultimodalRoute
@@ -95,7 +95,8 @@ function LegChip({ seg }: { seg: RouteSegment }) {
 // get off and when the bus gets there, and how crowded it is. Times come from the route's (synthetic)
 // timetable and only appear once a departure time has been chosen.
 function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
-  const { t } = useT()
+  const { t, language } = useT()
+  const place = usePlaceName()
   const d = seg.transitDetails
   if (!d) return null
   const stops = d.stopCount === 1 ? "1 stop" : `${d.stopCount} stops`
@@ -107,7 +108,7 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
       </span>
       <div className="min-w-0 flex-1 space-y-0.5 text-xs text-navy-700">
         <p className="font-semibold text-navy-900">
-          {d.towards ? `Towards ${d.towards}` : d.lineName}
+          {d.towards ? t("step.towards", { place: d.towards }) : d.lineName}
           {crowd?.level && (
             <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${CROWD_CHIP[crowd.level]}`}>
               Crowd: {t(`crowd.${crowd.level}` as "crowd.LOW")}
@@ -115,7 +116,7 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
           )}
         </p>
         <p>
-          Board at <span className="font-medium">{seg.from.name}</span>
+          {language === "kn" ? <span className="font-medium">{t("step.board", { place: place(seg.from) })}</span> : <>Board at <span className="font-medium">{seg.from.name}</span></>}
           {d.estimatedBoardingTime ? (
             <>
               {" "}at ~{d.estimatedBoardingTime}
@@ -126,8 +127,8 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
           )}
         </p>
         <p>
-          Get off at <span className="font-medium">{seg.to.name}</span> after {stops}
-          {d.estimatedArrivalTime && <> · arrives ~{d.estimatedArrivalTime}</>}
+          {language === "kn" ? <span className="font-medium">{t("step.getOff", { place: place(seg.to), stops: d.stopCount === 1 ? t("step.stops1") : t("step.stops", { n: d.stopCount }) })}</span> : <>Get off at <span className="font-medium">{seg.to.name}</span> after {stops}</>}
+          {d.estimatedArrivalTime && <> · {t("step.arrives", { time: d.estimatedArrivalTime })}</>}
         </p>
       </div>
     </div>
@@ -207,7 +208,7 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: {
         {/* The option's own label, unless it only repeats the headline ("Best for you" / "Also suitable"). */}
         {route.labelDisplay && !/^(Best for|Also suitable)/.test(route.labelDisplay) && (
           <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white" style={{ backgroundColor: route.labelColor }}>
-            {route.labelDisplay}
+            {translateWord(t, "label", route.labelDisplay)}
           </span>
         )}
         {route.isPersonalized === true && (
@@ -260,7 +261,7 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: {
         )}
         {route.accessibility && route.accessibility.status !== "unknown" && (
           <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 font-medium text-brand-800">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {route.accessibility.status.replace("_", " ")}
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {translateWord(t, "acc", route.accessibility.status.replace("_", " "))}
           </li>
         )}
       </ul>
@@ -286,7 +287,7 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
       <div className="min-w-0 flex-1 space-y-1.5">
         <LegStrip route={route} size="sm" />
         <p className="text-xs text-navy-600">
-          {route.labelDisplay} · {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
+          {translateWord(t, "label", route.labelDisplay)} · {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
           {crowdLevel ? ` · ${t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}` : ""}
         </p>
       </div>

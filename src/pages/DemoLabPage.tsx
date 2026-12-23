@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { FlaskConical, MapPinned, Users, CloudRain, Clock, Accessibility, Brain, Database, Loader2, AlertTriangle } from "lucide-react"
+import { FlaskConical, MapPinned, Users, CloudRain, Clock, Accessibility, Brain, Database, Loader2, AlertTriangle, Shuffle, Waves } from "lucide-react"
 import PageHeader from "../components/ui/PageHeader"
 import CompareProfiles from "../components/multimodal/CompareProfiles"
 import WeatherEffect from "../components/multimodal/WeatherEffect"
 import CrowdCurve from "../components/multimodal/CrowdCurve"
 import { multimodalService } from "../services/multimodalService"
 import { demoLabService, type CoverageData, type DemoPlan, type LearningLabResult, type Place } from "../services/demoLabService"
-import type { MultimodalRoute, WeatherMode } from "../types/multimodal"
+import type { MultimodalRoute, SwapInfo, WeatherMode } from "../types/multimodal"
+import { contextFor } from "../components/multimodal/SwapSheet"
 
 // ── Trips the experiments run on (real Bengaluru places) ─────────────────────
 const P = (name: string, latitude: number, longitude: number): Place => ({ name, latitude, longitude })
@@ -98,6 +99,9 @@ export default function DemoLabPage() {
   const outage = useRun<{ before: DemoPlan; after: DemoPlan }>()
   const learning = useRun<LearningLabResult>()
   const [persona, setPersona] = useState("cost_saver")
+  const swapLab = useRun<{ before: DemoPlan; reason: string; planB: { routes: MultimodalRoute[]; swap: SwapInfo } }>()
+  const together = useRun<{ solo: DemoPlan; group: DemoPlan }>()
+  const monsoon = useRun<{ clear: DemoPlan; rain: DemoPlan }>()
 
   useEffect(() => { void coverage.run(() => demoLabService.coverage()) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -240,11 +244,93 @@ export default function DemoLabPage() {
         )}
       </Card>
 
+      <Card icon={<Shuffle className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="7. Swap Now: the bus doesn't come"
+        what="You are planning the trip below by bus. Tap 'My bus didn't come' and TransitSwap plans again avoiding exactly that bus, and says what changed. (The same one-tap Plan B is on every result and during live navigation. Nothing is stored.)">
+        <Chip disabled={swapLab.loading} onClick={() => void swapLab.run(async () => {
+          const opts = { profile: "standard", departureTime: `${DAY}T08:45`, weather: "clear" as WeatherMode }
+          const before = await demoLabService.plan(trip.origin, trip.destination, opts)
+          const withBus = before.routes.find((r) => r.segments.some((s) => s.mode === "bus"))
+          const route = withBus ?? before.routes[0]
+          const reason = withBus ? "bus_no_show" : "too_crowded"
+          const context = contextFor(route, reason)
+          const planB = await demoLabService.swap(trip.origin, trip.destination, opts, reason, context)
+          return { before: { ...before, routes: [route] }, reason, planB }
+        })}>Run: {trip.label}</Chip>
+        <Status loading={swapLab.loading} error={swapLab.error} />
+        {swapLab.data && (
+          <div className="space-y-2 text-sm">
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg bg-navy-50 p-3"><dt className="font-semibold text-navy-900">Your plan</dt><dd className="mt-1 text-navy-700">{legsOf(swapLab.data.before.routes[0])}</dd><dd className="text-xs text-navy-500">{totals(swapLab.data.before.routes[0])}</dd></div>
+              <div className="rounded-lg bg-go-50 p-3"><dt className="font-semibold text-navy-900">Plan B</dt><dd className="mt-1 text-navy-700">{legsOf(swapLab.data.planB.routes[0])}</dd><dd className="text-xs text-navy-500">{totals(swapLab.data.planB.routes[0])}</dd></div>
+            </dl>
+            <p className="text-sm text-navy-800"><strong>{swapLab.data.reason === "bus_no_show" ? "My bus didn't come:" : "Too crowded to get on:"}</strong> {swapLab.data.planB.swap.applied}</p>
+            <p className="text-xs text-navy-600">{swapLab.data.planB.swap.summary}</p>
+          </div>
+        )}
+      </Card>
+
+      <Card icon={<Users className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="8. Travel Together: you, a senior and a baby in a stroller"
+        what="One route that suits everyone. The group's rules are the strictest of each person's (a lift at every station for the stroller, the senior's slower pace), every rule says who it is for, and the fare is worked out for the whole group: tickets each, an auto shared.">
+        <Chip disabled={together.loading} onClick={() => void together.run(async () => {
+          const opts = { departureTime: `${DAY}T10:30`, weather: "clear" as WeatherMode }
+          const [solo, group] = await Promise.all([
+            demoLabService.plan(trip.origin, trip.destination, opts),
+            demoLabService.plan(trip.origin, trip.destination, { ...opts, travellers: [{ profile: "standard", count: 1 }, { profile: "senior", count: 1 }, { profile: "stroller", count: 1 }] }),
+          ])
+          return { solo, group }
+        })}>Run: {trip.label}, 10:30</Chip>
+        <Status loading={together.loading} error={together.error} />
+        {together.data && (
+          <div className="space-y-2 text-sm">
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg bg-navy-50 p-3"><dt className="font-semibold text-navy-900">You alone</dt><dd className="mt-1 text-navy-700">{legsOf(together.data.solo.routes[0])}</dd><dd className="text-xs text-navy-500">{totals(together.data.solo.routes[0])}</dd></div>
+              <div className="rounded-lg bg-go-50 p-3"><dt className="font-semibold text-navy-900">Together (3 people)</dt><dd className="mt-1 text-navy-700">{legsOf(together.data.group.routes[0])}</dd>
+                <dd className="text-xs text-navy-500">{totals(together.data.group.routes[0])}{together.data.group.routes[0]?.groupFare && <> · group fare Rs {together.data.group.routes[0].groupFare!.total} (Rs {together.data.group.routes[0].groupFare!.perPerson} each: {together.data.group.routes[0].groupFare!.breakdown})</>}</dd></div>
+            </dl>
+            {together.data.group.group && (
+              <ul className="space-y-0.5 text-xs text-navy-700">
+                {together.data.group.group.rules.map((r) => <li key={r.rule}>• {r.rule}{r.for.length > 0 && !r.for.includes("everyone") ? ` — for ${r.for.join(", ")}` : ""}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+      </Card>
+
+      <Card icon={<Waves className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="9. Monsoon mode: Silk Board in heavy rain"
+        what="BBMP's own list of 191 flood-vulnerable places is checked in rain (Silk Board junction is on it). Walks through a severe spot are avoided when another route avoids it, and buses and autos through one lose 10 minutes (an assumption). Riders' live flood reports work the same way, whatever the forecast.">
+        <Chip disabled={monsoon.loading} onClick={() => void monsoon.run(async () => {
+          const silk = P("Silk Board Junction", 12.9172, 77.6232)
+          const majestic = P("Majestic", 12.9767, 77.5713)
+          const opts = { departureTime: `${DAY}T08:45` }
+          const [clear, rain] = await Promise.all([
+            demoLabService.plan(silk, majestic, { ...opts, weather: "clear" }),
+            demoLabService.plan(silk, majestic, { ...opts, weather: "heavy_rain" }),
+          ])
+          return { clear, rain }
+        })}>Run: Silk Board Junction → Majestic</Chip>
+        <Status loading={monsoon.loading} error={monsoon.error} />
+        {monsoon.data && (
+          <div className="space-y-2 text-sm">
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg bg-navy-50 p-3"><dt className="font-semibold text-navy-900">Clear weather</dt><dd className="mt-1 text-navy-700">{legsOf(monsoon.data.clear.routes[0])}</dd><dd className="text-xs text-navy-500">{totals(monsoon.data.clear.routes[0])}</dd></div>
+              <div className="rounded-lg bg-sky-50 p-3"><dt className="font-semibold text-navy-900">Heavy rain</dt><dd className="mt-1 text-navy-700">{legsOf(monsoon.data.rain.routes[0])}</dd><dd className="text-xs text-navy-500">{totals(monsoon.data.rain.routes[0])}</dd></div>
+            </dl>
+            {monsoon.data.rain.monsoon && <p className="text-sm text-navy-800">{monsoon.data.rain.monsoon.summary}</p>}
+            {monsoon.data.rain.routes.some((r) => r.floodWarnings?.length) && (
+              <ul className="space-y-0.5 text-xs text-navy-700">
+                {[...new Map(monsoon.data.rain.routes.flatMap((r) => r.floodWarnings ?? []).map((w) => [w.spotId, w])).values()].slice(0, 5).map((w) => <li key={w.spotId}>• {w.name}: {w.source}</li>)}
+              </ul>
+            )}
+            <p className="text-xs text-navy-500">Source: BBMP Storm Water Drain department, list of vulnerable points 2020-21 (via Citizen Matters). It says where water collects, not where it is collecting now.</p>
+          </div>
+        )}
+      </Card>
+
       <Card icon={<Database className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="Where the data comes from"
         what="What is real, what is assumed and what is synthetic — the same list as on the Credits page.">
         <ul className="space-y-1 text-xs text-navy-700">
-          <li><strong>Real:</strong> BMTC bus numbers, stops, timetables and fares (community GTFS feed, ODbL); metro crowding (BMRCL hourly ridership, RTI 2025); metro fares (BMRCL chart); station positions, lifts and wheelchair access (OpenStreetMap); 221 locality names (OpenStreetMap); live weather (Open-Meteo); rush-hour road speeds for autos and cabs (TomTom Traffic Index 2025).</li>
-          <li><strong>Assumed:</strong> walking paces per profile (from gait studies), change buffers, cab tariffs, train capacity for crowding, road speeds at night and either side of the rush hours.</li>
+          <li><strong>Real:</strong> BMTC bus numbers, stops, timetables, fares and Kannada stop names (community GTFS feed, ODbL); all 88 Namma Metro stations on four lines with Kannada names, positions, lifts and wheelchair access (OpenStreetMap); metro crowding (BMRCL hourly ridership, RTI 2025); metro fares (BMRCL chart); the auto meter tariff (from 1 Aug 2025); 221 locality names (OpenStreetMap); flood-vulnerable places (BBMP list, 2020-21); live weather (Open-Meteo); rush-hour road speeds for autos and cabs (TomTom Traffic Index 2025).</li>
+          <li><strong>Assumed:</strong> walking paces per profile (from gait studies), change buffers, app-cab and accessible-cab tariffs, autos seat 3 and cabs 4, the 10-minute waterlogging delay, train capacity for crowding, road speeds at night and either side of the rush hours.</li>
           <li><strong>Synthetic:</strong> bus-stop accessibility, bus crowding, station details OpenStreetMap does not map.</li>
         </ul>
       </Card>
