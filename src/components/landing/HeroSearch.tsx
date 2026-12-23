@@ -16,16 +16,15 @@ const PROFILES = [
 export const LANDING_SEARCH_KEY = "ts_landing_search"
 
 interface HeroSearchProps {
-  /** A signed-in visitor goes straight to the planner; a guest is taken to sign up first. */
-  isAuthenticated: boolean
+  /** Kept for callers; everyone now goes straight to the planner (planning needs no account, saving does). */
+  isAuthenticated?: boolean
 }
 
 /**
- * The "Where to?" box on the Landing page. Routing sits behind sign-in, so what a visitor types (and the travel profile
- * they pick) is carried through sessionStorage and pre-fills the real search once they have an account; nothing is lost
- * and nobody has to type it twice.
+ * The "Where to?" box on the Landing page. What a visitor types (and the travel profile they pick) is carried through
+ * sessionStorage and pre-fills the planner's own search, so nobody has to type it twice. Planning needs no account.
  */
-export default function HeroSearch({ isAuthenticated }: HeroSearchProps) {
+export default function HeroSearch(_props: HeroSearchProps) {
   const [origin, setOrigin] = useState("")
   const [destination, setDestination] = useState("")
   const [profile, setProfile] = useState("standard")
@@ -41,7 +40,7 @@ export default function HeroSearch({ isAuthenticated }: HeroSearchProps) {
         // Private-browsing contexts can throw on sessionStorage access; never block navigation over a convenience.
       }
     }
-    navigate(isAuthenticated ? "/plan" : "/register")
+    navigate("/plan")
   }
 
   const field =

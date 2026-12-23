@@ -117,7 +117,7 @@ describe("the 'Where to?' search", () => {
     expect(within(form).getByRole("button", { name: "Wheelchair" })).toHaveAttribute("aria-pressed", "false")
   })
 
-  it("carries what a visitor typed and the chosen profile to sign-up, in the shape the planner reads", async () => {
+  it("carries what a visitor typed and the chosen profile straight to the planner (no account needed), in the shape the planner reads", async () => {
     const user = userEvent.setup()
     renderLanding()
     await user.type(screen.getByRole("textbox", { name: "From" }), "  Whitefield  ")
@@ -128,7 +128,7 @@ describe("the 'Where to?' search", () => {
     await user.click(screen.getByRole("button", { name: /Find Best Routes/ }))
     expect(JSON.parse(window.sessionStorage.getItem(LANDING_SEARCH_KEY)!)).toEqual({ origin: "Whitefield", destination: "MG Road", profile: "wheelchair" })
     expect(window.sessionStorage.getItem("ts_landing_search")).not.toBeNull() // the key PlanTripPage reads
-    expect(screen.getByTestId("where")).toHaveTextContent("/register")
+    expect(screen.getByTestId("where")).toHaveTextContent("/plan")
   })
 
   it("goes straight to the planner when already signed in", async () => {
@@ -146,6 +146,6 @@ describe("the 'Where to?' search", () => {
     renderLanding()
     await user.click(screen.getByRole("button", { name: /Find Best Routes/ }))
     expect(window.sessionStorage.getItem(LANDING_SEARCH_KEY)).toBeNull()
-    expect(screen.getByTestId("where")).toHaveTextContent("/register")
+    expect(screen.getByTestId("where")).toHaveTextContent("/plan")
   })
 })

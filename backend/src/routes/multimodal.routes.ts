@@ -1,7 +1,7 @@
 import { Router } from "express"
 import { body, query } from "express-validator"
 import { calculateMultimodalRoute, compareMultimodalProfiles, getNearbyTransit } from "../controllers/multimodalController"
-import { requireAuth } from "../middleware/auth"
+import { optionalAuth } from "../middleware/auth"
 import { validate } from "../middleware/validate"
 import { WEATHER_MODES } from "../services/weatherService"
 
@@ -47,13 +47,13 @@ const nearbyTransitValidation = [
 ]
 
 // POST /api/routes/multimodal  — Phase 3 multimodal route generation
-router.post("/multimodal", requireAuth, multimodalValidation, validate, calculateMultimodalRoute)
+// Open to everyone: planning needs no account (a signed-in rider's profile and learned preferences are used when a
+// valid token is sent). Saving, reporting and history stay behind requireAuth.
+router.post("/multimodal", optionalAuth, multimodalValidation, validate, calculateMultimodalRoute)
 // The same trip planned for every profile, with what each chose and why it differs (judge-demo plan, phase 3).
-router.post("/multimodal/compare-profiles", requireAuth, multimodalValidation, validate, compareMultimodalProfiles)
+router.post("/multimodal/compare-profiles", optionalAuth, multimodalValidation, validate, compareMultimodalProfiles)
 
-// GET /api/routes/nearby — Problem 11 nearby transit discovery. Kept behind the
-// same requireAuth convention as the sibling /multimodal endpoint above rather
-// than introducing a new unauthenticated pattern into the API.
-router.get("/nearby", requireAuth, nearbyTransitValidation, validate, getNearbyTransit)
+// GET /api/routes/nearby — Problem 11 nearby transit discovery. Open like the sibling /multimodal endpoint above.
+router.get("/nearby", optionalAuth, nearbyTransitValidation, validate, getNearbyTransit)
 
 export default router

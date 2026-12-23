@@ -6,6 +6,8 @@ import {
   METRO_LINES,
   FARE_CONFIG,
   metroFareForDistance,
+  autoMeterFare,
+  busFareEstimate,
   getStation,
   getStop,
   stationsOnPath,
@@ -199,6 +201,19 @@ interface RoadLegEstimate {
   geometry: RouteSegment["geometry"]
   // Turn-by-turn steps, when the road router supplied them (absent for the straight-line fallback).
   steps?: TurnStep[]
+  // Walking only: the router's path was an implausible detour, so this leg is a straight-line estimate (see below).
+  noFootpathFound?: { routedMeters: number; straightMeters: number }
+}
+
+// A walking path far longer than the straight line usually means the map's footpath data has no crossing where people
+// really walk — a flyover, an expressway or a railway in between. Found on the live site: Silk Board Junction -> Silk
+// Board metro came back as a 4.2 km, 56-minute walk to a station 372 m away, and that route was ranked first. Such a path
+// is not used: the walk is estimated at 1.3x the straight line (a typical city detour) and the leg says so.
+export const WALK_DETOUR_RATIO = 3
+export const WALK_DETOUR_MIN_EXTRA_M = 800
+export const WALK_ESTIMATE_FACTOR = 1.3
+export function isImplausibleWalk(routedMeters: number, straightMeters: number): boolean {
+  return routedMeters > straightMeters * WALK_DETOUR_RATIO && routedMeters - straightMeters > WALK_DETOUR_MIN_EXTRA_M
 }
 
 // The router's steps, kept as navigation manoeuvres. Zero-length intermediate steps are dropped; the
@@ -378,11 +393,21 @@ async function roadLeg(
       const route = routes.find((candidate) => isUsableRoadRoute(candidate, mode))
       if (!route) return null
       const steps = toTurnSteps(route)
-      const estimate: RoadLegEstimate = {
+      let estimate: RoadLegEstimate = {
         distanceMeters: Math.round(route.distanceMeters),
         durationSeconds: Math.round(route.durationSeconds),
         geometry: route.geometry,
         ...(steps ? { steps } : {}),
+      }
+      const straightMeters = haversine(fromLat, fromLng, toLat, toLng)
+      if (mode === "walking" && isImplausibleWalk(estimate.distanceMeters, straightMeters)) {
+        const distanceMeters = Math.round(straightMeters * WALK_ESTIMATE_FACTOR)
+        estimate = {
+          distanceMeters,
+          durationSeconds: Math.round(distanceMeters / ROUTING_CONSTANTS.WALK_SPEED_MPS),
+          geometry: line(fromLat, fromLng, toLat, toLng),
+          noFootpathFound: { routedMeters: Math.round(route.distanceMeters), straightMeters: Math.round(straightMeters) },
+        }
       }
       if (ctx.sharedCacheEnabled) sharedRoadLegCache.set(key, estimate)
       return estimate
@@ -479,7 +504,7 @@ function busRideSeconds(route: (typeof BUS_ROUTES)[0], originIndex: number, dest
 function busFare(route: (typeof BUS_ROUTES)[0], fromId: string, toId: string, distanceMeters: number): number {
   const real = route.fares?.[`${fromId}>${toId}`] ?? route.fares?.[`${toId}>${fromId}`]
   if (typeof real === "number" && real > 0) return real
-  return Math.round(FARE_CONFIG.bus.basefare + (distanceMeters / 1000) * FARE_CONFIG.bus.perKm)
+  return busFareEstimate(distanceMeters)
 }
 
 function selectBusRoute(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[0]) {
@@ -550,6 +575,14 @@ async function walkSegment(
     instruction: `Walk ${dist < 1000 ? dist + " m" : (dist / 1000).toFixed(1) + " km"} to ${toName}`,
     geometry: leg.geometry,
     ...(leg.steps ? { steps: leg.steps } : {}),
+    ...(leg.noFootpathFound
+      ? {
+          pathNote:
+            `About ${dist} m (estimated). The map's footpaths have no direct way here — the walking router's only path was ` +
+            `${(leg.noFootpathFound.routedMeters / 1000).toFixed(1)} km round a flyover or main road — so use the nearest ` +
+            `crossing or skywalk.`,
+        }
+      : {}),
   }
 }
 
@@ -673,8 +706,8 @@ async function autoSegment(
   const speedMps = roadSpeedMps(ctx.departAt)
   const leg = await bestEffortRoadLeg(ctx, "driving", fromLat, fromLng, toLat, toLng, ROUTING_CONSTANTS.AUTO_DISTANCE_FACTOR, speedMps)
   const durationSeconds = trafficAdjustedSeconds(leg.durationSeconds, leg.distanceMeters, ctx.departAt)
-  const distKm = leg.distanceMeters / 1000
-  const fare = Math.round(FARE_CONFIG.auto.basefare + distKm * FARE_CONFIG.auto.perKm)
+  // The official meter fare for the ride, night surcharge included when the ride starts between 10 pm and 5 am.
+  const fare = autoMeterFare(leg.distanceMeters, ctx.departAt)
   return {
     id: crypto.randomUUID(),
     mode: "auto",
@@ -1410,7 +1443,7 @@ async function searchGraphCandidates(
       endEdges.push({
         fromNodeKey: node.key, mode: "auto",
         durationSeconds: Math.round(autoDistance / roadSpeedMps(ctx.departAt)), distanceMeters: autoDistance,
-        fareEstimate: Math.round(FARE_CONFIG.auto.basefare + (autoDistance / 1000) * FARE_CONFIG.auto.perKm),
+        fareEstimate: autoMeterFare(autoDistance, ctx.departAt),
       })
     }
   }

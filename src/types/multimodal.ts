@@ -67,6 +67,8 @@ export interface RouteSegment {
   steps?: TurnStep[]
   // Auto legs: an auto-rickshaw, an app cab or a wheelchair-accessible cab (set by the rider's profile).
   vehicle?: "auto" | "cab" | "accessible_cab"
+  // Walking legs: no mapped footpath here (flyover, expressway), so the walk is an estimate — this says so.
+  pathNote?: string
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"

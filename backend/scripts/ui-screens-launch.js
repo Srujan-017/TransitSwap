@@ -38,6 +38,8 @@ async function main() {
   relaxed.rateLimit = relaxed
   require.cache[limiterPath].exports = relaxed
 
+  // No background pre-warming of the demo trips here: these servers answer test traffic only.
+  process.env.PREWARM = "off"
   require("ts-node/register")
   require(path.join(__dirname, "..", "src", "server.ts"))
 

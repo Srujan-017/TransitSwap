@@ -144,6 +144,11 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
         <CrowdChip crowd={crowd} />
       </div>
 
+      {/* No mapped footpath (a flyover or main road in the way): the walk is an estimate, and the rider is told so. */}
+      {seg.pathNote && (
+        <p className="rounded-control bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">{seg.pathNote}</p>
+      )}
+
       {d && (seg.mode === "bus" || seg.mode === "metro") && <BoardingLine seg={seg} />}
 
       {d?.lineChanges && d.lineChanges.length > 0 && (

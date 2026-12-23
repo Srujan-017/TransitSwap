@@ -39,9 +39,13 @@ const MAX_EXCLUDED_SHOWN = 12
 // Distinct excluded routes, interleaved across reason types so a long list of (say) walking exclusions
 // cannot push the crowd or station reasons out of the capped list the rider sees.
 function dedupeExcluded(input: ExcludedRouteSummary[]): ExcludedRouteSummary[] {
-  // Exclusions caused by a live rider report or a what-if outage are what the rider most needs to see: listed first.
+  // Exclusions caused by a live rider report or a what-if outage are what the rider most needs to see: listed first. Then
+  // a station's missing lift / step-free access / escalator (the reason a wheelchair or stroller rider cares about most),
+  // so it is never crowded out of the short list by generic "stop marked not accessible" lines (with the complete metro
+  // network there are many more of those).
   const isLive = (e: ExcludedRouteSummary) => /simulated outage|reported by \d+ rider/.test(e.reason)
-  const list = [...input.filter(isLive), ...input.filter((e) => !isLive(e))]
+  const isFacility = (e: ExcludedRouteSummary) => !isLive(e) && /\blift\b|step-free|escalator/i.test(e.reason)
+  const list = [...input.filter(isLive), ...input.filter(isFacility), ...input.filter((e) => !isLive(e) && !isFacility(e))]
   const seen = new Set<string>()
   const byType = new Map<string, ExcludedRouteSummary[]>()
   for (const item of list) {

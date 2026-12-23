@@ -38,15 +38,21 @@ export default function Navbar() {
     navigate("/")
   }
 
-  const navLinks = [
-    { to: "/dashboard", label: "Dashboard" },
-    { to: "/plan", label: "Plan Trip" },
-    { to: "/history", label: "History" },
-    { to: "/saved-routes", label: "Saved Routes" },
-    { to: "/research", label: "Research" },
-    { to: "/demo-lab", label: "Demo Lab" },
-    ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
-  ]
+  const navLinks = isAuthenticated
+    ? [
+        { to: "/dashboard", label: "Dashboard" },
+        { to: "/plan", label: "Plan Trip" },
+        { to: "/history", label: "History" },
+        { to: "/saved-routes", label: "Saved Routes" },
+        { to: "/research", label: "Research" },
+        { to: "/demo-lab", label: "Demo Lab" },
+        ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
+      ]
+    : // A visitor without an account can plan trips and try the Demo Lab.
+      [
+        { to: "/plan", label: "Plan Trip" },
+        { to: "/demo-lab", label: "Demo Lab" },
+      ]
 
   const menuLink = "flex min-h-11 items-center gap-2.5 px-4 py-2.5 text-sm text-navy-700 transition-colors hover:bg-navy-50"
 
@@ -63,8 +69,8 @@ export default function Navbar() {
             <span className="font-display text-lg font-bold tracking-tight text-navy-900 max-lg:sr-only">TransitSwap</span>
           </Link>
 
-          {/* Main links: desktop only (a phone uses the bottom tab bar) */}
-          {isAuthenticated && (
+          {/* Main links: desktop only (a phone uses the bottom tab bar). The landing page has its own section links. */}
+          {(isAuthenticated || pathname !== "/") && (
             <nav aria-label="Main" className="hidden items-center gap-1 rounded-full bg-navy-100/70 p-1 md:flex">
               {navLinks.map((l) => (
                 <NavLink

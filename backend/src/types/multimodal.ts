@@ -81,6 +81,9 @@ export interface RouteSegment {
   vehicle?: "auto" | "cab" | "accessible_cab"
   // Turn-by-turn steps for walking and auto legs, when the road router supplied them.
   steps?: TurnStep[]
+  // Walking legs: the map's footpath data had no sensible way here (a flyover, an expressway or a railway in between), so
+  // the walk is an estimate from the straight-line distance instead of a mapped path. Explains itself to the rider.
+  pathNote?: string
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"

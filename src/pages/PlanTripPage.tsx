@@ -105,7 +105,7 @@ function readLandingSearch(): { origin?: string; destination?: string; profile?:
 }
 
 export default function PlanTripPage() {
-  const { user } = useAuthContext()
+  const { user, isAuthenticated } = useAuthContext()
   const navigate = useNavigate()
 
   const [landingSearch] = useState(readLandingSearch)
@@ -561,7 +561,19 @@ export default function PlanTripPage() {
               <DemoOptions options={WEATHER_OPTIONS} value={weatherMode} onChange={setWeatherMode} />
             )}
 
+            {/* Planning needs no account; saving places, routes and journeys does. */}
+            {!isAuthenticated && (
+              <p className="rounded-panel bg-navy-50 px-3.5 py-3 text-xs text-navy-600">
+                You are planning as a guest.{" "}
+                <button type="button" onClick={() => navigate("/login")} className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800">
+                  Sign in
+                </button>{" "}
+                to save places and journeys and let TransitSwap learn which routes you prefer.
+              </p>
+            )}
+
             {/* Problem 23 — Active Preferences (display-only; edited on Profile) */}
+            {isAuthenticated && (<>
             <div className="space-y-2 rounded-panel bg-navy-50 px-3.5 py-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-navy-500">Your Active Travel Preferences</p>
@@ -600,6 +612,7 @@ export default function PlanTripPage() {
                 </Button>
               </div>
             </div>
+            </>)}
           </form>
 
           {/* Problem 11 — Nearby Transit (uses origin coordinates already entered) */}
@@ -655,10 +668,11 @@ export default function PlanTripPage() {
                 busAlternativeNote={busAlternativeNote}
                 weatherReport={weatherReport}
                 onStartNavigation={setActiveNavRoute}
-                onSaveJourney={handleSaveJourney}
+                onSaveJourney={isAuthenticated ? handleSaveJourney : undefined}
                 saveStatus={saveStatus}
                 saveMessage={saveMessage}
-                onSaveRoute={handleSaveRoute}
+                onSaveRoute={isAuthenticated ? handleSaveRoute : undefined}
+                onSignInToSave={isAuthenticated ? undefined : () => navigate("/login")}
                 saveRouteStatus={saveRouteStatus}
                 saveRouteMessage={saveRouteMessage}
                 profileRules={profileRules}

@@ -9,7 +9,7 @@ import type {
 } from "../types/intelligence"
 import { historicalReliabilityService } from "./reliability/historicalReliabilityService"
 import { parseLocalDateTime } from "../utils/dateTime"
-import { FARE_CONFIG } from "../data/transitData"
+import { autoMeterFare } from "../data/transitData"
 
 function formatClockTime(date: Date): string {
   let hours = date.getHours()
@@ -381,7 +381,8 @@ export const reliabilityService = {
     // priced (multimodalService.autoSegment). The same auto leg could show
     // two different fares depending on which panel displayed it. Bike has
     // no equivalent canonical source elsewhere, so its tariff is unchanged.
-    const autoFare = Math.round(FARE_CONFIG.auto.basefare + (distM / 1000) * FARE_CONFIG.auto.perKm)
+    // Now the official meter tariff (autoMeterFare), the same function every auto leg is priced with.
+    const autoFare = autoMeterFare(distM, route.departureAt ? new Date(route.departureAt) : new Date())
     const bikeFare = Math.round(15 + (distM / 1000) * 8)
 
     return [

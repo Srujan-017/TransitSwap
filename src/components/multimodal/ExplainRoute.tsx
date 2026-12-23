@@ -14,8 +14,9 @@ export function legSource(segment: RouteSegment): string {
     const time = "Time: the road distance (OpenStreetMap routing) at Bengaluru's typical traffic speed for that hour (TomTom Traffic Index 2025: 14.6 km/h in the morning rush, 13.2 km/h in the evening rush)."
     if (segment.vehicle === "accessible_cab") return `Wheelchair-accessible cab: assumed fare (Rs 100 + Rs 22/km) and a 15-minute booking wait — no official tariff exists. ${time}`
     if (segment.vehicle === "cab") return `App cab: assumed fare (Rs 60 + Rs 20/km). ${time}`
-    return `Auto: Bengaluru auto-rickshaw meter fare (Rs 30 + Rs 15/km estimate). ${time}`
+    return `Auto: the official Bengaluru meter fare (from 1 Aug 2025: Rs 36 for the first 2 km, Rs 18/km after, half again from 10 pm to 5 am). Drivers may ask for more. ${time}`
   }
+  if (segment.pathNote) return `Walk: an estimate (1.3 x the straight-line distance), because the map's footpaths had no direct way here — the router's only path was a long detour round a flyover or main road. At the profile's walking pace.`
   return "Walk: path and time from OpenStreetMap walking routing (or a straight-line estimate when the router is unavailable), at the profile's walking pace."
 }
 

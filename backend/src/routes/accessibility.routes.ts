@@ -7,14 +7,14 @@ import {
   reportAccessibilityIssue,
   getLiveAccessibilityStatus,
 } from "../controllers/accessibilityController"
-import { requireAuth } from "../middleware/auth"
+import { optionalAuth, requireAuth } from "../middleware/auth"
 import { validate } from "../middleware/validate"
 
 const router = Router()
 
 router.get("/stations", requireAuth, listAccessibilityStations)
 // Stations with a problem riders reported in the last 24 hours (active or unverified) — phase 4.
-router.get("/live-status", requireAuth, getLiveAccessibilityStatus)
+router.get("/live-status", optionalAuth, getLiveAccessibilityStatus)
 router.get(
   "/stations/:stationId",
   requireAuth,

@@ -28,7 +28,8 @@ export const multimodalService = {
         // Only the demo conditions are sent; "live" (the default) is what the server does anyway.
         ...(weather && weather !== "live" ? { weather } : {}),
       },
-      { timeout: 15000 },
+      // A plan normally takes a few seconds, but the hosted server may first have to wake up (up to half a minute).
+      { timeout: 45000 },
     )
     return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect }
   },

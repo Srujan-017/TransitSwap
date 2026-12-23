@@ -6,6 +6,7 @@ import { env } from "./config/env"
 import { seedDemoUser } from "./utils/seedDemoUser"
 import { historicalReliabilityService } from "./services/reliability/historicalReliabilityService"
 import { accessibilityService } from "./services/accessibilityService"
+import { prewarmDemoTrips } from "./services/prewarm"
 
 async function start() {
   await connectDB()
@@ -24,6 +25,9 @@ async function start() {
 ║  Health  : http://localhost:${env.PORT}/api/health  ║
 ╚══════════════════════════════════════════════╝
     `)
+    // In the background: plan the demonstration trips once, so their first real search answers at once.
+    // (PREWARM=off turns it off, e.g. for the end-to-end and screenshot test servers.)
+    if (env.NODE_ENV !== "test" && process.env.PREWARM !== "off") void prewarmDemoTrips()
   })
 
   // Graceful shutdown

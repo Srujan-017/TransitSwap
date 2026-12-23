@@ -117,10 +117,12 @@ async function run() {
   }
   assert(uncovered === 0, `no station/stop is ever without a reading (uncovered lookups: ${uncovered})`)
   const unavailable = await Promise.all(places.map((id) => crowdService.stationEstimate(id, undefined, weekday(3, 15))))
-  const metroIds = new Set(METRO_STATIONS.map((s) => s.id))
+  // Metro stations BMRCL's ridership covers are real; the Pink Line (opened Nov 2026, after that data) and bus stops use
+  // the labelled demo model.
+  const realMetroIds = new Set(METRO_STATIONS.filter((s) => hasRealMetroData(s.id)).map((s) => s.id))
   assert(
-    unavailable.every((e) => e.crowdLevel === "LOW" && e.source === (metroIds.has(e.stationId) ? "HISTORICAL_DATA" : "DEMO_DATA")),
-    "at 03:15 every station is LOW, not unavailable (metro: real BMRCL ridership; bus stops: demo data)",
+    unavailable.every((e) => e.crowdLevel === "LOW" && e.source === (realMetroIds.has(e.stationId) ? "HISTORICAL_DATA" : "DEMO_DATA")),
+    "at 03:15 every station is LOW, not unavailable (metro: real BMRCL ridership; Pink Line and bus stops: demo data)",
   )
   console.log("   ✅ crowd is never unavailable inside the network\n")
 
@@ -160,7 +162,8 @@ async function run() {
     const when = weekday(9)
     return findDemoCrowdRecord(st.id, when)?.crowdLevel === levelFromLoad(stationLoad(st.id, "weekday", 9))
   })
-  assert(realKept && METRO_STATIONS.every((st) => hasRealMetroData(st.id)), "every metro station's reading is its real BMRCL ridership level")
+  const withoutRealData = METRO_STATIONS.filter((st) => !hasRealMetroData(st.id))
+  assert(realKept && withoutRealData.every((st) => st.line === "PINK"), `every metro station's reading is its real BMRCL ridership level, except the new Pink Line (${withoutRealData.map((s) => s.id).join(", ")})`)
   assert(LEGACY_CROWD_DATA.length === 16, "the original table is intact (16 readings)")
   console.log("   ✅ anchors agree with the generated profile\n")
 

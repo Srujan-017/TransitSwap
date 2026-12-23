@@ -21,6 +21,35 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 }
 
 /**
+ * For routes anyone may use (planning a trip, place search, the Demo Lab): a valid token identifies the rider, so their
+ * profile and learned preferences are used; no token, or one that has expired, simply means a guest. Never refuses, and
+ * never trusts an invalid token.
+ */
+export function optionalAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization
+  if (authHeader?.startsWith("Bearer ")) {
+    try {
+      req.user = jwt.verify(authHeader.split(" ")[1], env.JWT_SECRET) as TokenPayload
+    } catch {
+      req.user = undefined
+    }
+  }
+  next()
+}
+
+/** True when the request carries a valid sign-in token (used to give signed-in riders a larger rate limit). */
+export function hasValidToken(req: { headers: { authorization?: string } }): boolean {
+  const authHeader = req.headers.authorization
+  if (!authHeader?.startsWith("Bearer ")) return false
+  try {
+    jwt.verify(authHeader.split(" ")[1], env.JWT_SECRET)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Problem 23 — admin authorization. Must run AFTER requireAuth (relies on req.user
  * already being populated from a verified JWT — never re-verifies the token itself,
  * and never trusts a role value from the request body or query string).

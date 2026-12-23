@@ -130,12 +130,15 @@ describe("the search card", () => {
     expect(chip.className).toContain("bg-brand-500")
   })
 
-  it("keeps the active travel preferences and the Edit Preferences button", () => {
+  it("lets a guest plan, and offers a sign-in instead of saved preferences and saving places", () => {
+    // No token: a visitor without an account (planning needs none; saving does). The signed-in view, with the active
+    // travel preferences and Save Destination, is checked in PlanTripSignedIn.test.tsx.
     renderPage()
-    expect(screen.getByText("Your Active Travel Preferences")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /Edit Preferences/ })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument() // Save Destination
-    expect(screen.getByLabelText("Save Destination")).toBeInTheDocument()
+    expect(screen.getByText(/You are planning as a guest/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument()
+    expect(screen.queryByText("Your Active Travel Preferences")).toBeNull()
+    expect(screen.queryByLabelText("Save Destination")).toBeNull()
+    expect(screen.getByRole("button", { name: "Find Routes" })).toBeInTheDocument()
   })
 
   it("keeps Find Routes in a bar stuck to the bottom of the panel, so it is reachable in a half-open sheet", () => {

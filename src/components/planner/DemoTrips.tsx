@@ -17,6 +17,15 @@ const place = (name: string, address: string, latitude: number, longitude: numbe
 
 export const DEMO_TRIPS: DemoTrip[] = [
   {
+    // The exhibition's own trip (docs/exhibition): the college to the city centre. The server plans it once at start-up
+    // (backend/src/services/prewarm.ts), so it answers at once.
+    id: "dbit-majestic",
+    label: "Don Bosco Institute of Technology → Majestic",
+    detail: "Bus, metro or auto across the city",
+    origin: place("Don Bosco Institute of Technology", "Kumbalagodu, Mysuru Road, Bengaluru, Karnataka, India", 12.88226, 77.44494),
+    destination: place("Majestic", "Kempegowda Bus Station, Majestic, Bengaluru, Karnataka, India", 12.9767, 77.5713),
+  },
+  {
     id: "whitefield-baiyappanahalli",
     label: "Whitefield → Baiyappanahalli",
     detail: "Metro, Purple Line",

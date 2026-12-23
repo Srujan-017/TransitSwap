@@ -43,6 +43,15 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+// Pages anyone may use, signed in or not (planning a trip, the Demo Lab). They wait for the saved session to be checked
+// first, so a signed-in rider's own profile and learned preferences are used from the very first search, but they never
+// send a visitor to the sign-in page.
+function AuthReady({ children }: { children: React.ReactNode }) {
+  const { isLoading } = useAuthContext()
+  if (isLoading) return <LoadingSpinner fullPage size="lg" text="Loading TransitSwap…" />
+  return <>{children}</>
+}
+
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuthContext()
   if (isLoading) return <LoadingSpinner fullPage size="lg" text="Loading TransitSwap…" />
@@ -61,6 +70,26 @@ function AppRoutes() {
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
 
+      {/* Open to everyone: plan a trip and try the Demo Lab without an account (saving needs one). */}
+      <Route element={<AuthReady><MainLayout /></AuthReady>}>
+        <Route
+          path="/plan"
+          element={
+            <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
+              <PlanTripPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/demo-lab"
+          element={
+            <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
+              <DemoLabPage />
+            </Suspense>
+          }
+        />
+      </Route>
+
       {/* Protected app */}
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
         <Route
@@ -68,14 +97,6 @@ function AppRoutes() {
           element={
             <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
               <DashboardPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/plan"
-          element={
-            <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
-              <PlanTripPage />
             </Suspense>
           }
         />
@@ -108,14 +129,6 @@ function AppRoutes() {
           element={
             <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
               <ResearchPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/demo-lab"
-          element={
-            <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
-              <DemoLabPage />
             </Suspense>
           }
         />

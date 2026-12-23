@@ -8,6 +8,7 @@ import rateLimit from "express-rate-limit"
 import { env } from "./config/env"
 import router from "./routes"
 import { errorHandler } from "./middleware/errorHandler"
+import { hasValidToken } from "./middleware/auth"
 
 const app = express()
 
@@ -47,13 +48,22 @@ if (env.NODE_ENV !== "production") {
 app.use(express.json({ limit: "200kb" }))
 app.use(express.urlencoded({ extended: true }))
 
-// Rate limiting
+// Rate limiting. Generous per address, because at an exhibition or on a college network many people share one public IP
+// (and place search asks as you type); route planning by visitors without an account has its own, tighter limit, since
+// each plan asks the road router many questions. Signed-in riders are not held by the planning limit.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 150,
+  max: 600,
   message: { success: false, message: "Too many requests. Please try again in 15 minutes." },
 })
 app.use("/api", limiter)
+const guestPlanningLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 80,
+  skip: (req) => req.method !== "POST" || hasValidToken(req),
+  message: { success: false, message: "Too many trip searches from this network. Sign in, or try again in a few minutes." },
+})
+app.use("/api/routes", guestPlanningLimiter)
 
 // API routes
 app.use("/api", router)

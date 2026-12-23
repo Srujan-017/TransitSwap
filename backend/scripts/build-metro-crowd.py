@@ -66,6 +66,14 @@ ID_TO_REAL = {
     "yl-05": "Kudlu Gate", "yl-06": "Singasandra", "yl-07": "Hosa Road", "yl-08": "Electronic City", "yl-09": "Huskur Road",
     "yl-10": "Delta Electronics Bommasandra",
 }
+# The complete network (scripts/build-metro-network.py) adds the stations the app did not know before. Every station
+# BMRCL's data covers gets its real hourly crowding; the Pink Line (opened Nov 2026, after the data was collected) does
+# not, and keeps the labelled estimate in crowdData.ts.
+_network = json.load(open(os.path.join(HERE, "..", "src", "data", "metroNetwork.json"), encoding="utf-8"))["stations"]
+for _sid, _st in _network.items():
+    if _st["bmrclRidership"]:
+        assert ID_TO_REAL.get(_sid, _st["osmName"]) == _st["osmName"], (_sid, ID_TO_REAL.get(_sid), _st["osmName"])
+        ID_TO_REAL[_sid] = _st["osmName"]
 ASSUMPTIONS = {
     "trainComfortCapacity": 1000,          # riders per 6-coach train, comfortably (not crush load)
     "offPeakHeadwayMin": {"PURPLE": 5, "GREEN": 6, "YELLOW": 8},   # the app's own line frequencies (transitData.ts)

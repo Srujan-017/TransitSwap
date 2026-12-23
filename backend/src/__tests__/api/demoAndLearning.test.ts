@@ -32,7 +32,7 @@ async function run() {
     console.log("1️⃣ Demo Lab endpoints...")
     const coverage = await request(app).get("/api/demo/coverage").set(...authHeader(user.token))
     assert(coverage.status === 200 && coverage.body.data.localities === 221 && coverage.body.data.within1200m >= 219, "coverage: 221 localities, nearly all within 1.2 km")
-    assert((await request(app).get("/api/demo/coverage")).status === 401, "coverage needs a sign-in")
+    assert((await request(app).get("/api/demo/coverage")).status === 200, "coverage is open to guests (the Demo Lab needs no account)")
     const before = await UserPreferenceModel.countDocuments()
     const lab = await request(app).post("/api/demo/learning").set(...authHeader(user.token)).send({ persona: "cost_saver", steps: 6 })
     assert(lab.status === 200 && lab.body.data.learnedWeights.cost > lab.body.data.defaultWeights.cost, "learning lab: the cost-saver's cost weight rises")

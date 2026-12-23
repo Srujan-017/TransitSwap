@@ -38,7 +38,8 @@ def norm(x):
 
 
 els = json.load(open(RAW, encoding="utf-8"))["elements"]
-id_to_real = json.load(open(os.path.join(DATA, "metroCrowdReal.json"), encoding="utf-8"))["idToReal"]
+# Every station of the complete network (scripts/build-metro-network.py), by the name OSM gives it.
+id_to_real = {sid: st["osmName"] for sid, st in json.load(open(os.path.join(DATA, "metroNetwork.json"), encoding="utf-8"))["stations"].items()}
 stations = [e for e in els if e.get("tags", {}).get("railway") == "station"]
 lifts = [pos(e) for e in els if e.get("tags", {}).get("highway") == "elevator"]
 escalators = [pos(e) for e in els if e.get("tags", {}).get("conveying")]

@@ -43,8 +43,9 @@ async function run() {
     console.log("   ✅ comparison\n")
 
     console.log("2️⃣ Auth and validation...")
+    // Open to guests (5-day plan phase 1): the Demo Lab works without an account.
     const noAuth = await request(app).post("/api/routes/multimodal/compare-profiles").send(TRIP)
-    assert(noAuth.status === 401, `401 without a token (got ${noAuth.status})`)
+    assert(noAuth.status === 200 && noAuth.body.data.rows.length === 10, `a guest can compare profiles (got ${noAuth.status})`)
     const bad = await request(app).post("/api/routes/multimodal/compare-profiles").set(...authHeader(user.token)).send({ origin: { latitude: 200 } })
     assert(bad.status === 400, `400 for an invalid body (got ${bad.status})`)
     console.log("   ✅ auth and validation\n")

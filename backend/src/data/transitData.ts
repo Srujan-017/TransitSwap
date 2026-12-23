@@ -15,9 +15,10 @@
 // why a full GTFS import was not available/used (no official Namma Metro or
 // BMTC GTFS feed was found to be reliably downloadable in this session).
 
-import { URBAN_METRO_STATIONS, URBAN_PURPLE_STATION_IDS, URBAN_GREEN_STATION_IDS } from "./transitDataUrban"
+import { URBAN_METRO_STATIONS } from "./transitDataUrban"
 import { BMTC_BUS_STOPS, BMTC_BUS_ROUTES } from "./transitDataBmtc"
 import osmStations from "./metroStationsOsm.json"
+import metroNetwork from "./metroNetwork.json"
 
 export interface MetroStation {
   id: string
@@ -26,7 +27,27 @@ export interface MetroStation {
   longitude: number
   line: string
   hasAutoHub: boolean
+  /** The station's name in Kannada (OpenStreetMap name:kn, with the word for metro). */
+  nameKn?: string
+  /** BMRCL's official name as mapped in OpenStreetMap (searchable, e.g. "Krishnarajapura" for KR Puram). */
+  osmName?: string
 }
+
+interface NetworkStation {
+  name: string
+  osmName: string
+  nameKn: string | null
+  line: string
+  latitude: number
+  longitude: number
+  isNew: boolean
+  hasAutoHub: boolean | null
+  bmrclRidership: boolean
+}
+const NETWORK_STATIONS = metroNetwork.stations as Record<string, NetworkStation>
+const NETWORK_LINES = metroNetwork.lines as Record<string, string[]>
+/** Where the complete station list comes from (scripts/build-metro-network.py). */
+export const METRO_NETWORK_SOURCE = metroNetwork.source
 
 export interface MetroLine {
   id: string
@@ -140,7 +161,25 @@ const CORE_METRO_STATIONS: MetroStation[] = [
 
 // Bengaluru Urban coverage extension (generated, see transitDataUrban.ts): the core seed above is untouched; the
 // extension is appended, so every existing id keeps its meaning.
-export const METRO_STATIONS: MetroStation[] = [...CORE_METRO_STATIONS, ...URBAN_METRO_STATIONS]
+// The rest of the real network (generated, see metroNetwork.json / scripts/build-metro-network.py): the 33 stations the
+// app did not know — KR Puram, Kundalahalli, Pattandur Agrahara, BTM Layout, National College ... and the first section
+// of the Pink Line (Kalena Agrahara - SG Palya, opened 14 Nov 2026). 88 stations in all, as in OpenStreetMap.
+const NETWORK_EXTRA_STATIONS: MetroStation[] = Object.entries(NETWORK_STATIONS)
+  .filter(([, station]) => station.isNew)
+  .map(([id, station]) => ({
+    id,
+    name: station.name,
+    latitude: station.latitude,
+    longitude: station.longitude,
+    line: station.line,
+    hasAutoHub: station.hasAutoHub ?? false,
+  }))
+export const METRO_STATIONS: MetroStation[] = [...CORE_METRO_STATIONS, ...URBAN_METRO_STATIONS, ...NETWORK_EXTRA_STATIONS]
+for (const station of METRO_STATIONS) {
+  const known = NETWORK_STATIONS[station.id]
+  if (known?.nameKn) station.nameKn = known.nameKn
+  if (known?.osmName) station.osmName = known.osmName
+}
 
 // Real positions: every station is moved to where OpenStreetMap maps it (metroStationsOsm.json, ODbL; built by
 // scripts/build-metro-facilities.py). The seed coordinates above were placed by hand and were up to 3 km off.
@@ -155,39 +194,39 @@ for (const station of METRO_STATIONS) {
 
 // ── Metro lines ───────────────────────────────────────────────────────────────
 
+// Every station of every line, in the real order (OpenStreetMap's line routes, see metroNetwork.json). Interchanges are
+// one station listed on two lines: Majestic (pl-12, Purple + Green), RV Road (gl-14, Green + Yellow) and Jayadeva
+// Hospital (yl-01, Yellow + Pink).
 export const METRO_LINES: MetroLine[] = [
   {
     id: "PURPLE",
     name: "Purple Line — Whitefield–Challaghatta",
     color: "#7c3aed",
-    stations: [
-      "pl-01","pl-02","pl-03","pl-04","pl-05","pl-06","pl-07","pl-08","pl-09",
-      // Real order west of Vijayanagar: Mysuru Road (pl-17), then Nayandahalli (pl-16), then Rajarajeshwari Nagar
-      // (the seed had the two swapped).
-      "pl-10","pl-11","pl-12","pl-13","pl-14","pl-15","pl-17","pl-16",
-      ...URBAN_PURPLE_STATION_IDS, // Rajarajeshwari Nagar ... Challaghatta (real western extension)
-    ],
+    stations: NETWORK_LINES.PURPLE,
     frequencyMinutes: 5,
   },
   {
     id: "GREEN",
     name: "Green Line — Madavara–Silk Institute",
     color: "#16a34a",
-    // pl-12 is Majestic, the real shared interchange between Purple and Green
-    stations: [
-      "gl-01","gl-02","gl-03","gl-04","gl-05","gl-06","gl-07","gl-08","gl-09",
-      "pl-12","gl-10","gl-11","gl-12","gl-13","gl-14",
-      ...URBAN_GREEN_STATION_IDS, // Banashankari ... Silk Institute (real southern extension)
-    ],
+    stations: NETWORK_LINES.GREEN,
     frequencyMinutes: 6,
   },
   {
     id: "YELLOW",
     name: "Yellow Line — RV Road–Bommasandra",
     color: "#ca8a04",
-    // gl-14 is RV Road, the real shared interchange between Green and Yellow
-    stations: ["gl-14","yl-01","yl-02","yl-03","yl-04","yl-05","yl-06","yl-07","yl-08","yl-09","yl-10"],
+    stations: NETWORK_LINES.YELLOW,
     frequencyMinutes: 8,
+  },
+  {
+    id: "PINK",
+    // First section, opened 14 Nov 2026. Its frequency is an assumption (no timetable was found): a new line, so
+    // trains about every 10 minutes.
+    name: "Pink Line — Kalena Agrahara–SG Palya",
+    color: "#db2777",
+    stations: NETWORK_LINES.PINK,
+    frequencyMinutes: 10,
   },
 ]
 
@@ -297,18 +336,41 @@ for (const stop of BUS_STOPS) {
 }
 
 // ── Fare configuration ────────────────────────────────────────────────────────
-// Metro fare approximates Namma Metro's real distance-slab structure
-// (0-2km Rs11, 2-4km Rs21, ... effective ~Rs5/station for a typical 2-3
-// station hop) as a flat basefare+perStation model, consistent with how
-// this dataset models bus/auto fares — not the real slab table itself.
-// Bus and auto fares are illustrative BMTC/auto-rickshaw-tariff-shaped
-// estimates, not an official fare card.
+// Metro: BMRCL's real distance slabs (metroFareForDistance below). Bus: BMTC's real stop-to-stop fares where the feed has
+// them (transitDataBmtc.ts); otherwise the estimate below, which starts at BMTC's minimum fare of Rs 10 (in force from
+// 4 Nov 2026) and stops at the Rs 45 ordinary-bus maximum. Auto: the official meter tariff (autoMeterFare below).
 
 export const FARE_CONFIG: FareConfig = {
   metro:   { basefare: 11, perStation: 5    }, // legacy estimate, no longer used: metro fares come from metroFareForDistance() below
-  bus:     { basefare: 6,  perKm: 1.5       }, // BMTC-shaped estimate
-  auto:    { basefare: 30, perKm: 15        }, // Bengaluru auto-rickshaw-shaped estimate
+  bus:     { basefare: 10, perKm: 1.5       }, // estimate for a bus with no fare in the feed: Rs 10 minimum (BMTC, Nov 2026)
+  auto:    { basefare: 36, perKm: 18        }, // the meter tariff's headline numbers; fares are computed by autoMeterFare()
   walking: 0,
+}
+/** The most an ordinary (non-AC) BMTC ticket costs in the city since 4 Nov 2026; caps the estimate above. */
+export const BUS_MAX_ORDINARY_FARE = 45
+
+export function busFareEstimate(distanceMeters: number): number {
+  const fare = FARE_CONFIG.bus.basefare + (Math.max(0, distanceMeters) / 1000) * FARE_CONFIG.bus.perKm
+  return Math.round(Math.min(BUS_MAX_ORDINARY_FARE, fare))
+}
+
+// ── Auto-rickshaw meter fare ──────────────────────────────────────────────────
+// The official Bengaluru auto tariff in force from 1 Aug 2025 (revised by the Bengaluru Urban district fare committee):
+// Rs 36 for the first 2 km, Rs 18 for every kilometre after that, and half the fare again between 10 pm and 5 am. It
+// applies within the city (BBMP/GBA) limits. Drivers often ask for more than the meter; the app shows the meter fare.
+export const AUTO_TARIFF = { minimumFare: 36, minimumKm: 2, perKmAfter: 18, nightSurcharge: 0.5, nightFromHour: 22, nightUntilHour: 5 }
+export const AUTO_TARIFF_SOURCE = "Bengaluru auto meter tariff from 1 Aug 2025: Rs 36 for the first 2 km, Rs 18/km after, half again from 10 pm to 5 am"
+
+export function isAutoNightTime(when: Date): boolean {
+  const hour = when.getHours()
+  return hour >= AUTO_TARIFF.nightFromHour || hour < AUTO_TARIFF.nightUntilHour
+}
+
+/** The meter fare (Rs) for an auto ride of this length starting at `when` (now when omitted). */
+export function autoMeterFare(distanceMeters: number, when: Date = new Date()): number {
+  const km = Math.max(0, distanceMeters) / 1000
+  const dayFare = AUTO_TARIFF.minimumFare + Math.max(0, km - AUTO_TARIFF.minimumKm) * AUTO_TARIFF.perKmAfter
+  return Math.round(dayFare * (isAutoNightTime(when) ? 1 + AUTO_TARIFF.nightSurcharge : 1))
 }
 
 // ── Real Namma Metro fares ────────────────────────────────────────────────────

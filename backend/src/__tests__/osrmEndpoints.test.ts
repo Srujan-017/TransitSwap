@@ -1,5 +1,5 @@
 import axios from "axios"
-import { osrmBaseFor, routingService, OSRM_MAX_CONCURRENT, resetOsrmHealthForTesting } from "../services/routingService"
+import { osrmBaseFor, routingService, OSRM_MAX_CONCURRENT, resetOsrmHealthForTesting, markOsrmDownForTesting, isOsrmServerSkippedForTesting } from "../services/routingService"
 import { multimodalService, setMultimodalRoadLegProviderForTesting, setRoadBudgetForTesting } from "../services/multimodalService"
 import { BUS_STOPS, getStop } from "../data/transitData"
 
@@ -247,6 +247,41 @@ async function run() {
     resetOsrmHealthForTesting()
   }
   console.log("   ✅ all down\n")
+
+  console.log("9️⃣½ A server that was down is re-checked in the background, never by a rider's search...")
+  resetOsrmHealthForTesting()
+  const FOSSGIS = "https://routing.openstreetmap.de/routed-foot"
+  const probeCalls: string[] = []
+  let serverBack = false
+  ;(axios as unknown as { get: unknown }).get = async (url: string) => {
+    probeCalls.push(url)
+    if (!serverBack) throw new axios.AxiosError("connect ETIMEDOUT", "ETIMEDOUT")
+    return { data: { code: "Ok", routes: [{ distance: 300, duration: 240, geometry: { type: "LineString", coordinates: [[77.57, 12.97], [77.572, 12.971]] }, legs: [{ distance: 300, duration: 240, steps: [] }] }] } }
+  }
+  try {
+    // The down period is over: the next search must not wait for the server, but a background check starts.
+    markOsrmDownForTesting(FOSSGIS, Date.now() - 1)
+    markOsrmDownForTesting("https://router.project-osrm.org", Date.now() + 60_000)
+    let message = ""
+    const t0 = Date.now()
+    try { await routingService.getRoute({ origin: { latitude: 12.97, longitude: 77.57 }, destination: { latitude: 12.975, longitude: 77.58 }, mode: "walking" }) } catch (e) { message = (e as Error).message }
+    assert(Date.now() - t0 < 500 && /unavailable/.test(message), `the search does not wait for the re-check (${Date.now() - t0} ms, "${message}")`)
+    assert(probeCalls.length === 1 && probeCalls[0].startsWith(FOSSGIS) && probeCalls[0].includes("/route/v1/"), "one small background check was sent")
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert(isOsrmServerSkippedForTesting(FOSSGIS), "the check failed, so the server stays skipped")
+    // Later the server answers again: the next due check finds it, and searches use it again.
+    serverBack = true
+    markOsrmDownForTesting(FOSSGIS, Date.now() - 1)
+    try { await routingService.getRoute({ origin: { latitude: 12.97, longitude: 77.57 }, destination: { latitude: 12.975, longitude: 77.58 }, mode: "walking" }) } catch { /* still skipped for this one */ }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert(!isOsrmServerSkippedForTesting(FOSSGIS), "a successful check puts the server back in use")
+    const routes = await routingService.getRoute({ origin: { latitude: 12.97, longitude: 77.57 }, destination: { latitude: 12.975, longitude: 77.58 }, mode: "walking" })
+    assert(routes.length === 1, "and the next search gets a real answer from it")
+  } finally {
+    restoreAxios()
+    resetOsrmHealthForTesting()
+  }
+  console.log("   ✅ background re-check\n")
 
   console.log("🔟 A search never waits longer than its road budget, however slow the router is...")
   setRoadBudgetForTesting(400)

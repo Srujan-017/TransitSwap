@@ -48,6 +48,8 @@ interface Props {
   weatherEffect?: WeatherEffectData
   // Re-plans the same trip leaving at another time ("HH:MM"), to see crowding change.
   onRetime?: (time: string) => void
+  // Set for a visitor without an account: saving and reporting need one, so these offer a sign-in instead.
+  onSignInToSave?: () => void
 }
 
 const RETIME_CHOICES = ["08:45", "11:00", "14:30", "21:00"]
@@ -107,6 +109,7 @@ export default function MultimodalResults({
   onCompareProfiles,
   weatherEffect,
   onRetime,
+  onSignInToSave,
 }: Props) {
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
   const [accessibilityIssue, setAccessibilityIssue] = useState("lift_unavailable")
@@ -207,6 +210,11 @@ export default function MultimodalResults({
         {onSaveJourney && (
           <Button onClick={() => void onSaveJourney(selected)} loading={saveStatus === "saving"} icon={<Save className="h-3.5 w-3.5" />}>
             Save Journey
+          </Button>
+        )}
+        {onSignInToSave && (
+          <Button variant="outline" onClick={onSignInToSave} icon={<Bookmark className="h-3.5 w-3.5" />}>
+            Sign in to save
           </Button>
         )}
       </div>
@@ -550,7 +558,14 @@ export default function MultimodalResults({
           <div className="flex items-center gap-2 text-sm font-semibold text-navy-800">
             <Database className="h-4 w-4 text-navy-500" aria-hidden="true" /> Submit User Feedback / Crowd Report for {reportStation.from.name}
           </div>
-          {reportStationId ? (
+          {onSignInToSave ? (
+            <p className="text-xs text-navy-600">
+              Rider reports change routes for everyone, so they need an account.{" "}
+              <button type="button" onClick={onSignInToSave} className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800">
+                Sign in to report
+              </button>
+            </p>
+          ) : reportStationId ? (
             <div className="grid grid-cols-1 items-start gap-4">
               <div className="space-y-2">
                 <p id="crowd-report-label" className="text-xs font-semibold text-navy-600">How crowded is it?</p>

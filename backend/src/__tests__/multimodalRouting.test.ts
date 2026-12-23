@@ -67,7 +67,9 @@ const unconnectedBusStop = stopPoint(
 // generalized stationsOnPath() interchange (via Majestic, Green<->Purple).
 const madavara = { name: "Madavara Metro", latitude: 13.0505, longitude: 77.4908 }
 const whitefieldMetro = { name: "Whitefield Metro", latitude: 12.9698, longitude: 77.7500 }
-const farEast = { name: "Far East", latitude: 12.9758, longitude: 77.7560 }
+// Beyond walking range of every station (4.6 km from the nearest), so the last mile must be an auto. It was 77.7560 until
+// the complete metro network (5-day plan, phase 1) put Hopefarm Channasandra station 1.3 km away from that point.
+const farEast = { name: "Far East", latitude: 12.9758, longitude: 77.7950 }
 const outsideA = { name: "Outside A", latitude: 18.0, longitude: 72.0 }
 const outsideB = { name: "Outside B", latitude: 18.1, longitude: 72.1 }
 

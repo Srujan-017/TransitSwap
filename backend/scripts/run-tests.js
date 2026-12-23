@@ -94,6 +94,9 @@ const ALL_ENTRIES = [
   // Found on the live site: the server must keep India time on a UTC host, and autos move at Bengaluru's real road speeds.
   "src/__tests__/timezone.test.ts",
   "src/__tests__/roadTraffic.test.ts",
+  // 5-day plan, phase 1: the complete metro network (88 stations, Pink Line), the official auto meter fare, and no
+  // implausible walking detours.
+  "src/__tests__/networkAndFares.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test

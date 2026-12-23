@@ -92,12 +92,42 @@ function retryDelayMs(retryAfter: unknown, attempt: number): number {
   return 500 * attempt
 }
 
-// A server that does not answer is skipped for a minute instead of making every leg of every search wait for its timeout
-// (a search asks for up to 15 legs: all of them waiting 6 s each would make a journey search take a minute).
+// A server that does not answer is skipped instead of making every leg of every search wait for its timeout (a search
+// asks for up to 15 legs: all of them waiting 6 s each would make a journey search take a minute). It stays skipped until
+// a small background check finds it answering again, so riders' searches never pay for discovering that a server is
+// still down (found when the free community router stopped accepting connections: every search after each one-minute
+// pause waited the full road budget again). Meanwhile legs use straight-line estimates, which the app labels.
 const OSRM_DOWN_FOR_MS = 60_000
 const osrmDownUntil = new Map<string, number>()
+const osrmProbeInFlight = new Set<string>()
 export function resetOsrmHealthForTesting(): void {
   osrmDownUntil.clear()
+  osrmProbeInFlight.clear()
+}
+/** Tests: mark a server as down until a given time (a time in the past means "due for a background re-check"). */
+export function markOsrmDownForTesting(base: string, until: number): void {
+  osrmDownUntil.set(base, until)
+}
+/** Tests: whether a server is currently skipped. */
+export function isOsrmServerSkippedForTesting(base: string): boolean {
+  return osrmDownUntil.has(base)
+}
+
+/** True when a search may use this server now. A server marked down is re-checked in the background, never by a search. */
+function isServerUsable(base: string): boolean {
+  const downUntil = osrmDownUntil.get(base)
+  if (downUntil === undefined) return true
+  if (downUntil > Date.now()) return false
+  if (!osrmProbeInFlight.has(base)) {
+    osrmProbeInFlight.add(base)
+    // Two points 300 m apart in central Bengaluru: a tiny request that only a working server answers.
+    axios
+      .get(`${base}/route/v1/driving/77.5946,12.9716;77.5970,12.9730`, { params: { overview: "false" }, timeout: OSRM_TIMEOUT_MS, headers: { "User-Agent": OSRM_USER_AGENT } })
+      .then(() => { osrmDownUntil.delete(base) })
+      .catch(() => { osrmDownUntil.set(base, Date.now() + OSRM_DOWN_FOR_MS) })
+      .finally(() => { osrmProbeInFlight.delete(base) })
+  }
+  return false
 }
 
 /** A server that timed out, refused the connection or failed on its side (not a "no route here" answer, and not a 429). */
@@ -137,7 +167,7 @@ export const routingService = {
     let carNetworkOnly = false
     let lastError: unknown
     for (const candidate of osrmCandidatesFor(mode)) {
-      if ((osrmDownUntil.get(candidate.base) ?? 0) > Date.now()) continue
+      if (!isServerUsable(candidate.base)) continue
       const url = `${candidate.base}/route/v1/${profile}/${coords}`
       try {
         response = await requestWithRetry(url)

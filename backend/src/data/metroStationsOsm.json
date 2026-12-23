@@ -223,6 +223,146 @@
    "entrances": 2,
    "accessibleToilets": 0
   },
+  "gl-23": {
+   "osmName": "Chikkabidarakallu",
+   "latitude": 13.052362,
+   "longitude": 77.487915,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
+  "gl-24": {
+   "osmName": "Manjunathanagara",
+   "latitude": 13.05009,
+   "longitude": 77.494446,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
+  "gl-25": {
+   "osmName": "Peenya Industry",
+   "latitude": 13.036318,
+   "longitude": 77.525492,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-26": {
+   "osmName": "Goraguntepalya",
+   "latitude": 13.028332,
+   "longitude": 77.540848,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 3,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "gl-27": {
+   "osmName": "Sandal Soap Factory",
+   "latitude": 13.014654,
+   "longitude": 77.553984,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "gl-28": {
+   "osmName": "Mahakavi Kuvempu Road",
+   "latitude": 12.99853,
+   "longitude": 77.556899,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-29": {
+   "osmName": "Mantri Square Sampige Road",
+   "latitude": 12.990463,
+   "longitude": 77.570729,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-30": {
+   "osmName": "National College",
+   "latitude": 12.950527,
+   "longitude": 77.57369,
+   "wheelchair": "yes",
+   "lifts": 3,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "gl-31": {
+   "osmName": "South End Circle",
+   "latitude": 12.938257,
+   "longitude": 77.580056,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pk-01": {
+   "osmName": "Kalena Agrahara",
+   "latitude": 12.871578,
+   "longitude": 77.593729,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
+  "pk-02": {
+   "osmName": "Hulimavu",
+   "latitude": 12.880833,
+   "longitude": 77.59586,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
+  "pk-03": {
+   "osmName": "Bilekahalli IIM-B",
+   "latitude": 12.895724,
+   "longitude": 77.599594,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
+  "pk-04": {
+   "osmName": "N S Palya",
+   "latitude": 12.909771,
+   "longitude": 77.600139,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
+  "pk-05": {
+   "osmName": "Suddaguntepalya",
+   "latitude": 12.929498,
+   "longitude": 77.600538,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 0,
+   "accessibleToilets": 0
+  },
   "pl-01": {
    "osmName": "Whitefield (Kadugodi)",
    "latitude": 12.995743,
@@ -453,6 +593,146 @@
    "entrances": 2,
    "accessibleToilets": 0
   },
+  "pl-24": {
+   "osmName": "Hopefarm Channasandra",
+   "latitude": 12.987297,
+   "longitude": 77.753884,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-25": {
+   "osmName": "Kadugodi Tree Park",
+   "latitude": 12.98565,
+   "longitude": 77.747012,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-26": {
+   "osmName": "Pattandur Agrahara",
+   "latitude": 12.987639,
+   "longitude": 77.737772,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 1,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-27": {
+   "osmName": "Sri Sathya Sai Hospital",
+   "latitude": 12.981195,
+   "longitude": 77.727536,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-28": {
+   "osmName": "Nallurahalli",
+   "latitude": 12.976641,
+   "longitude": 77.724885,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 4,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "pl-29": {
+   "osmName": "Kundalahalli",
+   "latitude": 12.977594,
+   "longitude": 77.715559,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 2,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-30": {
+   "osmName": "Seetharampalya",
+   "latitude": 12.980856,
+   "longitude": 77.708785,
+   "wheelchair": "yes",
+   "lifts": 2,
+   "escalators": 3,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-31": {
+   "osmName": "Garudacharpalya",
+   "latitude": 12.99345,
+   "longitude": 77.703677,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-32": {
+   "osmName": "Singayyanapalya",
+   "latitude": 12.996545,
+   "longitude": 77.692718,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 1,
+   "accessibleToilets": 0
+  },
+  "pl-33": {
+   "osmName": "Krishnarajapura",
+   "latitude": 12.999902,
+   "longitude": 77.67767,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-34": {
+   "osmName": "Benniganahalli",
+   "latitude": 12.996516,
+   "longitude": 77.668462,
+   "wheelchair": null,
+   "lifts": 1,
+   "escalators": 2,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "pl-35": {
+   "osmName": "Sri Balagangadharanatha Swamiji Station, Hosahalli",
+   "latitude": 12.974293,
+   "longitude": 77.545621,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-36": {
+   "osmName": "Attiguppe",
+   "latitude": 12.961893,
+   "longitude": 77.533579,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 3,
+   "accessibleToilets": 0
+  },
+  "pl-37": {
+   "osmName": "Deepanjali Nagar",
+   "latitude": 12.952058,
+   "longitude": 77.537012,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
   "yl-01": {
    "osmName": "Jayadeva Hospital",
    "latitude": 12.916731,
@@ -551,6 +831,56 @@
    "lifts": 1,
    "escalators": 0,
    "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-11": {
+   "osmName": "Ragigudda",
+   "latitude": 12.917081,
+   "longitude": 77.588302,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 1
+  },
+  "yl-12": {
+   "osmName": "BTM Layout",
+   "latitude": 12.916588,
+   "longitude": 77.608118,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-13": {
+   "osmName": "Beratena Agrahara",
+   "latitude": 12.863878,
+   "longitude": 77.657904,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 2,
+   "accessibleToilets": 0
+  },
+  "yl-14": {
+   "osmName": "Infosys Foundation Konappana Agrahara",
+   "latitude": 12.84644,
+   "longitude": 77.671187,
+   "wheelchair": "yes",
+   "lifts": 0,
+   "escalators": 0,
+   "entrances": 4,
+   "accessibleToilets": 0
+  },
+  "yl-15": {
+   "osmName": "Biocon Hebbagodi",
+   "latitude": 12.829033,
+   "longitude": 77.681374,
+   "wheelchair": "yes",
+   "lifts": 1,
+   "escalators": 0,
+   "entrances": 1,
    "accessibleToilets": 0
   }
  }

@@ -84,9 +84,13 @@ async function run() {
     console.log(`   ✅ ${multiRes.body.data.length} candidate route(s) returned.\n`)
   }
 
-  console.log("5️⃣ Testing POST /api/routes/multimodal with no token (auth failure)...")
+  // Planning needs no account (guest planning, 5-day plan phase 1): a visitor gets routes too; an invalid token is
+  // treated as a guest rather than refused.
+  console.log("5️⃣ Testing POST /api/routes/multimodal with no token (guest planning)...")
   const multiNoAuthRes = await request(app).post("/api/routes/multimodal").send({ origin: ORIGIN, destination: DESTINATION })
-  if (assert(multiNoAuthRes.status === 401, `Expected 401, got ${multiNoAuthRes.status}`)) console.log("   ✅ 401 with no token.\n")
+  if (assert(multiNoAuthRes.status === 200 && Array.isArray(multiNoAuthRes.body?.data) && multiNoAuthRes.body.data.length > 0, `Expected 200 with routes for a guest, got ${multiNoAuthRes.status}`)) console.log("   ✅ 200 with routes for a guest.\n")
+  const badTokenRes = await request(app).post("/api/routes/multimodal").set("Authorization", "Bearer not-a-real-token").send({ origin: ORIGIN, destination: DESTINATION })
+  if (assert(badTokenRes.status === 200, `Expected 200 (treated as a guest) with an invalid token, got ${badTokenRes.status}`)) console.log("   ✅ an invalid token is treated as a guest.\n")
 
   // ── GET /routes/nearby ───────────────────────────────────────────────────
 
@@ -97,9 +101,9 @@ async function run() {
     .query({ latitude: ORIGIN.latitude, longitude: ORIGIN.longitude })
   if (assert(nearbyRes.status === 200, `Expected 200, got ${nearbyRes.status}`)) console.log("   ✅ 200 OK.\n")
 
-  console.log("7️⃣ Testing GET /api/routes/nearby with no token (auth failure)...")
+  console.log("7️⃣ Testing GET /api/routes/nearby with no token (open to guests)...")
   const nearbyNoAuthRes = await request(app).get("/api/routes/nearby").query({ latitude: ORIGIN.latitude, longitude: ORIGIN.longitude })
-  if (assert(nearbyNoAuthRes.status === 401, `Expected 401, got ${nearbyNoAuthRes.status}`)) console.log("   ✅ 401 with no token.\n")
+  if (assert(nearbyNoAuthRes.status === 200, `Expected 200 for a guest, got ${nearbyNoAuthRes.status}`)) console.log("   ✅ 200 for a guest.\n")
 
   console.log("═══════════════════════════════════════════════════════")
   console.log(failed === 0 ? `🎉 ALL ${passed} /api/routes/* TESTS PASSED!` : `⚠️  ${passed} PASSED, ${failed} FAILED`)

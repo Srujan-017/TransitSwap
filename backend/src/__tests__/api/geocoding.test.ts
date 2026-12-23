@@ -43,9 +43,10 @@ async function run() {
     console.log(`   ✅ Status ${res.status} (${res.status === 200 ? "live Nominatim succeeded" : "documented service-unavailable error"}).\n`)
   }
 
-  console.log("2️⃣ Testing GET /api/geocoding/search with no token (auth failure)...")
+  // Place search is open to guests (planning needs no account); the planning rate limit in app.ts guards it.
+  console.log("2️⃣ Testing GET /api/geocoding/search with no token (guest)...")
   const noAuthRes = await request(app).get("/api/geocoding/search").query({ q: "Whitefield" })
-  if (assert(noAuthRes.status === 401, `Expected 401, got ${noAuthRes.status}`)) console.log("   ✅ 401 with no token.\n")
+  if (assert(acceptableStatuses.includes(noAuthRes.status), `Expected one of ${acceptableStatuses.join(",")} for a guest, got ${noAuthRes.status}`)) console.log(`   ✅ ${noAuthRes.status} for a guest (no sign-in needed).\n`)
 
   console.log("3️⃣ Testing GET /api/geocoding/reverse (happy path — real Nominatim or a documented error)...")
   const reverseRes = await request(app).get("/api/geocoding/reverse").set(...authHeader(user.token)).query({ lat: 12.9767, lng: 77.5713 })
@@ -59,9 +60,9 @@ async function run() {
     }
   }
 
-  console.log("4️⃣ Testing GET /api/geocoding/reverse with no token (auth failure)...")
+  console.log("4️⃣ Testing GET /api/geocoding/reverse with no token (guest)...")
   const reverseNoAuthRes = await request(app).get("/api/geocoding/reverse").query({ lat: 12.9767, lng: 77.5713 })
-  if (assert(reverseNoAuthRes.status === 401, `Expected 401, got ${reverseNoAuthRes.status}`)) console.log("   ✅ 401 with no token.\n")
+  if (assert(acceptableStatuses.includes(reverseNoAuthRes.status), `Expected one of ${acceptableStatuses.join(",")} for a guest, got ${reverseNoAuthRes.status}`)) console.log(`   ✅ ${reverseNoAuthRes.status} for a guest.\n`)
 
   console.log("5️⃣ Testing GET /api/geocoding/reverse with an out-of-range latitude (validation failure)...")
   const badLatRes = await request(app).get("/api/geocoding/reverse").set(...authHeader(user.token)).query({ lat: 200, lng: 77.5713 })
