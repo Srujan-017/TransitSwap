@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react"
 import type { GeoLocation } from "../../types/map"
+import { useT } from "../../i18n/I18nProvider"
 
 /**
  * Ready-made trips on the demo network, so a demonstration (or a first look) works with one tap and does not depend on the
@@ -60,10 +61,11 @@ interface DemoTripsProps {
 }
 
 export default function DemoTrips({ onPick }: DemoTripsProps) {
+  const { t } = useT()
   return (
     <div role="group" aria-label="Demo trips" className="space-y-2">
       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-navy-600">
-        <Sparkles className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" /> Try a demo trip
+        <Sparkles className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" /> {t("plan.demoTrips")}
       </p>
       <div className="flex flex-wrap gap-2">
         {DEMO_TRIPS.map((trip) => (

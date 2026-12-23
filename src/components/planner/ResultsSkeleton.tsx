@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import Skeleton from "../ui/Skeleton"
+import { useT } from "../../i18n/I18nProvider"
 
 const STEPS = {
   multimodal: ["Locating nearby metro stations…", "Checking bus connections…", "Calculating transit segments…"],
@@ -13,6 +14,7 @@ const STEPS = {
 export default function ResultsSkeleton({ mode }: { mode: "multimodal" | "road" }) {
   // A search normally answers in a few seconds. The hosted server sleeps when unused, and its first answer can take up to
   // half a minute: after a few seconds the rider is told so, instead of wondering whether anything is happening.
+  const { t } = useT()
   const [slow, setSlow] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 6000)
@@ -38,7 +40,7 @@ export default function ResultsSkeleton({ mode }: { mode: "multimodal" | "road" 
         </ul>
         {slow && (
           <p className="mt-2 rounded-control bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Still working: the server may be waking up, which takes up to half a minute the first time. Your search will finish.
+            {t("plan.slow")}
           </p>
         )}
       </div>

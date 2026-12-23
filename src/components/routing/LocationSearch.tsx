@@ -1,5 +1,7 @@
 import { useState, useEffect, useId, useRef, useCallback } from "react"
-import { X, MapPin, Loader2, LocateFixed } from "lucide-react"
+import { X, MapPin, Loader2, LocateFixed, Mic, MicOff } from "lucide-react"
+import { useVoiceInput } from "../../hooks/useVoiceInput"
+import { useT } from "../../i18n/I18nProvider"
 import { mapService } from "../../services/mapService"
 import type { GeoLocation } from "../../types/map"
 
@@ -41,6 +43,7 @@ export default function LocationSearch({
   locating = false,
   initialQuery,
 }: LocationSearchProps) {
+  const { t, language } = useT()
   const [inputValue, setInputValue] = useState(initialQuery ?? "")
   const [suggestions, setSuggestions] = useState<GeoLocation[]>([])
   const [isSearching, setIsSearching] = useState(false)
@@ -113,6 +116,9 @@ export default function LocationSearch({
       }
     }, 350)
   }, [])
+
+  // Voice search: say the place (English or Kannada, following the app's language); the words become the search text.
+  const voice = useVoiceInput(language === "kn" ? "kn-IN" : "en-IN", (text) => handleInput(text))
 
   // Fires the real search for a carried-over initial query exactly once on
   // mount, so the dropdown is already populated rather than leaving the
@@ -194,12 +200,26 @@ export default function LocationSearch({
           aria-autocomplete="list"
           aria-activedescendant={isOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
           placeholder={isSelected ? value!.name : placeholder}
-          className="min-h-[3.25rem] w-full rounded-panel bg-transparent py-3 pl-11 pr-20 text-sm font-medium text-navy-900 placeholder-navy-500 transition-colors focus:bg-navy-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/50"
+          className="min-h-[3.25rem] w-full rounded-panel bg-transparent py-3 pl-11 pr-28 text-sm font-medium text-navy-900 placeholder-navy-500 transition-colors focus:bg-navy-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/50"
         />
 
         {/* Right icons */}
         <div className="absolute right-1.5 flex items-center gap-0.5">
           {isSearching && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-brand-500" />}
+          {voice.supported && !isSelected && (
+            <button
+              type="button"
+              onClick={voice.state === "listening" ? voice.stop : voice.start}
+              title={voice.state === "listening" ? t("voice.stop") : t("voice.start")}
+              aria-label={voice.state === "listening" ? t("voice.stop") : `${t("voice.start")} (${label})`}
+              aria-pressed={voice.state === "listening"}
+              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                voice.state === "listening" ? "animate-pulse bg-red-50 text-danger motion-reduce:animate-none" : "text-navy-500 hover:bg-brand-50 hover:text-brand-600"
+              }`}
+            >
+              {voice.state === "error" ? <MicOff aria-hidden="true" className="h-[18px] w-[18px]" /> : <Mic aria-hidden="true" className="h-[18px] w-[18px]" />}
+            </button>
+          )}
           {showLocateButton && !isSelected && onLocate && (
             <button
               type="button"
@@ -225,6 +245,12 @@ export default function LocationSearch({
           )}
         </div>
       </div>
+
+      {/* Voice search: what is happening, said in words (screen readers too) */}
+      <p role="status" className="sr-only">{voice.state === "listening" ? t("voice.listening") : ""}</p>
+      {(voice.state === "unheard" || voice.state === "error") && (
+        <p role="status" className="px-4 pb-2 text-xs text-navy-600">{voice.state === "unheard" ? t("voice.unheard") : t("voice.error")}</p>
+      )}
 
       {/* Validation / search error */}
       {searchError && !isOpen && (

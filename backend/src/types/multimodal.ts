@@ -99,6 +99,10 @@ export interface ProfileInsights {
 
 export interface MultimodalRoute {
   id: string
+  /** Monsoon mode: flooding spots this route passes (BBMP's known spots in rain, riders' live reports). */
+  floodWarnings?: Array<{ spotId: string; name: string; kind: "known_spot" | "rider_report"; severity: "severe" | "moderate"; segmentIndex: number; mode: MultimodalMode; source: string }>
+  /** Travel Together: what the whole group pays for this route (tickets each; autos and cabs shared). */
+  groupFare?: { people: number; total: number; perPerson: number; breakdown: string }
   profileInsights?: ProfileInsights
   label: RouteLabel
   labelDisplay: string
@@ -124,6 +128,16 @@ export interface SimulatedOutage {
 
 export interface MultimodalRequest {
   simulate?: { outages?: SimulatedOutage[] }
+  /**
+   * Swap Now (5-day plan, phase 3): what this one search must not use — a bus route the rider waited for in vain (route id
+   * or the number on the bus), or a station they cannot board at (too crowded, flooded). Never stored.
+   */
+  avoid?: { busRoutes?: string[]; stations?: string[] }
+  /**
+   * Travel Together (5-day plan, phase 4): everyone in the group, the rider included — "standard" (an adult) or an
+   * accessibility profile, with how many. The route then suits every one of them, and fares are for the whole group.
+   */
+  travellers?: Array<{ profile: string; count?: number }>
   origin: { name?: string; latitude: number; longitude: number }
   destination: { name?: string; latitude: number; longitude: number }
   profile?: AccessibilityProfile | "fastest" | "cheapest" | "comfort"

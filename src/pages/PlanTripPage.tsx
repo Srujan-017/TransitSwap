@@ -9,6 +9,7 @@ import Badge from "../components/ui/Badge"
 import SegmentedControl from "../components/ui/SegmentedControl"
 import PlannerSheet, { atLeast, type SheetSnap } from "../components/planner/PlannerSheet"
 import ProfilePicker from "../components/planner/ProfilePicker"
+import TravellersPicker, { type Companion } from "../components/planner/TravellersPicker"
 import DepartureControl from "../components/planner/DepartureControl"
 import DemoTrips from "../components/planner/DemoTrips"
 import DemoOptions from "../components/planner/DemoOptions"
@@ -22,6 +23,7 @@ import NearbyTransit from "../components/multimodal/NearbyTransit"
 import WhyNoRoute from "../components/multimodal/WhyNoRoute"
 import ExcludedRoutes from "../components/multimodal/ExcludedRoutes"
 import ActiveNavigationView from "../components/navigation/ActiveNavigationView"
+import SwapSheet, { type SwapOutcome } from "../components/multimodal/SwapSheet"
 import { routingService } from "../services/routingService"
 import { multimodalService } from "../services/multimodalService"
 import { tripService } from "../services/tripService"
@@ -29,7 +31,9 @@ import { useGeolocation } from "../hooks/useGeolocation"
 import { useAuthContext } from "../context/AuthContext"
 import { buildLocalDepartureDateTime } from "../utils/formatters"
 import type { GeoLocation, RouteResult, RouteStatus, TransportMode } from "../types/map"
-import type { ExcludedRoute, MultimodalRoute, WeatherEffect } from "../types/multimodal"
+import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, SwapContext, SwapReason, Traveller, WeatherEffect } from "../types/multimodal"
+import { intelligenceService } from "../services/intelligenceService"
+import { useT } from "../i18n/I18nProvider"
 import { excludedRoutesFromError } from "../utils/excludedRoutes"
 import type { AccessibilityProfile } from "../types"
 import type { WeatherMode, WeatherReport } from "../types/multimodal"
@@ -106,6 +110,7 @@ function readLandingSearch(): { origin?: string; destination?: string; profile?:
 
 export default function PlanTripPage() {
   const { user, isAuthenticated } = useAuthContext()
+  const { t } = useT()
   const navigate = useNavigate()
 
   const [landingSearch] = useState(readLandingSearch)
@@ -123,6 +128,11 @@ export default function PlanTripPage() {
     }
     return user?.accessibilityProfile || "standard"
   })
+  // Travel Together: who is coming along (the rider is always in the group, with the profile chosen above).
+  const [companions, setCompanions]   = useState<Companion[]>([])
+  const [group, setGroup]             = useState<GroupInfo | undefined>(undefined)
+  // Monsoon mode: what the rain or riders' flood reports changed, and the flooding spots to draw.
+  const [monsoon, setMonsoon]         = useState<MonsoonInfo | undefined>(undefined)
   const [date, setDate]               = useState("")
   const [time, setTime]               = useState("")
 
@@ -156,6 +166,9 @@ export default function PlanTripPage() {
   // Candidate routes ruled out for the selected profile, with typed reasons (B3).
   const [excludedRoutes, setExcludedRoutes]               = useState<ExcludedRoute[]>([])
   const [activeNavRoute, setActiveNavRoute]               = useState<MultimodalRoute | null>(null)
+  // Swap Now: the route the rider says went wrong (opens the Plan B sheet), and the Plan B that was taken.
+  const [swapFor, setSwapFor]                             = useState<MultimodalRoute | null>(null)
+  const [swapNotice, setSwapNotice]                       = useState("")
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle")
   const [saveMessage, setSaveMessage] = useState("")
   const [destinationSaveName, setDestinationSaveName] = useState("")
@@ -211,6 +224,7 @@ export default function PlanTripPage() {
   }, [geoLocation])
 
   function clearResults() {
+    setSwapNotice("")
     setRoutes([])
     setSelectedRouteIndex(0)
     setRouteStatus("idle")
@@ -237,6 +251,12 @@ export default function PlanTripPage() {
     setRoutes([])
     setSelectedRouteIndex(0)
     if (routeStatus === "success") setRouteStatus("idle")
+  }
+
+  const travellers = (): Traveller[] | undefined => {
+    if (companions.length === 0) return undefined
+    const me = ["fastest", "cheapest", "comfort"].includes(profile) ? "standard" : profile
+    return [{ profile: me, count: 1 }, ...companions]
   }
 
   const validate = (): string => {
@@ -273,6 +293,7 @@ export default function PlanTripPage() {
     } else {
       setMultimodalStatus("loading")
       setMultimodalError("")
+      setSwapNotice("")
       setMultimodalRoutes([])
       setExcludedRoutes([])
       setSelectedMultimodalIndex(0)
@@ -280,8 +301,10 @@ export default function PlanTripPage() {
         // Problem 13 — combine date + time into one local datetime; undefined
         // (not "now") when the user hasn't picked a time yet.
         const departureTime = buildLocalDepartureDateTime(date, time)
-        const result = await multimodalService.getRoutes(origin!, destination!, profile, departureTime, weatherMode)
+        const result = await multimodalService.getRoutes(origin!, destination!, profile, departureTime, weatherMode, travellers())
         setMultimodalRoutes(result.routes)
+        setGroup(result.group)
+        setMonsoon(result.monsoon)
         setWeatherReport(result.weather)
         setProfileRules(result.profileRules ?? [])
         setWeatherEffect(result.weatherEffect)
@@ -401,6 +424,21 @@ export default function PlanTripPage() {
     [destination, profile, weatherMode],
   )
 
+  // Swap Now: a Plan B from `from` (the trip's start, or where the rider is during a journey), leaving at `at`.
+  const planSwap = useCallback(
+    async (reason: SwapReason, context: SwapContext, from: GeoLocation, at?: string): Promise<SwapOutcome> => {
+      if (!destination) throw new Error("Choose a destination first.")
+      const result = await multimodalService.swap(from, destination, profile, reason, context, at, weatherMode, travellers())
+      return { routes: result.routes, swap: result.swap }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [destination, profile, weatherMode, companions],
+  )
+  const localDateTime = (at: Date) => {
+    const pad = (n: number) => String(n).padStart(2, "0")
+    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}:00`
+  }
+
   // "Try another time": once the new time is in state, run the same search again.
   useEffect(() => {
     if (retimeTo && time === retimeTo && date) {
@@ -442,6 +480,9 @@ export default function PlanTripPage() {
         profile={profile}
         onExit={() => setActiveNavRoute(null)}
         onReroute={handleReroute}
+        onPlanSwap={(reason, context, from, at) =>
+          planSwap(reason, context, { name: "Your location", address: "Your location", latitude: from.latitude, longitude: from.longitude }, localDateTime(at))}
+        onUseSwap={(outcome) => { if (outcome.routes[0]) setActiveNavRoute(outcome.routes[0]) }}
       />
     )
   }
@@ -452,15 +493,15 @@ export default function PlanTripPage() {
       <PlannerSheet snap={snap} onSnapChange={setSnap} scrollRef={scrollRef}>
         <div className="space-y-5 px-4 pb-8 pt-1 sm:px-5 lg:pt-5" onFocusCapture={() => setSnap((s) => atLeast(s, "half"))}>
           <header className="space-y-3">
-            <h1 className="font-display text-xl font-bold text-navy-900">Plan Your Journey</h1>
+            <h1 className="font-display text-xl font-bold text-navy-900">{t("plan.title")}</h1>
             <SegmentedControl
               ariaLabel="Routing mode"
               value={routingMode}
               onChange={(mode) => { setRoutingMode(mode); clearResults() }}
               className="w-full [&>button]:flex-1"
               options={[
-                { value: "multimodal", label: "Multimodal", icon: <Layers className="h-4 w-4" aria-hidden="true" /> },
-                { value: "road", label: "Road Routing", icon: <MapIcon className="h-4 w-4" aria-hidden="true" /> },
+                { value: "multimodal", label: t("plan.multimodal"), icon: <Layers className="h-4 w-4" aria-hidden="true" /> },
+                { value: "road", label: t("plan.road"), icon: <MapIcon className="h-4 w-4" aria-hidden="true" /> },
               ]}
             />
             <p className="text-xs text-navy-500">
@@ -480,9 +521,9 @@ export default function PlanTripPage() {
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1 rounded-panel border border-navy-200 bg-white shadow-card focus-within:border-brand-500">
                 <LocationSearch
-                  label="Origin"
+                  label={t("plan.origin")}
                   kind="origin"
-                  placeholder="Search start location…"
+                  placeholder={t("plan.originPlaceholder")}
                   value={origin}
                   onSelect={setOrigin}
                   onClear={() => { setOrigin(null); clearResults() }}
@@ -494,9 +535,9 @@ export default function PlanTripPage() {
                 />
                 <div className="mx-3 border-t border-navy-100" aria-hidden="true" />
                 <LocationSearch
-                  label="Destination"
+                  label={t("plan.destination")}
                   kind="destination"
-                  placeholder="Search destination…"
+                  placeholder={t("plan.destinationPlaceholder")}
                   value={destination}
                   onSelect={setDestination}
                   onClear={() => { setDestination(null); clearResults() }}
@@ -507,8 +548,8 @@ export default function PlanTripPage() {
                 type="button"
                 onClick={handleSwap}
                 disabled={!origin && !destination}
-                title="Swap origin and destination"
-                aria-label="Swap origin and destination"
+                title={t("plan.swapPlaces")}
+                aria-label={t("plan.swapPlaces")}
                 className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-navy-200 bg-white text-navy-600 shadow-card transition-colors hover:bg-brand-50 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
@@ -529,6 +570,19 @@ export default function PlanTripPage() {
             <DepartureControl date={date} time={time} onChange={({ date: d, time: t }) => { setDate(d); setTime(t) }} />
 
             <ProfilePicker profiles={PROFILES} value={profile} onChange={(id) => setProfile(id as RoutingProfile)} />
+
+            {/* Travel Together: one route that suits everyone coming along */}
+            {routingMode === "multimodal" && (
+              <details className="group rounded-panel border border-navy-200 bg-white px-3.5 py-3" open={companions.length > 0 ? true : undefined}>
+                <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-navy-800 [&::-webkit-details-marker]:hidden">
+                  <span>{t("plan.together")}{companions.length > 0 ? ` · ${t("plan.people", { n: 1 + companions.reduce((n, c) => n + c.count, 0) })}` : ""}</span>
+                  <span className="text-xs font-medium text-brand-700 group-open:hidden">{t("plan.addPeople")}</span>
+                </summary>
+                <div className="mt-3">
+                  <TravellersPicker companions={companions} onChange={(next) => { setCompanions(next); clearResults() }} />
+                </div>
+              </details>
+            )}
 
             {/* The action bar sticks to the bottom of the panel, so Find Routes is always reachable, even in a half-open sheet. */}
             <div className="sticky bottom-0 z-10 -mx-4 space-y-3 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5">
@@ -551,8 +605,8 @@ export default function PlanTripPage() {
               disabled={isLoading}
             >
               {isLoading
-                ? routingMode === "multimodal" ? "Finding best routes…" : "Calculating route…"
-                : routingMode === "multimodal" ? "Find Routes" : "Get Directions"}
+                ? routingMode === "multimodal" ? t("plan.finding") : "Calculating route…"
+                : routingMode === "multimodal" ? t("plan.findRoutes") : "Get Directions"}
             </Button>
             </div>
 
@@ -564,11 +618,11 @@ export default function PlanTripPage() {
             {/* Planning needs no account; saving places, routes and journeys does. */}
             {!isAuthenticated && (
               <p className="rounded-panel bg-navy-50 px-3.5 py-3 text-xs text-navy-600">
-                You are planning as a guest.{" "}
+                {t("plan.guest")}{" "}
                 <button type="button" onClick={() => navigate("/login")} className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800">
-                  Sign in
+                  {t("plan.guestSignIn")}
                 </button>{" "}
-                to save places and journeys and let TransitSwap learn which routes you prefer.
+                {t("plan.guestRest")}
               </p>
             )}
 
@@ -689,6 +743,31 @@ export default function PlanTripPage() {
                 onCompareProfiles={() => multimodalService.compareProfiles(origin, destination, buildLocalDepartureDateTime(date, time), weatherMode)}
                 excludedRoutes={excludedRoutes}
                 profileLabel={PROFILES.find((p) => p.id === profile)?.label ?? profile}
+                onSwap={(route) => setSwapFor(route)}
+                notice={swapNotice}
+                group={group}
+                monsoon={monsoon}
+                onReportFlood={isAuthenticated ? async (status) => {
+                  const { nextStep } = await intelligenceService.reportFlood({ latitude: origin.latitude, longitude: origin.longitude, placeName: origin.name.split(",")[0], status })
+                  return nextStep
+                } : undefined}
+                groupFares={Object.fromEntries(multimodalRoutes.filter((r) => r.groupFare).map((r) => [r.id, r.groupFare!]))}
+              />
+            )}
+
+            {/* Swap Now: what went wrong, and the Plan B from the trip's start */}
+            {swapFor && origin && (
+              <SwapSheet
+                open
+                onClose={() => setSwapFor(null)}
+                route={swapFor}
+                fromLabel={origin.name.split(",")[0]}
+                onPlan={(reason, context) => planSwap(reason, context, origin, buildLocalDepartureDateTime(date, time))}
+                onUse={(outcome) => {
+                  setMultimodalRoutes(outcome.routes)
+                  setSelectedMultimodalIndex(0)
+                  setSwapNotice(`${outcome.swap.applied} ${outcome.swap.summary}`)
+                }}
               />
             )}
 
@@ -775,6 +854,7 @@ export default function PlanTripPage() {
             bottomInset={mapBottomInset}
             onSetOrigin={setOrigin}
             onSetDestination={setDestination}
+            floodMarkers={routingMode === "multimodal" && multimodalStatus === "success" ? monsoon?.markers : undefined}
           />
         </Suspense>
 

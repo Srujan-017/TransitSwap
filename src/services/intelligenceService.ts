@@ -145,6 +145,12 @@ export const intelligenceService = {
     return data.data
   },
 
+  /** Monsoon mode: "this road / stop is flooded" (or "the water has gone") at a place, for other riders. */
+  async reportFlood(input: { latitude: number; longitude: number; placeName?: string; status: "flooded" | "cleared" }): Promise<{ nextStep: string }> {
+    const { data } = await api.post<{ success: boolean; data: { nextStep: string } }>("/flood/report", input)
+    return { nextStep: data.data.nextStep }
+  },
+
   async reportAccessibilityIssue(input: {
     stationId: string
     stationName: string

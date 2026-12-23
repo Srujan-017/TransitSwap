@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { AsyncLocalStorage } from "node:async_hooks"
 import {
   METRO_STATIONS,
   BUS_STOPS,
@@ -507,8 +508,17 @@ function busFare(route: (typeof BUS_ROUTES)[0], fromId: string, toId: string, di
   return busFareEstimate(distanceMeters)
 }
 
+// Bus routes THIS search must not use (Swap Now: "my bus didn't come"), by route id or by the number on the bus. Carried
+// through the search's own async calls, so two searches running at once never see each other's exclusions; the shared
+// transit graph is built without any exclusion.
+const avoidedBusRoutes = new AsyncLocalStorage<ReadonlySet<string>>()
+function isAvoidedBusRoute(route: { id: string; number?: string }): boolean {
+  const avoided = avoidedBusRoutes.getStore()
+  return Boolean(avoided && (avoided.has(route.id) || (route.number !== undefined && avoided.has(route.number))))
+}
+
 function selectBusRoute(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[0]) {
-  const candidates = BUS_ROUTES.map((route) => {
+  const candidates = BUS_ROUTES.filter((route) => !isAvoidedBusRoute(route)).map((route) => {
     const originIndex = route.stops.indexOf(fromStop.id)
     const destinationIndex = route.stops.indexOf(toStop.id)
     if (originIndex === -1 || destinationIndex === -1 || originIndex === destinationIndex) return null
@@ -1519,6 +1529,7 @@ async function searchGraphCandidates(
 
             const targetNode = graph.nodes.get(edge.toNodeKey)
             if (targetNode && ctx.excludeIds.has(targetNode.id)) continue
+            if (edge.hop.mode === "bus" && isAvoidedBusRoute({ id: edge.hop.routeId, number: BUS_ROUTES.find((r) => r.id === (edge.hop as { routeId: string }).routeId)?.number })) continue
             if (current.visited.has(edge.toNodeKey)) continue
 
             // Riding on along the same bus route or metro line in a second hop is never useful: the direct edge
@@ -1804,8 +1815,35 @@ export interface NearbyTransitResult {
   estimatedWalkingMinutes: number
 }
 
+/** Drops any route that still uses an avoided bus route or passes an avoided station (Swap Now's guarantee). */
+function withoutAvoided(routes: MultimodalRoute[], avoid: MultimodalRequest["avoid"]): MultimodalRoute[] {
+  const buses = new Set((avoid?.busRoutes ?? []).filter(Boolean))
+  const stationNames = new Set(
+    (avoid?.stations ?? []).map((id) => getStation(id)?.name ?? getStop(id)?.name).filter((name): name is string => Boolean(name)),
+  )
+  if (buses.size === 0 && stationNames.size === 0) return routes
+  return routes.filter((route) => route.segments.every((segment) => {
+    const details = segment.transitDetails
+    if (segment.mode === "bus" && details && (buses.has(details.routeId ?? "") || buses.has(details.routeNumber ?? ""))) return false
+    // An avoided station is one the rider cannot board or leave the train at; riding through it is fine.
+    if (stationNames.has(segment.from.name) || stationNames.has(segment.to.name)) return false
+    return true
+  }))
+}
+
 export const multimodalService = {
+  /**
+   * The candidate routes for a trip. With `avoid` (Swap Now), the search runs without the bus routes and stations the
+   * rider cannot use right now, and any candidate that still touches one is dropped.
+   */
   async generateRoutes(request: MultimodalRequest, options: GenerateRoutesOptions = {}): Promise<MultimodalRoute[]> {
+    const avoidBus = (request.avoid?.busRoutes ?? []).filter((value) => typeof value === "string" && value.length > 0)
+    const search = () => multimodalService.generateRoutesWithin(request, options)
+    const routes = avoidBus.length > 0 ? await avoidedBusRoutes.run(new Set(avoidBus), search) : await search()
+    return withoutAvoided(routes, request.avoid)
+  },
+
+  async generateRoutesWithin(request: MultimodalRequest, options: GenerateRoutesOptions = {}): Promise<MultimodalRoute[]> {
     const origin = normalizeRequestLocation(request.origin, "Origin")
     const destination = normalizeRequestLocation(request.destination, "Destination")
 
@@ -1817,8 +1855,11 @@ export const multimodalService = {
     // Phase 4 fix (B4) — stations/stops an admin has deactivated are kept out
     // of every candidate pattern generated below (see RoadContext.excludeIds).
     const inactiveIds = await accessibilityService.getInactiveStationIds()
+    // Swap Now: stations this rider cannot use right now are kept out exactly like a deactivated one.
+    const avoidStations = (request.avoid?.stations ?? []).filter((value) => typeof value === "string" && value.length > 0)
+    const excluded = avoidStations.length > 0 ? new Set([...inactiveIds, ...avoidStations]) : inactiveIds
     // Autos and cabs move at the typical road speed for the hour the trip starts ("now" when no time was chosen).
-    const ctx = createRoadContext(inactiveIds, roadBudgetMs, parseLocalDateTime(request.departureTime) ?? new Date())
+    const ctx = createRoadContext(excluded, roadBudgetMs, parseLocalDateTime(request.departureTime) ?? new Date())
 
     // Phase 6 — the 4 fixed patterns (unchanged) run alongside the new
     // bounded graph search, not instead of it. Every candidate from both

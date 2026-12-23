@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Clock } from "lucide-react"
 import SegmentedControl from "../ui/SegmentedControl"
+import { useT } from "../../i18n/I18nProvider"
 
 interface DepartureControlProps {
   /** "YYYY-MM-DD", or "" when no day is chosen. */
@@ -18,6 +19,7 @@ const pad = (n: number) => String(n).padStart(2, "0")
  * time. Going back to "Leave now" clears them, so a forgotten date can never silently change a search.
  */
 export default function DepartureControl({ date, time, onChange }: DepartureControlProps) {
+  const { t } = useT()
   const [mode, setMode] = useState<"now" | "later">(date || time ? "later" : "now")
 
   const choose = (next: "now" | "later") => {
@@ -41,18 +43,18 @@ export default function DepartureControl({ date, time, onChange }: DepartureCont
         onChange={choose}
         className="w-full [&>button]:flex-1"
         options={[
-          { value: "now", label: "Leave now", icon: <Clock className="h-4 w-4" aria-hidden="true" /> },
-          { value: "later", label: "Depart at" },
+          { value: "now", label: t("plan.leaveNow"), icon: <Clock className="h-4 w-4" aria-hidden="true" /> },
+          { value: "later", label: t("plan.departAt") },
         ]}
       />
       {mode === "later" && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label htmlFor="trip-date" className="text-xs font-semibold uppercase tracking-wider text-navy-500">Date</label>
+            <label htmlFor="trip-date" className="text-xs font-semibold uppercase tracking-wider text-navy-500">{t("plan.date")}</label>
             <input id="trip-date" type="date" value={date} onChange={(e) => onChange({ date: e.target.value, time })} className={field} />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="trip-time" className="text-xs font-semibold uppercase tracking-wider text-navy-500">Time</label>
+            <label htmlFor="trip-time" className="text-xs font-semibold uppercase tracking-wider text-navy-500">{t("plan.time")}</label>
             <input id="trip-time" type="time" value={time} onChange={(e) => onChange({ date, time: e.target.value })} className={field} />
           </div>
         </div>

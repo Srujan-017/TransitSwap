@@ -4,6 +4,7 @@ import { formatClock } from "../../navigation/clock"
 import type { MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd } from "../../types/multimodal"
 import { formatDuration, formatDistance } from "../../utils/formatters"
 import { stripLeadingEmoji } from "../../utils/text"
+import { useT } from "../../i18n/I18nProvider"
 
 interface Props {
   route: MultimodalRoute
@@ -53,12 +54,13 @@ const CROWD_CHIP: Record<string, string> = {
 
 /** One chip of the strip that names each leg. Dark text on a light chip (or white on bus teal); a line colour is only ever a dot. */
 function LegChip({ seg }: { seg: RouteSegment }) {
+  const { t } = useT()
   const base = "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold leading-none"
   if (seg.mode === "bus") {
     return (
       <span className={`${base} bg-bus-600 text-white`}>
         <ModeIcon mode="bus" className="h-3.5 w-3.5" />
-        {MODE_LABEL.bus}
+        {t("mode.bus")}
         {seg.transitDetails?.routeNumber ? ` ${seg.transitDetails.routeNumber}` : ""}
       </span>
     )
@@ -73,7 +75,7 @@ function LegChip({ seg }: { seg: RouteSegment }) {
   }
   if (seg.mode === "auto") {
     // The rider's profile may make the first/last mile an app cab or a wheelchair-accessible cab.
-    const label = seg.vehicle === "accessible_cab" ? "Accessible cab" : seg.vehicle === "cab" ? "Cab" : MODE_LABEL.auto
+    const label = seg.vehicle === "accessible_cab" ? t("mode.accessibleCab") : seg.vehicle === "cab" ? t("mode.cab") : t("mode.auto")
     return (
       <span className={`${base} bg-auto-400 text-navy-900`}>
         <ModeIcon mode="auto" className="h-3.5 w-3.5" />
@@ -84,7 +86,7 @@ function LegChip({ seg }: { seg: RouteSegment }) {
   return (
     <span className={`${base} bg-navy-100 text-navy-700`}>
       <ModeIcon mode="walking" className="h-3.5 w-3.5" />
-      {MODE_LABEL.walking}
+      {t("mode.walk")}
     </span>
   )
 }
@@ -93,6 +95,7 @@ function LegChip({ seg }: { seg: RouteSegment }) {
 // get off and when the bus gets there, and how crowded it is. Times come from the route's (synthetic)
 // timetable and only appear once a departure time has been chosen.
 function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
+  const { t } = useT()
   const d = seg.transitDetails
   if (!d) return null
   const stops = d.stopCount === 1 ? "1 stop" : `${d.stopCount} stops`
@@ -107,7 +110,7 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
           {d.towards ? `Towards ${d.towards}` : d.lineName}
           {crowd?.level && (
             <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${CROWD_CHIP[crowd.level]}`}>
-              Crowd: {crowd.level}
+              Crowd: {t(`crowd.${crowd.level}` as "crowd.LOW")}
             </span>
           )}
         </p>
@@ -163,6 +166,7 @@ function JourneyBar({ route, className = "" }: { route: MultimodalRoute; classNa
 
 /** Fare as the rider pays it: one person, or — travelling together — the group's total and the cost each. */
 function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute; groupFare?: Props["groupFare"]; large?: boolean }) {
+  const { t } = useT()
   if (groupFare && groupFare.people > 1) {
     return (
       <div className="text-right">
@@ -171,7 +175,7 @@ function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute;
           {groupFare.total}
           <span className="sr-only"> for {groupFare.people} people</span>
         </p>
-        <p className="text-xs font-medium text-navy-600">₹{groupFare.perPerson} each · {groupFare.people} people</p>
+        <p className="text-xs font-medium text-navy-600">{t("res.eachFor", { each: groupFare.perPerson, n: groupFare.people })}</p>
       </div>
     )
   }
@@ -179,7 +183,7 @@ function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute;
     <p className={`flex items-center font-bold tabular-nums text-navy-900 ${large ? "text-xl" : "text-base"}`}>
       <IndianRupee className={large ? "h-4 w-4 text-navy-500" : "h-3.5 w-3.5 text-navy-500"} aria-hidden="true" />
       <span>{route.totalFare}</span>
-      <span className="ml-1 text-xs font-medium text-navy-500">est.</span>
+      <span className="ml-1 text-xs font-medium text-navy-500">{t("res.est")}</span>
     </p>
   )
 }
@@ -189,15 +193,23 @@ function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute;
  * and the data sources sit in "Why this route?" right below it.
  */
 function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: { route: MultimodalRoute; durationMin: number; arriveBy: string | null; heroLabel?: string; groupFare?: Props["groupFare"] }) {
+  const { t } = useT()
   const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
   return (
     <article aria-label={`${heroLabel ?? route.labelDisplay}: ${formatDuration(durationMin)}`} className="rounded-sheet border border-brand-200 bg-white p-5 shadow-float">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {heroLabel && <span className="font-display text-sm font-bold uppercase tracking-wider text-brand-700">{heroLabel}</span>}
-        <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white" style={{ backgroundColor: route.labelColor }}>
-          {route.profileFit?.isBest && <Star className="h-3 w-3" aria-hidden="true" />}
-          {route.labelDisplay}
-        </span>
+        {heroLabel && (
+          <span className="inline-flex items-center gap-1 font-display text-sm font-bold uppercase tracking-wider text-brand-700">
+            {route.profileFit?.isBest && <Star className="h-3.5 w-3.5" aria-hidden="true" />}
+            {heroLabel}
+          </span>
+        )}
+        {/* The option's own label, unless it only repeats the headline ("Best for you" / "Also suitable"). */}
+        {route.labelDisplay && !/^(Best for|Also suitable)/.test(route.labelDisplay) && (
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white" style={{ backgroundColor: route.labelColor }}>
+            {route.labelDisplay}
+          </span>
+        )}
         {route.isPersonalized === true && (
           <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800">
             <Brain className="h-3 w-3" aria-hidden="true" /> Personalised for you
@@ -208,7 +220,7 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: {
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <p className="font-display text-4xl font-bold leading-none tracking-tight text-navy-900">{formatDuration(durationMin)}</p>
-          {arriveBy && <p className="mt-2 text-sm font-medium text-navy-600">Arrive by {arriveBy}</p>}
+          {arriveBy && <p className="mt-2 text-sm font-medium text-navy-600">{t("res.arriveBy", { time: arriveBy })}</p>}
         </div>
         <FareLine route={route} groupFare={groupFare} large />
       </div>
@@ -226,14 +238,19 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: {
 
       <ul className="flex flex-wrap gap-2 text-sm" aria-label="At a glance">
         <li className="inline-flex items-center gap-1.5 rounded-full bg-navy-100 px-3 py-1 font-medium text-navy-700">
-          <Footprints className="h-4 w-4" aria-hidden="true" /> Walk {formatDistance(route.totalWalkingMeters)}
+          <Footprints className="h-4 w-4" aria-hidden="true" /> {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
         </li>
         <li className="inline-flex items-center gap-1.5 rounded-full bg-navy-100 px-3 py-1 font-medium text-navy-700">
-          <ArrowRight className="h-4 w-4 rotate-90" aria-hidden="true" /> {route.transferCount} change{route.transferCount !== 1 ? "s" : ""}
+          <ArrowRight className="h-4 w-4 rotate-90" aria-hidden="true" /> {route.transferCount === 1 ? t("res.change") : t("res.changes", { n: route.transferCount })}
         </li>
         {crowdLevel && (
           <li className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ${crowdClass(crowdLevel)}`}>
-            <Users className="h-4 w-4" aria-hidden="true" /> {crowdLevel} crowd
+            <Users className="h-4 w-4" aria-hidden="true" /> {t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}
+          </li>
+        )}
+        {route.floodWarnings && route.floodWarnings.length > 0 && (
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 font-medium text-sky-900" title={route.floodWarnings.map((w) => w.name).join("; ")}>
+            <CloudRain className="h-4 w-4" aria-hidden="true" /> {route.floodWarnings.length === 1 ? "1 flooding spot nearby" : t("res.floodNear", { n: route.floodWarnings.length })}
           </li>
         )}
         {route.weatherImpact?.weatherFriendly && (
@@ -253,6 +270,7 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: {
 
 /** Another option, as one row: how long, the legs, the fare. Choosing it makes it the answer above. */
 function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupFare }: { route: MultimodalRoute; index: number; onSelect: () => void; durationMin: number; arriveBy: string | null; groupFare?: Props["groupFare"] }) {
+  const { t } = useT()
   const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
   return (
     <button
@@ -263,13 +281,13 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
     >
       <div className="w-20 flex-shrink-0">
         <p className="font-display text-xl font-bold leading-tight text-navy-900">{formatDuration(durationMin)}</p>
-        {arriveBy && <p className="text-xs text-navy-600">by {arriveBy}</p>}
+        {arriveBy && <p className="text-xs text-navy-600">{t("res.arriveBy", { time: arriveBy })}</p>}
       </div>
       <div className="min-w-0 flex-1 space-y-1.5">
         <LegStrip route={route} size="sm" />
         <p className="text-xs text-navy-600">
-          {route.labelDisplay} · walk {formatDistance(route.totalWalkingMeters)}
-          {crowdLevel ? ` · ${crowdLevel} crowd` : ""}
+          {route.labelDisplay} · {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
+          {crowdLevel ? ` · ${t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}` : ""}
         </p>
       </div>
       <div className="flex-shrink-0">

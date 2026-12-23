@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react"
 import {
   MapContainer, TileLayer, Marker, GeoJSON, ZoomControl, ScaleControl,
-  LayersControl, Popup, useMap, useMapEvents,
+  LayersControl, Popup, Circle, Tooltip, useMap, useMapEvents,
 } from "react-leaflet"
 import L from "leaflet"
 import type { Feature, LineString } from "geojson"
@@ -374,11 +374,13 @@ interface MapViewProps {
   // and undefined by default, so every existing caller is unaffected.
   livePosition?: { latitude: number; longitude: number } | null
   activeSegmentId?: string | null
+  /** Monsoon mode: flooding spots near the routes (BBMP's known spots in rain, and riders' live reports). */
+  floodMarkers?: Array<{ id: string; name: string; latitude: number; longitude: number; radiusM: number; kind: "known_spot" | "rider_report"; severity: "severe" | "moderate" }>
 }
 
 export default function MapView({
   origin, destination, route, multimodalRoute, otherRoutes, onSelectOtherRoute, bottomInset, onSetOrigin, onSetDestination,
-  livePosition, activeSegmentId,
+  livePosition, activeSegmentId, floodMarkers,
 }: MapViewProps) {
   // Bengaluru city centre (the demo network covers Bengaluru's metro and bus corridors).
   const defaultCenter: L.LatLngExpression = [12.9716, 77.5946]
@@ -498,6 +500,25 @@ export default function MapView({
           layers.push(<GeoJSON key={seg.id} data={segmentGeoJson} style={segmentStyle} />)
           return layers
         })}
+
+      {/* Monsoon mode: where water collects (BBMP's list, in rain) and where riders report flooding now — under the
+          route's markers, as translucent areas, each named on hover and focus */}
+      {(floodMarkers ?? []).map((spot) => (
+        <Circle
+          key={spot.id}
+          center={[spot.latitude, spot.longitude]}
+          radius={Math.max(spot.radiusM, 120)}
+          pathOptions={{
+            color: spot.kind === "rider_report" ? "#b91c1c" : "#1d4ed8",
+            fillColor: spot.kind === "rider_report" ? "#ef4444" : "#3b82f6",
+            fillOpacity: spot.severity === "severe" ? 0.3 : 0.18,
+            weight: 2,
+            dashArray: spot.kind === "rider_report" ? undefined : "4 4",
+          }}
+        >
+          <Tooltip>{spot.kind === "rider_report" ? `Reported flooded: ${spot.name}` : `Known flooding spot (BBMP list): ${spot.name}`}</Tooltip>
+        </Circle>
+      ))}
 
       {/* Transit station / stop markers */}
       {transitStops.map((stop, i) => (

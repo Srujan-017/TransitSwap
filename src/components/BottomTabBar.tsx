@@ -1,21 +1,23 @@
 import { NavLink } from "react-router-dom"
 import { Bookmark, FlaskConical, History, House, LogIn, Route, UserRound } from "lucide-react"
 import { useAuthContext } from "../context/AuthContext"
+import { useT } from "../i18n/I18nProvider"
+import type { TextKey } from "../i18n/en"
 
-const TABS = [
-  { to: "/dashboard", label: "Home", Icon: House },
-  { to: "/plan", label: "Plan Trip", Icon: Route },
-  { to: "/saved-routes", label: "Saved", Icon: Bookmark },
-  { to: "/history", label: "History", Icon: History },
-  { to: "/profile", label: "Profile", Icon: UserRound },
+const TABS: Array<{ to: string; label: TextKey; Icon: typeof House }> = [
+  { to: "/dashboard", label: "nav.home", Icon: House },
+  { to: "/plan", label: "nav.plan", Icon: Route },
+  { to: "/saved-routes", label: "nav.savedShort", Icon: Bookmark },
+  { to: "/history", label: "nav.history", Icon: History },
+  { to: "/profile", label: "nav.profile", Icon: UserRound },
 ]
 
 // A visitor without an account can plan trips and use the Demo Lab; the rest needs a sign-in.
-const GUEST_TABS = [
-  { to: "/", label: "Home", Icon: House },
-  { to: "/plan", label: "Plan Trip", Icon: Route },
-  { to: "/demo-lab", label: "Demo Lab", Icon: FlaskConical },
-  { to: "/login", label: "Sign in", Icon: LogIn },
+const GUEST_TABS: Array<{ to: string; label: TextKey; Icon: typeof House }> = [
+  { to: "/", label: "nav.home", Icon: House },
+  { to: "/plan", label: "nav.plan", Icon: Route },
+  { to: "/demo-lab", label: "nav.demoLab", Icon: FlaskConical },
+  { to: "/login", label: "nav.signInShort", Icon: LogIn },
 ]
 
 /**
@@ -26,6 +28,7 @@ const GUEST_TABS = [
  */
 export default function BottomTabBar() {
   const { isAuthenticated } = useAuthContext()
+  const { t } = useT()
   const tabs = isAuthenticated ? TABS : GUEST_TABS
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-navy-200 bg-white/95 backdrop-blur md:hidden pb-[env(safe-area-inset-bottom)]">
@@ -45,7 +48,7 @@ export default function BottomTabBar() {
                 <>
                   <span aria-hidden="true" className={`absolute top-0 h-0.5 w-8 rounded-b-full ${isActive ? "bg-brand-500" : "bg-transparent"}`} />
                   <Icon className="h-5 w-5" aria-hidden="true" strokeWidth={isActive ? 2.4 : 2} />
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                 </>
               )}
             </NavLink>

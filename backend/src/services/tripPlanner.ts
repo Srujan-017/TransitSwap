@@ -13,8 +13,11 @@ import { describeRoute } from "../utils/routeDescription"
 import { AppError } from "../middleware/errorHandler"
 import {
   PROFILE_POLICIES, applyProfileTiming, buildProfileFit, compareKeys, coreSignature, describePolicy, evaluatePolicy, fitKey, isPolicyProfile,
-  seatLikelihood, stationNeedVerdict, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict,
+  seatLikelihood, stationNeedVerdict, type PolicyProfile, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict,
 } from "./profilePolicy"
+import { groupFare, mergePolicies, normaliseTravellers, type GroupRule } from "./groupPolicy"
+import { applyMonsoon, type MonsoonReport } from "./floodService"
+import { floodReportService } from "./floodReportService"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 import type { AccessibilityEvaluation, EnrichedRoute, ExcludedRouteSummary, RouteCrowdSummary, WeatherData } from "../types/intelligence"
 
@@ -77,7 +80,13 @@ interface ProfileSelection {
  * profile rules (modes, walking caps, crowd, metro hours), and keeps the best option for each
  * distinct way of travelling — at most three, best first.
  */
-async function selectForProfile(body: MultimodalRequest, policy: ProfilePolicy, travelTime: Date, badWeather: boolean): Promise<ProfileSelection> {
+async function selectForProfile(
+  body: MultimodalRequest,
+  policy: ProfilePolicy,
+  travelTime: Date,
+  badWeather: boolean,
+  memberProfiles: PolicyProfile[] = [policy.profile],
+): Promise<ProfileSelection> {
   const generated = await multimodalService.generateRoutes(body, { pool: true, badWeather })
   if (generated.length === 0) {
     throw new AppError("No multimodal route found. The selected locations may be outside the demo transit service area.", 404)
@@ -87,8 +96,20 @@ async function selectForProfile(body: MultimodalRequest, policy: ProfilePolicy, 
   const departure = parseLocalDateTime(body.departureTime)
   const pool = generated.map((route) => multimodalService.refreshBoardingEstimates(applyProfileTiming(route, policy), departure))
 
-  const { feasible, excluded } = await accessibilityService.partitionRoutes(pool, policy.profile, { simulateOutages: body.simulate?.outages })
-  const excludedAll: ExcludedRouteSummary[] = excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))
+  // Every member's own accessibility rules, one after another (a group's route must suit each of them; a single rider is
+  // a group of one).
+  let remaining: MultimodalRoute[] = pool
+  let feasible: Awaited<ReturnType<typeof accessibilityService.partitionRoutes>>["feasible"] = []
+  const excludedAll: ExcludedRouteSummary[] = []
+  for (const member of memberProfiles) {
+    const part = await accessibilityService.partitionRoutes(remaining, member, { simulateOutages: body.simulate?.outages })
+    feasible = part.feasible
+    remaining = part.feasible
+    for (const { route, evaluation } of part.excluded) {
+      const summary = toExcludedSummary(route, evaluation)
+      excludedAll.push(memberProfiles.length > 1 ? { ...summary, reason: `For ${PROFILE_POLICIES[member].noun}: ${summary.reason}` } : summary)
+    }
+  }
 
   const withCrowd = await Promise.all(feasible.map(async (route) => ({ route, crowd: await crowdService.routeSummary(route, travelTime) })))
   const suitable: Array<{ route: (typeof feasible)[number]; crowd: RouteCrowdSummary; key: number[]; seat: SeatLikelihood; stations: StationNeedVerdict }> = []
@@ -306,6 +327,10 @@ export interface TripPlan {
   profileRules: string[]
   /** What the weather changed: the same trip planned in clear weather, compared (only computed in bad weather). */
   weatherEffect: WeatherEffect
+  /** Travel Together: who the trip was planned for, and the combined rules with who each is for. */
+  group?: { description: string; people: number; rules: GroupRule[] }
+  /** Monsoon mode: what the rain or riders' flood reports changed (flooding spots avoided or nearby). */
+  monsoon?: MonsoonReport
 }
 
 export interface WeatherEffect {
@@ -350,14 +375,22 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
 
     // Accessibility profiles: candidates are chosen by the profile's own rules (profilePolicy.ts) and
     // come back already ordered, best first. Everyone else keeps the original flow.
-    const policy = isPolicyProfile(profile) ? PROFILE_POLICIES[profile] : undefined
+    // Travel Together: a group plans with everyone's rules combined (the strictest of each), and the route must pass each
+    // member's own accessibility rules. A group of adults only plans normally, with fares for the whole group.
+    const travellers = normaliseTravellers(body.travellers)
+    const people = travellers.reduce((n, t) => n + (t.count ?? 1), 0)
+    const group = travellers.length > 0 && (people > 1 || travellers.some((t) => isPolicyProfile(t.profile))) ? mergePolicies(travellers) : undefined
+    const policy = group?.policy ?? (isPolicyProfile(profile) ? PROFILE_POLICIES[profile] : undefined)
     let accessibilityFiltered: Array<MultimodalRoute & { accessibility?: AccessibilityEvaluation }>
     let excludedRoutes: ExcludedRouteSummary[]
     const precomputedCrowd = new Map<string, RouteCrowdSummary>()
     let suitableCount = 0
 
     if (policy) {
-      const selection = await selectForProfile(body, policy, travelTime, weatherAssessment.bad)
+      // A group searches as its strictest member (so buses and first/last-mile vehicles follow the group's rules).
+      const selection = group?.policy
+        ? await selectForProfile({ ...body, profile: policy.profile }, policy, travelTime, weatherAssessment.bad, group.memberProfiles)
+        : await selectForProfile(body, policy, travelTime, weatherAssessment.bad)
       accessibilityFiltered = selection.routes
       excludedRoutes = selection.excludedRoutes
       suitableCount = selection.suitableCount
@@ -378,6 +411,15 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       accessibilityFiltered = shapeOptionsForProfile(partition.feasible, profile, weatherAssessment.bad)
       excludedRoutes = partition.excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))
     }
+    // Monsoon mode: in rain, and wherever riders have reported flooding, routes are checked against BBMP's known flooding
+    // spots and the live reports: a walk through a severe spot, or a leg through a confirmed flood, is dropped when another
+    // route avoids it; buses and autos through a severe spot in rain lose time (an assumption); each route lists the
+    // flooding spots it passes.
+    const raining = weatherAssessment.kind === "rain" || weatherAssessment.kind === "heavy_rain" || weatherAssessment.kind === "thunderstorm"
+    const monsoonResult = applyMonsoon(accessibilityFiltered, raining, await floodReportService.liveFloods())
+    accessibilityFiltered = monsoonResult.routes
+    const monsoon = monsoonResult.report.active ? monsoonResult.report : undefined
+
     const allWalkingMeters = accessibilityFiltered.map((route) => route.totalWalkingMeters)
 
     // Load authenticated user's profile preferences
@@ -598,7 +640,20 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     const longWalkRemains =
       weatherAssessment.bad &&
       rankedRoutes.some((route) => route.segments.some((s) => s.mode === "walking" && s.distanceMeters > BAD_WEATHER_MAX_WALK_M))
-    const profileRules = policy ? describePolicy(policy) : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)
+    // A group's rules say who each one is for ("A working lift at every metro station — for the stroller").
+    const profileRules = group && group.rules.length > 0
+      ? [
+          ...group.rules.map((r) => `${r.rule}${r.for.length > 0 && !r.for.includes("everyone") ? ` — for ${r.for.join(", ")}` : ""}.`),
+          ...(group.policy ? [] : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)),
+        ]
+      : policy ? describePolicy(policy) : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)
+
+    // Travel Together: what the whole group pays for each option (tickets each; autos and cabs shared).
+    if (group && group.people > 1) {
+      for (const route of rankedRoutes) route.groupFare = groupFare(route, group.people)
+      // (The explanation already reads "Best for your group": the merged policy's noun is "your group".)
+      if (group.policy) statusMessage = `Travelling together (${group.description}): everyone's rules, the strictest of each`
+    }
 
     // What the weather changed (a counterfactual: the same trip, same profile, in clear weather). Only in bad weather.
     let weatherEffect: WeatherEffect = {
@@ -633,6 +688,8 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     return {
       weather: summariseWeather(weather, weatherAssessment, longWalkRemains),
       rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules, weatherEffect,
+      ...(group && group.people > 1 ? { group: { description: group.description, people: group.people, rules: group.rules } } : {}),
+      ...(monsoon ? { monsoon } : {}),
     }
   }
 }
@@ -679,7 +736,7 @@ export function describeLegs(route: MultimodalRoute): string[] {
   })
 }
 
-function compareRoute(route: EnrichedRoute): ComparedRoute {
+export function compareRoute(route: EnrichedRoute): ComparedRoute {
   return {
     durationMinutes: Math.round(route.totalDurationSeconds / 60),
     fare: Math.round(route.totalFare),

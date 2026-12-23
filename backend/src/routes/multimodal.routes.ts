@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { body, query } from "express-validator"
-import { calculateMultimodalRoute, compareMultimodalProfiles, getNearbyTransit } from "../controllers/multimodalController"
+import { calculateMultimodalRoute, calculateSwap, compareMultimodalProfiles, getNearbyTransit } from "../controllers/multimodalController"
+import { SWAP_REASONS } from "../services/swapService"
 import { optionalAuth } from "../middleware/auth"
 import { validate } from "../middleware/validate"
 import { WEATHER_MODES } from "../services/weatherService"
@@ -13,6 +14,16 @@ const multimodalValidation = [
   body("simulate.outages").optional().isArray({ max: 5 }),
   body("simulate.outages.*.stationId").optional().isString().trim().isLength({ min: 2, max: 20 }),
   body("simulate.outages.*.issue").optional().isIn(["lift_unavailable", "ramp_blocked", "escalator_not_working", "stairs_issue", "entrance_blocked", "tactile_paving_damaged", "accessible_toilet_unavailable", "station_accessibility_issue", "other"]),
+  // Swap Now: what this one search must not use (never stored).
+  body("avoid").optional().isObject(),
+  body("avoid.busRoutes").optional().isArray({ max: 5 }),
+  body("avoid.busRoutes.*").optional().isString().trim().isLength({ min: 1, max: 30 }),
+  body("avoid.stations").optional().isArray({ max: 5 }),
+  body("avoid.stations.*").optional().isString().trim().isLength({ min: 2, max: 20 }),
+  // Travel Together: everyone in the group (at most six people; extra people beyond six are ignored by the planner).
+  body("travellers").optional().isArray({ max: 7 }),
+  body("travellers.*.profile").optional().isIn(["standard", "wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility"]),
+  body("travellers.*.count").optional().isInt({ min: 1, max: 6 }),
   body("origin.latitude")
     .isFloat({ min: -90, max: 90 })
     .withMessage("Origin latitude must be between -90 and 90"),
@@ -52,6 +63,25 @@ const nearbyTransitValidation = [
 router.post("/multimodal", optionalAuth, multimodalValidation, validate, calculateMultimodalRoute)
 // The same trip planned for every profile, with what each chose and why it differs (judge-demo plan, phase 3).
 router.post("/multimodal/compare-profiles", optionalAuth, multimodalValidation, validate, compareMultimodalProfiles)
+
+// POST /api/routes/swap — Swap Now (5-day plan, phase 3): the plan broke (the bus did not come, too crowded, rain...);
+// plan again from where the rider is, avoiding exactly that problem, and say what changed. Open to guests; stores nothing.
+router.post(
+  "/swap",
+  optionalAuth,
+  [
+    ...multimodalValidation,
+    body("reason").isIn([...SWAP_REASONS]).withMessage(`reason must be one of: ${SWAP_REASONS.join(", ")}`),
+    body("context").optional().isObject(),
+    body("context.busRouteId").optional().isString().trim().isLength({ max: 30 }),
+    body("context.busNumber").optional().isString().trim().isLength({ max: 30 }),
+    body("context.stationId").optional().isString().trim().isLength({ max: 20 }),
+    body("context.stationName").optional().isString().trim().isLength({ max: 120 }),
+    body("context.current").optional().isObject(),
+  ],
+  validate,
+  calculateSwap,
+)
 
 // GET /api/routes/nearby — Problem 11 nearby transit discovery. Open like the sibling /multimodal endpoint above.
 router.get("/nearby", optionalAuth, nearbyTransitValidation, validate, getNearbyTransit)

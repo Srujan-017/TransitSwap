@@ -1,0 +1,1726 @@
+{
+ "source": "BBMP Storm Water Drain department, 'List of vulnerable points identified for the year 2020-21' (18 May 2020), published by Citizen Matters (5 Jun 2020).",
+ "sourceUrl": "https://citizenmatters.in/bengaluru-rain-flooding-stormwater-drains-vulnerable-areas-list-46205",
+ "note": "Where water is known to collect in heavy rain, with BBMP's own position and 'vulnerable buffer' radius. From 2020: some spots have been fixed since (see remarks). Not live flooding: riders' flood reports add that.",
+ "spots": [
+  {
+   "name": "Nanada gokula",
+   "latitude": 13.043611,
+   "longitude": 77.628056,
+   "radiusM": 150,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-001"
+  },
+  {
+   "name": "HRBR Lyt",
+   "latitude": 13.018889,
+   "longitude": 77.634722,
+   "radiusM": 150,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-002"
+  },
+  {
+   "name": "HBR Lyt",
+   "latitude": 13.039167,
+   "longitude": 77.638056,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-003"
+  },
+  {
+   "name": "Veerannapalya",
+   "latitude": 13.041111,
+   "longitude": 77.612222,
+   "radiusM": 150,
+   "severity": "severe",
+   "remarks": "Carle building obstruction",
+   "id": "fl-004"
+  },
+  {
+   "name": "Broadway road junction",
+   "latitude": 12.986389,
+   "longitude": 77.604167,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "",
+   "id": "fl-005"
+  },
+  {
+   "name": "Armstrong road junction in Shivajinagr",
+   "latitude": 12.986389,
+   "longitude": 77.610278,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-006"
+  },
+  {
+   "name": "MV garden & Murphy market",
+   "latitude": 12.978333,
+   "longitude": 77.627222,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-007"
+  },
+  {
+   "name": "Jougupalya in Ulsoor",
+   "latitude": 12.971667,
+   "longitude": 77.633333,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-008"
+  },
+  {
+   "name": "Cambridge layout (Near Jogupalya)",
+   "latitude": 12.970833,
+   "longitude": 77.633611,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-009"
+  },
+  {
+   "name": "Nandhini hotel backside on 100 feet road indiranagar",
+   "latitude": 12.961111,
+   "longitude": 77.643056,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-010"
+  },
+  {
+   "name": "Kalyananagar",
+   "latitude": 13.008889,
+   "longitude": 77.636944,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-011"
+  },
+  {
+   "name": "BDA Layout in ward ni 113 Konena Agrahara",
+   "latitude": 12.860833,
+   "longitude": 77.657778,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Low lying area ( Desilting work is in progress)",
+   "id": "fl-012"
+  },
+  {
+   "name": "Railway parallel road Sadanadanagar",
+   "latitude": 12.994722,
+   "longitude": 77.658889,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Additional vent to be provided for railway bridge",
+   "id": "fl-013"
+  },
+  {
+   "name": "Jala Dharshani Layout in ward no.18 of Hebbal constituency",
+   "latitude": 13.024722,
+   "longitude": 77.5825,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-014"
+  },
+  {
+   "name": "Vasanthappa block in ward no.20 of Hebbal constituency",
+   "latitude": 13.025556,
+   "longitude": 77.572222,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-015"
+  },
+  {
+   "name": "A Block in ward no.20 of Hebbal constituency",
+   "latitude": 13.033333,
+   "longitude": 77.590278,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-016"
+  },
+  {
+   "name": "Sun Rise colony in ward no.22 of Hebbal constituency",
+   "latitude": 13.035556,
+   "longitude": 77.597222,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-017"
+  },
+  {
+   "name": "Upstreams of Devi nagar (junction of Ring road and railway track) in ward no.18 of Hebbal constituency",
+   "latitude": 13.046667,
+   "longitude": 77.570833,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-018"
+  },
+  {
+   "name": "Near Shani mahathma temple beside Hebbal Fly over in ward no.21 of Hebbal constituency",
+   "latitude": 13.0425,
+   "longitude": 77.591389,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-019"
+  },
+  {
+   "name": "Low Laying areas of Chamundi nagar in ward no.33 of Hebbal constituency",
+   "latitude": 13.033333,
+   "longitude": 77.600278,
+   "radiusM": 180,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-020"
+  },
+  {
+   "name": "Rajajinagar Industrial Area ,1st Cross Rd Ward No 108",
+   "latitude": 12.984117,
+   "longitude": 77.546064,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Work Tackled to avoid flooding",
+   "id": "fl-021"
+  },
+  {
+   "name": "Cheluvadipalya Near by GoodShed Road Ward No 138",
+   "latitude": 12.965317,
+   "longitude": 77.566525,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RCC Retaining wall to be Constructed and desilting work is in Progress by AMC",
+   "id": "fl-022"
+  },
+  {
+   "name": "Binnymill Road Ward No 120 near belimath",
+   "latitude": 12.976597,
+   "longitude": 77.567347,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-023"
+  },
+  {
+   "name": "K P Agrahara 7th Cross Road Ward No 121",
+   "latitude": 12.972619,
+   "longitude": 77.562883,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-024"
+  },
+  {
+   "name": "Near Mantri Mall bridge in ward no-94",
+   "latitude": 12.991328,
+   "longitude": 77.570564,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-025"
+  },
+  {
+   "name": "Gopalpura area drain v-108 in ward no 121",
+   "latitude": 12.975217,
+   "longitude": 77.560417,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-026"
+  },
+  {
+   "name": "Sandeep bar in ward no-75",
+   "latitude": 13.003567,
+   "longitude": 77.529047,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred Desilting work is in progress by AMC",
+   "id": "fl-027"
+  },
+  {
+   "name": "Kemegowda bridge in ward no 74/75",
+   "latitude": 13.004117,
+   "longitude": 77.529492,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred Desilting work is in progress by AMC",
+   "id": "fl-028"
+  },
+  {
+   "name": "17th and 19th main in kamalanagar in ward-75",
+   "latitude": 13.004175,
+   "longitude": 77.529317,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-029"
+  },
+  {
+   "name": "40-vent bridge in ward no-75",
+   "latitude": 13.004406,
+   "longitude": 77.529094,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-030"
+  },
+  {
+   "name": "near ward office 43 ( circular road) drain v-205",
+   "latitude": 13.009511,
+   "longitude": 77.535528,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-031"
+  },
+  {
+   "name": "down stream of laggere bridge (sakamma badavane)in ward no 43",
+   "latitude": 13.010953,
+   "longitude": 77.528064,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred Desilting work is in progress by AMC",
+   "id": "fl-032"
+  },
+  {
+   "name": "junction of v-200 & v-202 in ward no. -43/75",
+   "latitude": 13.005864,
+   "longitude": 77.530042,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred Desilting work is in progress by AMC",
+   "id": "fl-033"
+  },
+  {
+   "name": "Guttahalli Circle, Malleshwaram",
+   "latitude": 12.997414,
+   "longitude": 77.578042,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-034"
+  },
+  {
+   "name": "Gandi Statue, Vokkalipuram",
+   "latitude": 12.98345,
+   "longitude": 77.565525,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Tackled to avoid flooding",
+   "id": "fl-035"
+  },
+  {
+   "name": "Link Road, Malleshwaram",
+   "latitude": 12.996014,
+   "longitude": 77.573383,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Tender Called",
+   "id": "fl-036"
+  },
+  {
+   "name": "Near bescom office mattikere in ward no. -36",
+   "latitude": 13.036736,
+   "longitude": 77.556706,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred Desilting work is in progress by AMC",
+   "id": "fl-037"
+  },
+  {
+   "name": "near yashavanthpur TTMC in ward no. -45",
+   "latitude": 13.025031,
+   "longitude": 77.534025,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-038"
+  },
+  {
+   "name": "Near summanahalli bridge(up stream) in ward no- 102",
+   "latitude": 12.984675,
+   "longitude": 77.518939,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-039"
+  },
+  {
+   "name": "1st main road bridge down stream in ward no-74",
+   "latitude": 13.001,
+   "longitude": 77.527878,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-040"
+  },
+  {
+   "name": "Jai maruthi nagar and nandhini layout bridge ( up and doen stream) in ward no 43/66",
+   "latitude": 13.001756,
+   "longitude": 77.532553,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-041"
+  },
+  {
+   "name": "NGEF Layout in ward no.128",
+   "latitude": 12.959058,
+   "longitude": 77.508539,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-042"
+  },
+  {
+   "name": "Kalyan Nagar , Moodalapalya, Ward 127",
+   "latitude": 12.971169,
+   "longitude": 77.518656,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-043"
+  },
+  {
+   "name": "Netaji Nagara in ward no.120 KP Agrahara",
+   "latitude": 12.976456,
+   "longitude": 77.562103,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-044"
+  },
+  {
+   "name": "Netaji ground & Saneguruvanalli, Ward 100",
+   "latitude": 12.990872,
+   "longitude": 77.54405,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-045"
+  },
+  {
+   "name": "Srirammandir ward.108, Gubbanna Industrial Estate",
+   "latitude": 12.987564,
+   "longitude": 77.559297,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Tackled to avoid flooding",
+   "id": "fl-046"
+  },
+  {
+   "name": "Prakashnagar Near mudalayar Choultry",
+   "latitude": 12.993483,
+   "longitude": 77.557167,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-047"
+  },
+  {
+   "name": "Nayandahalli ward.131 and near Railway track",
+   "latitude": 12.944653,
+   "longitude": 77.525586,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Work Tackled to avoid flooding",
+   "id": "fl-048"
+  },
+  {
+   "name": "Munikrishnappa layout area of kaveripura in ward No.103",
+   "latitude": 13.003306,
+   "longitude": 77.563611,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work Included under CMNNY Grant & Tender Under Process",
+   "id": "fl-049"
+  },
+  {
+   "name": "Rayapuram near Govt Maternity Hospital, Ward 137",
+   "latitude": 12.965883,
+   "longitude": 77.552619,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Desilting to be done periodically by AMC",
+   "id": "fl-050"
+  },
+  {
+   "name": "Chamarajapet Ward 140",
+   "latitude": 12.957039,
+   "longitude": 77.562083,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Culvert Work Under Progress",
+   "id": "fl-051"
+  },
+  {
+   "name": "Nari Halla, Ward 141",
+   "latitude": 12.957242,
+   "longitude": 77.568681,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-052"
+  },
+  {
+   "name": "Sri Galianjaneya swamy temple, Mysore road",
+   "latitude": 12.953035,
+   "longitude": 77.541253,
+   "radiusM": 70,
+   "severity": "severe",
+   "remarks": "Periodical desilting to be done",
+   "id": "fl-053"
+  },
+  {
+   "name": "Kempapura Agrahara Secondary Drain, Magadi road",
+   "latitude": 12.972248,
+   "longitude": 77.554109,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "RCC Retaining wall to be constructed",
+   "id": "fl-054"
+  },
+  {
+   "name": "Nayandahalli Junction, Mysore road",
+   "latitude": 12.94548,
+   "longitude": 77.528937,
+   "radiusM": 80,
+   "severity": "severe",
+   "remarks": "Periodical desilting to be done",
+   "id": "fl-055"
+  },
+  {
+   "name": "Kavika Bridge to Nice road bridge",
+   "latitude": 12.950568,
+   "longitude": 77.538597,
+   "radiusM": 60,
+   "severity": "moderate",
+   "remarks": "RCC Retaining wall to be constructed",
+   "id": "fl-056"
+  },
+  {
+   "name": "Vrishabhavthi main valley near Cholurapalya in ward 123",
+   "latitude": 12.968405,
+   "longitude": 77.549697,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RCC Retaining wall to be constructed",
+   "id": "fl-057"
+  },
+  {
+   "name": "Manuvana, Pipeline road",
+   "latitude": 12.97373,
+   "longitude": 77.546651,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Bend pipe to be provided",
+   "id": "fl-058"
+  },
+  {
+   "name": "Ranganatha Colony in W 158",
+   "latitude": 12.945302,
+   "longitude": 77.53507,
+   "radiusM": 70,
+   "severity": "moderate",
+   "remarks": "RCC Retaining wall to be constructed",
+   "id": "fl-059"
+  },
+  {
+   "name": "Hosaguddadahalli, Bapujinagara",
+   "latitude": 12.956317,
+   "longitude": 77.54258,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Bend pipe to be provided",
+   "id": "fl-060"
+  },
+  {
+   "name": "Hosakere halli, near D'souza Nagara",
+   "latitude": 12.932023,
+   "longitude": 77.535323,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RCC Retaining wall to be constructed",
+   "id": "fl-061"
+  },
+  {
+   "name": "Near Dattarthraya Temple, Hosakerehalli",
+   "latitude": 12.924696,
+   "longitude": 77.539133,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RCC Retaining wall to be constructed",
+   "id": "fl-062"
+  },
+  {
+   "name": "Bannerghatta Road near spar super market, no shoulder drain to rsd",
+   "latitude": 12.93025,
+   "longitude": 77.601028,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Shoulders drains to be provided",
+   "id": "fl-063"
+  },
+  {
+   "name": "Bannerghatta Road near oakyard Apartment, because choked Rsd",
+   "latitude": 12.921694,
+   "longitude": 77.599944,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "RSD to be desilted",
+   "id": "fl-064"
+  },
+  {
+   "name": "Hosur road Jayadeva flyover to Udupi Garden Signal due to choked Rsd",
+   "latitude": 12.916472,
+   "longitude": 77.599889,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "RSD to be desilted",
+   "id": "fl-065"
+  },
+  {
+   "name": "SILK BOARD due to choked Rsd and shoulder drain",
+   "latitude": 12.918639,
+   "longitude": 77.621889,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD to be desilted",
+   "id": "fl-066"
+  },
+  {
+   "name": "Sony Signal to Maharaja signal in Koramangala due Rsd work and Choked Rsd and shoulder drains",
+   "latitude": 12.936889,
+   "longitude": 77.626417,
+   "radiusM": 500,
+   "severity": "severe",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-067"
+  },
+  {
+   "name": "Magrath road and brigade road junction",
+   "latitude": 12.970611,
+   "longitude": 77.609667,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD to be linked at SWD near HM Towers",
+   "id": "fl-068"
+  },
+  {
+   "name": "Anepalya Gajendranagar SWD surroundings",
+   "latitude": 12.951944,
+   "longitude": 77.605944,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-069"
+  },
+  {
+   "name": "Kumbargundi lead off drains",
+   "latitude": 12.962417,
+   "longitude": 77.583972,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-070"
+  },
+  {
+   "name": "Siddpaura gate",
+   "latitude": 12.946306,
+   "longitude": 77.589639,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-071"
+  },
+  {
+   "name": "Wilson garden PWD quarters",
+   "latitude": 12.952972,
+   "longitude": 77.596833,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-072"
+  },
+  {
+   "name": "Palm grove road",
+   "latitude": 12.963722,
+   "longitude": 77.614639,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "UG Cables running across the bed of SWD,hence a lot of obstruction",
+   "id": "fl-073"
+  },
+  {
+   "name": "JK Pura",
+   "latitude": 12.951167,
+   "longitude": 77.599,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-074"
+  },
+  {
+   "name": "Micheal church",
+   "latitude": 12.956139,
+   "longitude": 77.597028,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD not working",
+   "id": "fl-075"
+  },
+  {
+   "name": "Gulbarga Calony RBI extension",
+   "latitude": 12.931917,
+   "longitude": 77.593917,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD to be desilted",
+   "id": "fl-076"
+  },
+  {
+   "name": "Anepalya junction",
+   "latitude": 12.951,
+   "longitude": 77.605611,
+   "radiusM": 75,
+   "severity": "moderate",
+   "remarks": "RSD bed level in same level as SWD bed level",
+   "id": "fl-077"
+  },
+  {
+   "name": "Kumbaragundi",
+   "latitude": 12.962111,
+   "longitude": 77.582806,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-078"
+  },
+  {
+   "name": "Byrasandara Fire station",
+   "latitude": 12.932944,
+   "longitude": 77.588972,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD to be desilted",
+   "id": "fl-079"
+  },
+  {
+   "name": "Osaman Khan Road Near KR Market",
+   "latitude": 12.963,
+   "longitude": 77.579806,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD to be desilted",
+   "id": "fl-080"
+  },
+  {
+   "name": "BTM layout",
+   "latitude": 12.91575,
+   "longitude": 77.61675,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD to be desilted",
+   "id": "fl-081"
+  },
+  {
+   "name": "RV Teachers College",
+   "latitude": 12.943583,
+   "longitude": 77.581472,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD bed level lower than SWD bed level",
+   "id": "fl-082"
+  },
+  {
+   "name": "Tavarkere Main road",
+   "latitude": 12.924944,
+   "longitude": 77.609028,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-083"
+  },
+  {
+   "name": "Silk Board junction",
+   "latitude": 12.917194,
+   "longitude": 77.622722,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-084"
+  },
+  {
+   "name": "Navoduya Layout",
+   "latitude": 12.914056,
+   "longitude": 77.574917,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-085"
+  },
+  {
+   "name": "RAJENDRA NAGARA slum opp kpwd quarters",
+   "latitude": 12.947861,
+   "longitude": 77.619194,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD bed level in same level as SWD",
+   "id": "fl-086"
+  },
+  {
+   "name": "Ejipura opp army land",
+   "latitude": 12.950389,
+   "longitude": 77.625889,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-087"
+  },
+  {
+   "name": "Ejpura ashwini layout",
+   "latitude": 12.938639,
+   "longitude": 77.62875,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-088"
+  },
+  {
+   "name": "ST BED KORAMANGALA",
+   "latitude": 12.934722,
+   "longitude": 77.630139,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-089"
+  },
+  {
+   "name": "Koramangala 4 th block",
+   "latitude": 12.933806,
+   "longitude": 77.630389,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Rsd to be desilted and shoulder drains to be cleared",
+   "id": "fl-090"
+  },
+  {
+   "name": "Gurappanapalya banneragatta main road",
+   "latitude": 12.923,
+   "longitude": 77.600444,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "RSD to be desilted",
+   "id": "fl-091"
+  },
+  {
+   "name": "Kariyannapalya Bridge over flowed ORR",
+   "latitude": 13.043611,
+   "longitude": 77.600278,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-092"
+  },
+  {
+   "name": "Near Rachanahalli lake inlet over flow due to let out of BWSSB",
+   "latitude": 13.057778,
+   "longitude": 77.614722,
+   "radiusM": 500,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-093"
+  },
+  {
+   "name": "Lbs nagar Yelahanka",
+   "latitude": 13.0925,
+   "longitude": 77.593611,
+   "radiusM": 300,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-094"
+  },
+  {
+   "name": "Veerannapaly drain near Manpho convention center",
+   "latitude": 13.0425,
+   "longitude": 77.615556,
+   "radiusM": 500,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-095"
+  },
+  {
+   "name": "Kariyannapalya outer ring road,w.no.7 near varun motors see H100",
+   "latitude": 13.043056,
+   "longitude": 77.598889,
+   "radiusM": 250,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-096"
+  },
+  {
+   "name": "H 183 manyata tech park, m.s.ranaiah north city to element mall.in ward no.6",
+   "latitude": 13.047222,
+   "longitude": 77.623611,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-097"
+  },
+  {
+   "name": "TATA nagar 8th cross, inward no.8",
+   "latitude": 13.055,
+   "longitude": 77.571667,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-098"
+  },
+  {
+   "name": "Thindlu to doddabommasandra tank. In ward no.9",
+   "latitude": 13.069167,
+   "longitude": 77.562778,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-099"
+  },
+  {
+   "name": "H200 from esteem mall beside dhobi that to yogesh nagar bridge in ward no.7",
+   "latitude": 13.047222,
+   "longitude": 77.593333,
+   "radiusM": 250,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-100"
+  },
+  {
+   "name": "Kondappa layout in Ward no.2",
+   "latitude": 13.110278,
+   "longitude": 77.593333,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-101"
+  },
+  {
+   "name": "Kogilu cross behind Udupi Grand hotel in Ward no.1",
+   "latitude": 13.103056,
+   "longitude": 77.601111,
+   "radiusM": 450,
+   "severity": "moderate",
+   "remarks": "Revenue width of the nala was very less, proposed to widen the nala under TDR scheme",
+   "id": "fl-102"
+  },
+  {
+   "name": "Sarjapuraroad",
+   "latitude": 12.73142,
+   "longitude": 77.727188,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-103"
+  },
+  {
+   "name": "Gunjur",
+   "latitude": 12.92109,
+   "longitude": 77.732498,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-104"
+  },
+  {
+   "name": "Varthur",
+   "latitude": 12.95694,
+   "longitude": 77.735939,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-105"
+  },
+  {
+   "name": "Panathur",
+   "latitude": 12.936355,
+   "longitude": 77.705013,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-106"
+  },
+  {
+   "name": "Balagere",
+   "latitude": 12.938932,
+   "longitude": 77.723178,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-107"
+  },
+  {
+   "name": "Hoodi",
+   "latitude": 12.992015,
+   "longitude": 77.718137,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-108"
+  },
+  {
+   "name": "Pattandur agrahara",
+   "latitude": 12.978889,
+   "longitude": 77.733753,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-109"
+  },
+  {
+   "name": "Ddoddenakundi near gururaja layout",
+   "latitude": 12.969066,
+   "longitude": 77.692178,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-110"
+  },
+  {
+   "name": "Maheshwari nagar",
+   "latitude": 12.99492,
+   "longitude": 77.692871,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-111"
+  },
+  {
+   "name": "Bellandur",
+   "latitude": 12.926464,
+   "longitude": 77.678116,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-112"
+  },
+  {
+   "name": "S G R dental college",
+   "latitude": 12.949943,
+   "longitude": 77.700679,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-113"
+  },
+  {
+   "name": "varthur columbia asia hospital",
+   "latitude": 13.014108,
+   "longitude": 77.556049,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-114"
+  },
+  {
+   "name": "varthur police station",
+   "latitude": 12.938078,
+   "longitude": 77.746844,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-115"
+  },
+  {
+   "name": "Ramagondanahalli",
+   "latitude": 13.112929,
+   "longitude": 77.556933,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-116"
+  },
+  {
+   "name": "Vinayaka layout orr",
+   "latitude": 12.949595,
+   "longitude": 77.487694,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-117"
+  },
+  {
+   "name": "Beml layout",
+   "latitude": 12.911066,
+   "longitude": 77.512709,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-118"
+  },
+  {
+   "name": "Deepa nursing home",
+   "latitude": 12.955021,
+   "longitude": 77.690549,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-119"
+  },
+  {
+   "name": "Nellurahalli",
+   "latitude": 12.9693,
+   "longitude": 77.736686,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-120"
+  },
+  {
+   "name": "Thubarahalli",
+   "latitude": 12.955652,
+   "longitude": 77.720545,
+   "radiusM": 50,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-121"
+  },
+  {
+   "name": "Pai Layout",
+   "latitude": 12.990278,
+   "longitude": 77.668333,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "Railway under bridge additional vent should be made 887",
+   "id": "fl-122"
+  },
+  {
+   "name": "Ambedkar Nagar near Ramamurthy Nagar",
+   "latitude": 13.010833,
+   "longitude": 77.681389,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "Because of closed box drain. 888",
+   "id": "fl-123"
+  },
+  {
+   "name": "RR layout & Ambedkar Nagar",
+   "latitude": 13.006667,
+   "longitude": 77.672222,
+   "radiusM": 150,
+   "severity": "severe",
+   "remarks": "Low laying area 898",
+   "id": "fl-124"
+  },
+  {
+   "name": "Vaddera Palya (Railway track)",
+   "latitude": 13.042778,
+   "longitude": 77.644722,
+   "radiusM": 300,
+   "severity": "severe",
+   "remarks": "Railway under bridge additional vent should be made 877",
+   "id": "fl-125"
+  },
+  {
+   "name": "Talakaveri layout",
+   "latitude": 12.966389,
+   "longitude": 77.682778,
+   "radiusM": 150,
+   "severity": "severe",
+   "remarks": "Opening at HAL Compound should made bigger ( Work is in progress)",
+   "id": "fl-126"
+  },
+  {
+   "name": "ITI Layout",
+   "latitude": 13.010556,
+   "longitude": 77.680278,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Narrow drain.(Series of buildings built along the drain. 890",
+   "id": "fl-127"
+  },
+  {
+   "name": "Koudenahalli (Ramamurthy Nagar main road)",
+   "latitude": 13.011389,
+   "longitude": 77.679167,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Narrow drain.(Series of buildings built along the drain. 889",
+   "id": "fl-128"
+  },
+  {
+   "name": "Hoysala nagar in Hormavu",
+   "latitude": 13.018611,
+   "longitude": 77.665556,
+   "radiusM": 250,
+   "severity": "moderate",
+   "remarks": "No lead of drain due to buildings",
+   "id": "fl-129"
+  },
+  {
+   "name": "Devasandra(Nethravathi Badavane)",
+   "latitude": 13.006667,
+   "longitude": 77.696389,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Low laying area.(Slum)",
+   "id": "fl-130"
+  },
+  {
+   "name": "Shivaganga layout",
+   "latitude": 12.988889,
+   "longitude": 77.690278,
+   "radiusM": 250,
+   "severity": "moderate",
+   "remarks": "Narrow drain.(Series of buildings built along the drain. 883",
+   "id": "fl-131"
+  },
+  {
+   "name": "NRI layout",
+   "latitude": 13.012778,
+   "longitude": 77.678889,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Due to smallerdiverted box drain. 896",
+   "id": "fl-132"
+  },
+  {
+   "name": "Richi's Garden",
+   "latitude": 13.036667,
+   "longitude": 77.681111,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Encroachment",
+   "id": "fl-133"
+  },
+  {
+   "name": "HSR 3rd sector lead off drains and no shoulder drains",
+   "latitude": 12.909359,
+   "longitude": 77.641585,
+   "radiusM": 150,
+   "severity": "severe",
+   "remarks": "RSD have to be desilted",
+   "id": "fl-134"
+  },
+  {
+   "name": "Sector 6 lead off drains surrounding 5th and 9th main",
+   "latitude": 12.911655,
+   "longitude": 77.632402,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "RSD have to be desilted",
+   "id": "fl-135"
+  },
+  {
+   "name": "NS palya RSD not desilted from 3 years",
+   "latitude": 12.904903,
+   "longitude": 77.603036,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD/Ward drains have to be desilted",
+   "id": "fl-136"
+  },
+  {
+   "name": "HSR sector 2 Garden layout RSD blocked",
+   "latitude": 12.909073,
+   "longitude": 77.644933,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-137"
+  },
+  {
+   "name": "Garebhavipalya NH service road junction",
+   "latitude": 12.900922,
+   "longitude": 77.633121,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "SWD construction in progress",
+   "id": "fl-138"
+  },
+  {
+   "name": "BDA layout Hulimavu",
+   "latitude": 12.880518,
+   "longitude": 77.603987,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-139"
+  },
+  {
+   "name": "Kempamma layout RSD Arekere",
+   "latitude": 12.880586,
+   "longitude": 77.604415,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-140"
+  },
+  {
+   "name": "Someshwara layout Arekere",
+   "latitude": 12.879969,
+   "longitude": 77.604051,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-141"
+  },
+  {
+   "name": "Anugraha layout RSD phase 1",
+   "latitude": 12.901886,
+   "longitude": 77.611262,
+   "radiusM": 250,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-142"
+  },
+  {
+   "name": "Doddakanneli",
+   "latitude": 12.897817,
+   "longitude": 77.692907,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-143"
+  },
+  {
+   "name": "Hosur road near Royal Enfield show room, white s hall",
+   "latitude": 12.885937,
+   "longitude": 77.642075,
+   "radiusM": 50,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-144"
+  },
+  {
+   "name": "singasandra Country club road ward 191",
+   "latitude": 12.878907,
+   "longitude": 77.637418,
+   "radiusM": 100,
+   "severity": "severe",
+   "remarks": "RSD have to be linked to SWD",
+   "id": "fl-145"
+  },
+  {
+   "name": "Oxford college NH Junction",
+   "latitude": 12.90136,
+   "longitude": 77.631443,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-146"
+  },
+  {
+   "name": "Hongasandara Ambedkar Nagar",
+   "latitude": 12.904782,
+   "longitude": 77.626758,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Low Lying areas Drainage system not efficient",
+   "id": "fl-147"
+  },
+  {
+   "name": "Dollars Colony JP Nagar",
+   "latitude": 12.903331,
+   "longitude": 77.598853,
+   "radiusM": 100,
+   "severity": "moderate",
+   "remarks": "Work has been stayed in Hon.High Court by Vaishnavi Terrace Apartment Association",
+   "id": "fl-148"
+  },
+  {
+   "name": "Dollars Colony NS palya(BTM 2nd stage)",
+   "latitude": 12.904455,
+   "longitude": 77.602807,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Purva Heights Apartmeny Owners Association hs obtained a stay from lower court and stopped the work near their premisis",
+   "id": "fl-149"
+  },
+  {
+   "name": "Hulimavu Sri Lanka colony",
+   "latitude": 12.881756,
+   "longitude": 77.608253,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Drainage network (RSD & Lead off drains not existent) RRN CONSTITUENCY",
+   "id": "fl-150"
+  },
+  {
+   "name": "Ward non160 RR nagar beml 5th stage near kapi katte hotel",
+   "latitude": 12.916433,
+   "longitude": 77.520883,
+   "radiusM": 250,
+   "severity": "severe",
+   "remarks": "Existing pipe culvert not sufficient, Remodelling work approved, tender has to be floated",
+   "id": "fl-151"
+  },
+  {
+   "name": "Ward no.38 peenya industrial area 3rd phase 1 st main road",
+   "latitude": 13.033097,
+   "longitude": 77.520142,
+   "radiusM": 500,
+   "severity": "severe",
+   "remarks": "Remodelling of SWD have proposed, but file not approved",
+   "id": "fl-152"
+  },
+  {
+   "name": "Ward no.160 near DIAT college",
+   "latitude": 12.931592,
+   "longitude": 77.512992,
+   "radiusM": 500,
+   "severity": "severe",
+   "remarks": "Adjacent SWD have been De-silted YPR CONSTITUENCY",
+   "id": "fl-153"
+  },
+  {
+   "name": "Pattanagere main road beside r v college",
+   "latitude": 12.923679,
+   "longitude": 77.504071,
+   "radiusM": 250,
+   "severity": "severe",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-154"
+  },
+  {
+   "name": "Andanappa layout doddabidarakallu",
+   "latitude": 13.039565,
+   "longitude": 77.488025,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-155"
+  },
+  {
+   "name": "Bhavani nagara doddabidarakallu",
+   "latitude": 13.033788,
+   "longitude": 77.490534,
+   "radiusM": 250,
+   "severity": "severe",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-156"
+  },
+  {
+   "name": "Herohalli lake inlet handrahalli main road",
+   "latitude": 12.990491,
+   "longitude": 77.489889,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-157"
+  },
+  {
+   "name": "Mallathahalli lake inlet muddaiahna palya road",
+   "latitude": 12.962212,
+   "longitude": 77.491921,
+   "radiusM": 200,
+   "severity": "severe",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-158"
+  },
+  {
+   "name": "Gurudutta Layout to Sapthagiri Layout in ward 160",
+   "latitude": 12.924711,
+   "longitude": 77.541875,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-159"
+  },
+  {
+   "name": "Shankarappa Layout to BEML gate R.R.Nagara",
+   "latitude": 12.916406,
+   "longitude": 77.522556,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-160"
+  },
+  {
+   "name": "Jawaregowdana Doddi, Bangarappa Nagara",
+   "latitude": 12.928569,
+   "longitude": 77.520331,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-161"
+  },
+  {
+   "name": "Malagala main road to Vrishabhavathi Valley",
+   "latitude": 12.96595,
+   "longitude": 77.517489,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-162"
+  },
+  {
+   "name": "Basaveshwara Circle BEML 3rd stage in ward no.160",
+   "latitude": 12.922817,
+   "longitude": 77.518522,
+   "radiusM": 150,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-163"
+  },
+  {
+   "name": "Halagevadeyarahalli lake to Kenchenahalli lake in ward no 160",
+   "latitude": 12.924817,
+   "longitude": 77.521556,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Already tackled no flood occurred",
+   "id": "fl-164"
+  },
+  {
+   "name": "Lavakushanagara to Vrishabhavathi Valley",
+   "latitude": 13.254314,
+   "longitude": 77.517389,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-165"
+  },
+  {
+   "name": "Bande Maramma Temple behind Nagarabhavi 10th cross Bus Stop",
+   "latitude": 12.965703,
+   "longitude": 77.517394,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-166"
+  },
+  {
+   "name": "Near Tippena Halli Govt. School",
+   "latitude": 13.036639,
+   "longitude": 77.487364,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY SWD RR NAGARA",
+   "id": "fl-167"
+  },
+  {
+   "name": "Chakranagara Doddabidirukallu",
+   "latitude": 13.00969,
+   "longitude": 77.477201,
+   "radiusM": 250,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-168"
+  },
+  {
+   "name": "Horanadu Annapurneshwari Layout Doddabidirukallu",
+   "latitude": 13.021657,
+   "longitude": 77.484496,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-169"
+  },
+  {
+   "name": "Ambedkar Nagara Ullala",
+   "latitude": 12.963815,
+   "longitude": 77.478921,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-170"
+  },
+  {
+   "name": "Dubasipalya Tank",
+   "latitude": 12.926779,
+   "longitude": 77.4954,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "action to be taken by lakes division",
+   "id": "fl-171"
+  },
+  {
+   "name": "Bande Matta Kengeri",
+   "latitude": 12.918535,
+   "longitude": 77.477999,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-172"
+  },
+  {
+   "name": "Mysore Road Kengeri Satellite Town Main Road",
+   "latitude": 12.905953,
+   "longitude": 77.478994,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-173"
+  },
+  {
+   "name": "Vijayashri Layout",
+   "latitude": 12.913417,
+   "longitude": 77.490779,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-174"
+  },
+  {
+   "name": "Vishva Vakkaligara Maha Samsthana Mysore road",
+   "latitude": 12.901002,
+   "longitude": 77.466559,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "action will be taken by NHAI & BMRCL",
+   "id": "fl-175"
+  },
+  {
+   "name": "Kempegowda nagar Ward",
+   "latitude": 12.989302,
+   "longitude": 77.483394,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-176"
+  },
+  {
+   "name": "Balaji Layout Ward 198 Kanakapura Road",
+   "latitude": 12.876393,
+   "longitude": 77.538538,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-177"
+  },
+  {
+   "name": "Mantri Lake view Appartment Next to Talagattapura Lake",
+   "latitude": 12.860256,
+   "longitude": 77.527756,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-178"
+  },
+  {
+   "name": "Raghuvanahalli at Hemmigepura ward",
+   "latitude": 12.878313,
+   "longitude": 77.54944,
+   "radiusM": 250,
+   "severity": "moderate",
+   "remarks": "Encroachment issue, work to be proposed. Maintained under AMC",
+   "id": "fl-179"
+  },
+  {
+   "name": "Global Village Joining V Vally at Glabal Village Property ward no.198",
+   "latitude": 12.920448,
+   "longitude": 77.502519,
+   "radiusM": 200,
+   "severity": "moderate",
+   "remarks": "Taken under CMNNY",
+   "id": "fl-180"
+  },
+  {
+   "name": "Kendriya nagara ward 198",
+   "latitude": 12.872472,
+   "longitude": 77.528255,
+   "radiusM": 300,
+   "severity": "moderate",
+   "remarks": "Encroachment issue, work to be proposed. Maintained under AMC",
+   "id": "fl-181"
+  },
+  {
+   "name": "Kammagondanahalli near MNTI Polytecnic",
+   "latitude": 13.06407,
+   "longitude": 77.53471,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-182"
+  },
+  {
+   "name": "Siddeswara Layout",
+   "latitude": 13.034332,
+   "longitude": 77.57271,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-183"
+  },
+  {
+   "name": "MEI layout",
+   "latitude": 13.06087,
+   "longitude": 77.50116,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-184"
+  },
+  {
+   "name": "Gundappa Layout & Belmar Layout",
+   "latitude": 13.04681,
+   "longitude": 77.50074,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-185"
+  },
+  {
+   "name": "Government School & Durgalamma Temple",
+   "latitude": 13.01264,
+   "longitude": 77.51178,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-186"
+  },
+  {
+   "name": "Settyhalli & Chikkasandra Village in Settyhalli Ward no. 12",
+   "latitude": 13.06634,
+   "longitude": 77.51178,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-187"
+  },
+  {
+   "name": "Aaimatha layout, Mallasandra, Bengaluru",
+   "latitude": 13.06068,
+   "longitude": 77.51178,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-188"
+  },
+  {
+   "name": "Pillappanakatte valley (KTG Roads to DWCC)",
+   "latitude": 12.99822,
+   "longitude": 77.51674,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-189"
+  },
+  {
+   "name": "Shivapura tank in ward No 41",
+   "latitude": 13.05796,
+   "longitude": 77.60487,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "Adjacent SWD have been De-silted",
+   "id": "fl-190"
+  },
+  {
+   "name": "Shambhavinagar in ward No 70",
+   "latitude": 13.04137,
+   "longitude": 77.47808,
+   "radiusM": 500,
+   "severity": "moderate",
+   "remarks": "",
+   "id": "fl-191"
+  }
+ ]
+}

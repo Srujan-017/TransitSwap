@@ -42,13 +42,24 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
+/* Kannada (5-day plan, phase 6): Noto Sans Kannada, self-hosted (SIL OFL). Only the Kannada range is declared, so the
+   file is downloaded only on a page that shows Kannada text; the Latin fonts above still draw the English and numbers. */
+@font-face {
+  font-family: 'Noto Sans Kannada Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../node_modules/@fontsource-variable/noto-sans-kannada/files/noto-sans-kannada-kannada-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0951-0952,U+0964-0965,U+0C80-0CF3,U+1CD0,U+1CD2-1CD3,U+1CDA,U+1CF2,U+1CF4,U+200C-200D,U+20B9,U+25CC;
+}
+
 /* ── Design tokens (UI redesign, Phase 1) ────────────────────────────────────────────────────────────────────────────
    The token NAMES are unchanged (brand-*, navy-*, success, warning, danger) so every page picks up the new look at once;
    only their values changed. Contrast of each text/background pair is checked by scripts, not by eye (see
    docs/ui-redesign/PHASE_1_DESIGN_SYSTEM.md). */
 @theme {
-  --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-body: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Noto Sans Kannada Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Noto Sans Kannada Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Primary: "Transit Blue". brand-500 is 5.9:1 on white, brand-600 is 7.5:1. */
   --color-brand-50: #eff5ff;

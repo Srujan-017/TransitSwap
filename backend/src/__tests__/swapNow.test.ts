@@ -1,0 +1,125 @@
+process.env.WEATHER_SOURCE = process.env.WEATHER_SOURCE || "clear"
+import request from "supertest"
+import app from "../app"
+import { planTrip } from "../services/tripPlanner"
+import { planSwap, applySwapReason } from "../services/swapService"
+import { multimodalService, setMultimodalRoadLegProviderForTesting } from "../services/multimodalService"
+import type { RoadLegProvider } from "../services/multimodalService"
+import type { MultimodalRoute } from "../types/multimodal"
+
+/**
+ * Swap Now (5-day plan, phase 3): when the plan breaks, one tap plans again from where the rider is, avoiding exactly
+ * that problem. Each reason must really change the plan in the way it says, and nothing may leak between searches.
+ */
+let passed = 0
+let failed = 0
+function assert(condition: boolean, msg: string): boolean {
+  if (condition) { passed++; return true }
+  failed++
+  console.error(`   ❌ FAILED: ${msg}`)
+  return false
+}
+
+// No network: every road leg is a straight-line estimate, so the plans are repeatable.
+const offline = { async getRoute() { throw new Error("offline") } } as unknown as RoadLegProvider
+const DBIT = { name: "Don Bosco Institute of Technology", latitude: 12.88226, longitude: 77.44494 }
+const MAJESTIC = { name: "Majestic", latitude: 12.9767, longitude: 77.5713 }
+const WHEN = "2026-12-23T08:45"
+
+const busLegs = (route: MultimodalRoute) => route.segments.filter((s) => s.mode === "bus")
+const usesBus = (routes: MultimodalRoute[], id: string, number?: string) =>
+  routes.some((r) => busLegs(r).some((s) => s.transitDetails?.routeId === id || (number !== undefined && s.transitDetails?.routeNumber === number)))
+const touches = (routes: MultimodalRoute[], name: string) => routes.some((r) => r.segments.some((s) => s.from.name === name || s.to.name === name))
+
+async function run() {
+  console.log("🧪 Running Swap Now tests...\n")
+  setMultimodalRoadLegProviderForTesting(offline)
+  try {
+    const trip = { origin: DBIT, destination: MAJESTIC, departureTime: WHEN, weather: "clear" as const }
+
+    console.log("1️⃣ My bus didn't come: that bus is never used again in the Plan B...")
+    const pool = await multimodalService.generateRoutes({ ...trip, profile: "standard" }, { pool: true })
+    const bus = pool.flatMap(busLegs)[0]
+    assert(Boolean(bus?.transitDetails?.routeId), "(sanity) the trip has a bus option")
+    const busId = bus!.transitDetails!.routeId!
+    const busNumber = bus!.transitDetails!.routeNumber
+    const avoidedPool = await multimodalService.generateRoutes({ ...trip, profile: "standard", avoid: { busRoutes: [busId] } }, { pool: true })
+    assert(avoidedPool.length > 0, "there is still a way to go")
+    assert(!usesBus(avoidedPool, busId, busNumber), `no candidate uses bus ${busNumber} once it is avoided`)
+    const swap = await planSwap({ ...trip, profile: "standard", reason: "bus_no_show", context: { busRouteId: busId, busNumber } })
+    assert(!usesBus(swap.plan.rankedRoutes, busId, busNumber), "the Plan B avoids it")
+    assert(new RegExp(`bus ${busNumber}`).test(swap.swap.applied), `the reply names the bus ("${swap.swap.applied}")`)
+    assert(/^Plan B: /.test(swap.swap.summary), `and says what the Plan B is ("${swap.swap.summary}")`)
+    console.log("   ✅ bus no-show\n")
+
+    console.log("2️⃣ Searches never see each other's exclusions...")
+    const [withAvoid, without] = await Promise.all([
+      multimodalService.generateRoutes({ ...trip, profile: "standard", avoid: { busRoutes: [busId] } }, { pool: true }),
+      multimodalService.generateRoutes({ ...trip, profile: "standard" }, { pool: true }),
+    ])
+    assert(!usesBus(withAvoid, busId, busNumber), "the search that avoids the bus does not use it")
+    assert(usesBus(without, busId, busNumber), "the search running at the same time still can")
+    console.log("   ✅ isolation\n")
+
+    console.log("3️⃣ Too crowded to board: that station is not boarded at...")
+    const firstMetro = pool.flatMap((r) => r.segments).find((s) => s.mode === "metro")
+    assert(Boolean(firstMetro), "(sanity) the trip has a metro option")
+    const stationName = firstMetro!.from.name
+    const { METRO_STATIONS } = await import("../data/transitData")
+    const stationId = METRO_STATIONS.find((s) => s.name === stationName)!.id
+    const crowded = await planSwap({ ...trip, profile: "standard", reason: "too_crowded", context: { stationId } })
+    assert(!touches(crowded.plan.rankedRoutes, stationName), `no route boards or leaves at ${stationName}`)
+    assert(crowded.swap.applied.includes(stationName.replace(/ Metro$/, "")), `the reply names the station ("${crowded.swap.applied}")`)
+    console.log("   ✅ too crowded\n")
+
+    console.log("4️⃣ It started raining: planned with the rain rules...")
+    const rain = await planSwap({ ...trip, profile: "standard", reason: "raining" })
+    assert(rain.plan.weather.bad === true && /rain/i.test(rain.plan.weather.kind ?? ""), `the plan is for rain (${rain.plan.weather.kind})`)
+    assert(rain.plan.rankedRoutes.every((r) => r.segments.every((s) => s.mode !== "walking" || s.distanceMeters <= 300)) || Boolean(rain.plan.weather.note), "no walk over 300 m (or it says why)")
+    console.log("   ✅ rain\n")
+
+    console.log("5️⃣ Running late: the quickest option...")
+    const normal = await planTrip({ ...trip, profile: "standard" })
+    const late = await planSwap({ ...trip, profile: "standard", reason: "running_late" })
+    const quickest = (routes: MultimodalRoute[]) => Math.min(...routes.map((r) => r.totalDurationSeconds))
+    assert(late.plan.rankedRoutes[0].totalDurationSeconds <= quickest(normal.rankedRoutes), "the Plan B is at least as quick as anything the normal plan offered")
+    const wheelchairLate = applySwapReason({ ...trip, profile: "wheelchair", reason: "running_late" })
+    assert(wheelchairLate.request.profile === "wheelchair", "an accessibility profile keeps its rules when late")
+    console.log("   ✅ running late\n")
+
+    console.log("6️⃣ A lift is out: a wheelchair Plan B avoids that station...")
+    const wc = await planTrip({ ...trip, profile: "wheelchair" })
+    const wcMetro = wc.rankedRoutes.flatMap((r) => r.segments).find((s) => s.mode === "metro")
+    if (assert(Boolean(wcMetro), "(sanity) the wheelchair plan uses the metro")) {
+      const id = METRO_STATIONS.find((s) => s.name === wcMetro!.to.name)!.id
+      const lift = await planSwap({ ...trip, profile: "wheelchair", reason: "lift_broken", context: { stationId: id } })
+      assert(!touches(lift.plan.rankedRoutes, wcMetro!.to.name), `no wheelchair route uses ${wcMetro!.to.name} while its lift is out`)
+      assert(/lift/.test(lift.swap.applied), `the reply says so ("${lift.swap.applied}")`)
+    }
+    console.log("   ✅ lift out\n")
+
+    console.log("7️⃣ What changed, compared with the plan the rider was on...")
+    const current = { durationMinutes: 60, fare: 30, walkingMeters: 500, transfers: 0, legs: ["Bus X 12.0 km"] }
+    const compared = await planSwap({ ...trip, profile: "standard", reason: "missed_stop", context: { current } })
+    assert(/Compared with your plan: /.test(compared.swap.summary), `the summary compares with the old plan ("${compared.swap.summary}")`)
+    console.log("   ✅ comparison\n")
+
+    console.log("8️⃣ The API: open to guests, validated...")
+    const ok = await request(app).post("/api/routes/swap").send({ ...trip, profile: "standard", reason: "bus_no_show", context: { busRouteId: busId, busNumber } })
+    assert(ok.status === 200 && Array.isArray(ok.body.data) && typeof ok.body.swap?.summary === "string", `200 with a Plan B for a guest (got ${ok.status})`)
+    assert(!usesBus(ok.body.data, busId, busNumber), "and it avoids the bus")
+    const bad = await request(app).post("/api/routes/swap").send({ ...trip, reason: "teleport" })
+    assert(bad.status === 400, `400 for an unknown reason (got ${bad.status})`)
+    const tooMany = await request(app).post("/api/routes/multimodal").send({ ...trip, avoid: { busRoutes: ["a", "b", "c", "d", "e", "f"] } })
+    assert(tooMany.status === 400, `400 when avoiding more than five buses (got ${tooMany.status})`)
+    console.log("   ✅ API\n")
+  } finally {
+    setMultimodalRoadLegProviderForTesting(null)
+  }
+
+  console.log("═══════════════════════════════════════════════════════")
+  console.log(failed === 0 ? `🎉 ALL ${passed} SWAP NOW TESTS PASSED!` : `⚠️  ${passed} PASSED, ${failed} FAILED`)
+  console.log("═══════════════════════════════════════════════════════\n")
+  process.exit(failed === 0 ? 0 : 1)
+}
+run().catch((e) => { console.error(e); process.exit(1) })

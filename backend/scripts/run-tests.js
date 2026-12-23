@@ -97,6 +97,12 @@ const ALL_ENTRIES = [
   // 5-day plan, phase 1: the complete metro network (88 stations, Pink Line), the official auto meter fare, and no
   // implausible walking detours.
   "src/__tests__/networkAndFares.test.ts",
+  // 5-day plan, phase 3: Swap Now — a Plan B that avoids exactly what went wrong.
+  "src/__tests__/swapNow.test.ts",
+  // 5-day plan, phase 4: Travel Together — one route that passes every group member's own rules, with group fares.
+  "src/__tests__/groupTravel.test.ts",
+  // 5-day plan, phase 5: Monsoon mode — BBMP's flood-vulnerable places in rain and riders' live flood reports.
+  "src/__tests__/monsoonMode.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test
@@ -116,6 +122,7 @@ const ALL_ENTRIES = [
   "src/__tests__/api/compareProfiles.test.ts",
   "src/__tests__/api/liveReports.test.ts",
   "src/__tests__/api/demoAndLearning.test.ts",
+  "src/__tests__/api/floodReports.test.ts",
 ]
 
 const filters = process.argv.slice(2)

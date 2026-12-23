@@ -21,6 +21,8 @@ import Photo from "../components/ui/Photo"
 import ProfileIcon from "../components/ui/ProfileIcon"
 import HeroSearch from "../components/landing/HeroSearch"
 import { DEMO_TRIPS } from "../components/planner/DemoTrips"
+import LanguageSwitch from "../components/LanguageSwitch"
+import { useT } from "../i18n/I18nProvider"
 import { useScrollReveal } from "../hooks/useScrollReveal"
 import type { PhotoId } from "../data/photoCredits"
 
@@ -52,10 +54,11 @@ function RevealSection({ id, className = "", children }: { id?: string; classNam
  */
 function LandingDemoTrips() {
   const navigate = useNavigate()
+  const { t } = useT()
   const trips = DEMO_TRIPS.slice(0, 3)
   return (
     <div className="mt-4 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Try a demo trip">
-      <span className="text-sm font-medium text-white/85">Or try:</span>
+      <span className="text-sm font-medium text-white/85">{t("landing.orTry")}</span>
       {trips.map((trip) => (
         <button
           key={trip.id}
@@ -136,6 +139,7 @@ const SECTION = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuthContext()
+  const { t } = useT()
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white">
@@ -161,6 +165,7 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <LanguageSwitch />
             {isAuthenticated ? (
               <Link to="/dashboard" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-control bg-navy-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-navy-800 sm:px-5">
                 Open TransitSwap
@@ -168,10 +173,10 @@ export default function LandingPage() {
             ) : (
               <>
                 <Link to="/login" className="inline-flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-medium text-navy-600 transition-colors hover:text-navy-900 sm:px-4">
-                  Sign In
+                  {t("nav.signIn")}
                 </Link>
                 <Link to="/register" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-control bg-navy-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-navy-800 sm:px-5">
-                  Get Started
+                  {t("nav.getStarted")}
                 </Link>
               </>
             )}
@@ -191,14 +196,13 @@ export default function LandingPage() {
             <div className="mx-auto mb-10 max-w-3xl text-center">
               <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-sm font-medium text-brand-300 backdrop-blur-sm">
                 <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                Bengaluru's inclusive journey planner · no sign-up needed
+                {t("landing.badge")}
               </p>
               <h1 className="mb-6 font-display text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">
-                Travel Smarter, <span className="text-brand-300">Not Just Faster</span>
+                {t("landing.headline1")} <span className="text-brand-300">{t("landing.headline2")}</span>
               </h1>
               <p className="mx-auto max-w-2xl text-lg leading-relaxed text-white">
-                Metro, BMTC bus, auto and walking, planned around who is travelling, the rain and the crowds, with a plain reason
-                for every choice. Not just the shortest route on paper: the one that works for you.
+                {t("landing.subtitle")}
               </p>
             </div>
             <div className="mx-auto max-w-2xl">

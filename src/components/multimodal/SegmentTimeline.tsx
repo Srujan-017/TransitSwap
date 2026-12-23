@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ChevronDown, ChevronUp, FlaskConical, Map as MapIcon, Repeat2 } from "lucide-react"
 import ModeIcon from "../ui/ModeIcon"
+import { useT } from "../../i18n/I18nProvider"
 import LineBadge from "../ui/LineBadge"
 import type { MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd } from "../../types/multimodal"
 import { formatDuration, formatDistance } from "../../utils/formatters"
@@ -173,6 +174,7 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
  * already says the whole story in one glance.
  */
 export default function SegmentTimeline({ route, profile }: Props) {
+  const { t } = useT()
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -185,8 +187,8 @@ export default function SegmentTimeline({ route, profile }: Props) {
       >
         <div className="flex items-center gap-2.5">
           <MapIcon className="h-5 w-5 text-navy-600" aria-hidden="true" />
-          <span className="font-display text-sm font-semibold text-navy-800">Step-by-step journey</span>
-          <span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs text-navy-600">{route.segments.length} segments</span>
+          <span className="font-display text-sm font-semibold text-navy-800">{t("res.steps")}</span>
+          <span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs text-navy-600">{t("res.segments", { n: route.segments.length })}</span>
         </div>
         {expanded ? <ChevronUp className="h-4 w-4 text-navy-500" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 text-navy-500" aria-hidden="true" />}
       </button>

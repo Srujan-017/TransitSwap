@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useState, type ReactNode } from "react"
 import {
   ArrowUp, ArrowUpLeft, ArrowUpRight, Bus, Car, CornerDownLeft, CornerDownRight, CornerUpLeft, CornerUpRight, Flag, FlaskConical,
-  Footprints, Loader2, LocateFixed, Pause, PartyPopper, Play, RotateCw, TrainFront, Undo2, Volume2, VolumeX, X, ChevronRight, Zap, Check,
+  Footprints, Loader2, LocateFixed, Pause, PartyPopper, Play, RotateCw, Shuffle, TrainFront, Undo2, Volume2, VolumeX, X, ChevronRight, Zap, Check,
 } from "lucide-react"
 import Button from "../ui/Button"
 import ModeIcon from "../ui/ModeIcon"
@@ -13,7 +13,8 @@ import { formatClock } from "../../navigation/clock"
 import { buildStepInstruction } from "../../utils/navigationInstructions"
 import { formatDuration, formatDistance } from "../../utils/formatters"
 import { isStraightLineEstimate } from "../../utils/pathQuality"
-import type { MultimodalRoute } from "../../types/multimodal"
+import type { MultimodalRoute, SwapContext, SwapReason } from "../../types/multimodal"
+import SwapSheet, { type SwapOutcome } from "../multimodal/SwapSheet"
 import type { GeoLocation } from "../../types/map"
 import type { LatLng } from "../../navigation/geo"
 
@@ -50,6 +51,10 @@ interface Props {
    * to the new route, false if none could be found. Without it, leaving the route is not acted on.
    */
   onReroute?: (from: LatLng, at: Date) => Promise<boolean>
+  /** Swap Now: plans a Plan B from where the rider is now, avoiding what went wrong. */
+  onPlanSwap?: (reason: SwapReason, context: SwapContext, from: LatLng, at: Date) => Promise<SwapOutcome>
+  /** Takes the Plan B: the page switches this journey to it. */
+  onUseSwap?: (outcome: SwapOutcome) => void
 }
 
 /**
@@ -57,7 +62,8 @@ interface Props {
  * and what comes after it), the map in the middle, and a compact card at the bottom with the arrival time, what is left,
  * the current step and the controls. On a phone the map keeps about half the screen.
  */
-export default function ActiveNavigationView({ route, destination, profile, onExit, onReroute }: Props) {
+export default function ActiveNavigationView({ route, destination, profile, onExit, onReroute, onPlanSwap, onUseSwap }: Props) {
+  const [swapOpen, setSwapOpen] = useState(false)
   const narration = useSpeechNarration()
   const [muted, setMuted] = useState(false)
   const [follow, setFollow] = useState(true)
@@ -154,6 +160,17 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
           >
             {muted ? <VolumeX className="h-5 w-5" aria-hidden="true" /> : <Volume2 className="h-5 w-5" aria-hidden="true" />}
           </button>
+          {/* Swap Now: one tap when the plan breaks (the bus did not come, too crowded, rain...). */}
+          {onPlanSwap && onUseSwap && !state.done && (
+            <button
+              type="button"
+              onClick={() => setSwapOpen(true)}
+              aria-haspopup="dialog"
+              className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-brand-600 px-4 text-sm font-bold text-white shadow-float transition-colors hover:bg-brand-700"
+            >
+              <Shuffle className="h-5 w-5" aria-hidden="true" /> Swap
+            </button>
+          )}
         </div>
 
         {/* The demo controls float over the bottom of the map, so running the demo does not shrink it. */}
@@ -193,6 +210,18 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
           </button>
         )}
       </div>
+
+      {onPlanSwap && onUseSwap && (
+        <SwapSheet
+          open={swapOpen}
+          onClose={() => setSwapOpen(false)}
+          route={route}
+          fromSegmentIndex={state.legIndex}
+          fromLabel="where you are now"
+          onPlan={(reason, context) => onPlanSwap(reason, context, state.position, clock ?? new Date())}
+          onUse={(outcome) => onUseSwap(outcome)}
+        />
+      )}
 
       {/* Journey card */}
       <section aria-label="Journey progress" className="space-y-2.5 rounded-t-sheet bg-white px-4 pt-3 shadow-pop pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-start-1 lg:row-start-2 lg:space-y-4 lg:overflow-y-auto lg:rounded-none lg:px-5 lg:pt-5 lg:shadow-none">

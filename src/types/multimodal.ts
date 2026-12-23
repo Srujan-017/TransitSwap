@@ -244,6 +244,57 @@ export interface ProfileFit {
   tips: string[]
 }
 
+/** Travel Together: what the whole group pays for a route (tickets each; autos and cabs shared). */
+export interface GroupFare {
+  people: number
+  total: number
+  perPerson: number
+  breakdown: string
+}
+
+/** Travel Together: who is in the group and the combined rules, each with who it is for. */
+export interface GroupInfo {
+  description: string
+  people: number
+  rules: Array<{ rule: string; for: string[] }>
+}
+
+export interface Traveller {
+  profile: string
+  count: number
+}
+
+/** Monsoon mode: a flooding spot on a route (BBMP's known spot in rain, or a rider's live report). */
+export interface FloodWarning {
+  spotId: string
+  name: string
+  kind: "known_spot" | "rider_report"
+  severity: "severe" | "moderate"
+  segmentIndex: number
+  mode: MultimodalMode
+  source: string
+}
+
+export interface FloodMarker {
+  id: string
+  name: string
+  latitude: number
+  longitude: number
+  radiusM: number
+  kind: "known_spot" | "rider_report"
+  severity: "severe" | "moderate"
+}
+
+/** Monsoon mode: what the rain (or riders' flood reports) changed for this trip. */
+export interface MonsoonInfo {
+  active: boolean
+  raining: boolean
+  avoided: Array<{ name: string; kind: "known_spot" | "rider_report"; source: string }>
+  note?: string
+  markers: FloodMarker[]
+  summary: string
+}
+
 export interface MultimodalRoute {
   id: string
   label: RouteLabel
@@ -260,6 +311,10 @@ export interface MultimodalRoute {
   isDemoData: true
   // When the journey starts (ISO); set only when a departure time was chosen.
   departureAt?: string
+  /** Travel Together: the whole group's fare for this route. */
+  groupFare?: GroupFare
+  /** Monsoon mode: flooding spots this route passes. */
+  floodWarnings?: FloodWarning[]
   weatherImpact?: WeatherImpact
   accessibility?: AccessibilityEvaluation
   crowd?: RouteCrowdSummary
@@ -332,6 +387,26 @@ export interface ComparedRoute {
   transfers: number
   crowdLevel?: CrowdLevel
   legs: string[]
+}
+
+// ── Swap Now (5-day plan, phase 3) ─────────────────────────────────────────────
+export type SwapReason = "bus_no_show" | "too_crowded" | "raining" | "lift_broken" | "road_flooded" | "running_late" | "missed_stop"
+
+export interface SwapContext {
+  busRouteId?: string
+  busNumber?: string
+  stationId?: string
+  stationName?: string
+  current?: ComparedRoute
+}
+
+export interface SwapInfo {
+  reason: SwapReason
+  /** What the re-plan did about the problem. */
+  applied: string
+  before?: ComparedRoute
+  after?: ComparedRoute
+  summary: string
 }
 
 export interface ProfileComparisonRow {

@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom"
 import { ArrowRight, MapPin } from "lucide-react"
 import Button from "../ui/Button"
 import ProfileIcon from "../ui/ProfileIcon"
+import { useT } from "../../i18n/I18nProvider"
+import type { TextKey } from "../../i18n/en"
 
-const PROFILES = [
-  { id: "standard", label: "Standard" },
-  { id: "fastest", label: "Fastest" },
-  { id: "cheapest", label: "Cheapest" },
-  { id: "wheelchair", label: "Wheelchair" },
-  { id: "senior", label: "Senior" },
+const PROFILES: Array<{ id: string; label: TextKey }> = [
+  { id: "standard", label: "profile.standard" },
+  { id: "fastest", label: "profile.fastest" },
+  { id: "cheapest", label: "profile.cheapest" },
+  { id: "wheelchair", label: "profile.wheelchair" },
+  { id: "senior", label: "profile.senior" },
 ]
 
 /** The same key and shape PlanTripPage reads once, then clears (see readLandingSearch there). */
@@ -29,6 +31,7 @@ export default function HeroSearch(_props: HeroSearchProps) {
   const [destination, setDestination] = useState("")
   const [profile, setProfile] = useState("standard")
   const navigate = useNavigate()
+  const { t } = useT()
   const profileLabelId = useId()
 
   const handleSubmit = (e: FormEvent) => {
@@ -55,7 +58,7 @@ export default function HeroSearch(_props: HeroSearchProps) {
             <input
               type="text"
               aria-label="From"
-              placeholder="From — your location or an address"
+              placeholder={t("landing.from")}
               value={origin}
               onChange={(e) => setOrigin(e.target.value)}
               className={field}
@@ -66,7 +69,7 @@ export default function HeroSearch(_props: HeroSearchProps) {
             <input
               type="text"
               aria-label="To"
-              placeholder="To — where do you want to go?"
+              placeholder={t("landing.to")}
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
               className={field}
@@ -76,7 +79,7 @@ export default function HeroSearch(_props: HeroSearchProps) {
 
         <div role="group" aria-labelledby={profileLabelId}>
           <p id={profileLabelId} className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-navy-500">
-            Travel Profile
+            {t("landing.profile")}
           </p>
           <div className="flex flex-wrap gap-2">
             {PROFILES.map((p) => (
@@ -90,14 +93,14 @@ export default function HeroSearch(_props: HeroSearchProps) {
                 }`}
               >
                 <ProfileIcon id={p.id} className="h-4 w-4" />
-                {p.label}
+                {t(p.label)}
               </button>
             ))}
           </div>
         </div>
 
         <Button type="submit" fullWidth size="lg" icon={<ArrowRight className="h-4 w-4" />} iconPosition="right">
-          Find Best Routes
+          {t("landing.find")}
         </Button>
       </div>
     </form>

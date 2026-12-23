@@ -3,6 +3,8 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
 import { Award, Bus, ChevronDown, FlaskConical, History, LogOut, Shield, User } from "lucide-react"
 import { useAuthContext } from "../context/AuthContext"
 import Avatar from "./ui/Avatar"
+import LanguageSwitch from "./LanguageSwitch"
+import { useT } from "../i18n/I18nProvider"
 
 /**
  * The top bar. On a desktop it holds the logo, the five main links and the account menu. On a phone (below 768 px) the main
@@ -11,6 +13,7 @@ import Avatar from "./ui/Avatar"
  */
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuthContext()
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -42,22 +45,22 @@ export default function Navbar() {
   // the "For judges" menu beside them, so a rider's bar stays short and calm.
   const navLinks = isAuthenticated
     ? [
-        { to: "/dashboard", label: "Home" },
-        { to: "/plan", label: "Plan Trip" },
-        { to: "/saved-routes", label: "Saved Routes" },
-        { to: "/history", label: "History" },
+        { to: "/dashboard", label: t("nav.home") },
+        { to: "/plan", label: t("nav.plan") },
+        { to: "/saved-routes", label: t("nav.saved") },
+        { to: "/history", label: t("nav.history") },
         ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
       ]
     : // A visitor without an account can plan trips and try the Demo Lab.
       [
-        { to: "/plan", label: "Plan Trip" },
+        { to: "/plan", label: t("nav.plan") },
       ]
   const judgeLinks = isAuthenticated
     ? [
-        { to: "/demo-lab", label: "Demo Lab", note: "See every feature change a real result" },
-        { to: "/research", label: "Research", note: "The ranking model, benchmark and evaluation" },
+        { to: "/demo-lab", label: t("nav.demoLab"), note: t("nav.demoLabNote") },
+        { to: "/research", label: t("nav.research"), note: t("nav.researchNote") },
       ]
-    : [{ to: "/demo-lab", label: "Demo Lab", note: "See every feature change a real result" }]
+    : [{ to: "/demo-lab", label: t("nav.demoLab"), note: t("nav.demoLabNote") }]
   const [judgesOpen, setJudgesOpen] = useState(false)
   const judgesMenuId = useId()
   const judgesButtonRef = useRef<HTMLButtonElement>(null)
@@ -116,7 +119,7 @@ export default function Navbar() {
                     judgeLinks.some((l) => pathname.startsWith(l.to)) ? "bg-white text-navy-900 shadow-card" : "text-navy-600 hover:text-navy-900"
                   }`}
                 >
-                  <Award className="h-3.5 w-3.5" aria-hidden="true" /> For judges
+                  <Award className="h-3.5 w-3.5" aria-hidden="true" /> {t("nav.judges")}
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform ${judgesOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
                 {judgesOpen && (
@@ -136,6 +139,10 @@ export default function Navbar() {
             </nav>
           )}
 
+          {/* Language and account */}
+          <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <LanguageSwitch />
+          </div>
           {/* Account */}
           {isAuthenticated ? (
             <div className="relative">
@@ -183,10 +190,10 @@ export default function Navbar() {
           ) : (
             <div className="flex items-center gap-2">
               <Link to="/login" className="px-4 py-2 text-sm font-medium text-navy-700 transition-colors hover:text-navy-900">
-                Sign In
+                {t("nav.signIn")}
               </Link>
               <Link to="/register" className="rounded-full bg-navy-900 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-navy-800">
-                Get Started
+                {t("nav.getStarted")}
               </Link>
             </div>
           )}

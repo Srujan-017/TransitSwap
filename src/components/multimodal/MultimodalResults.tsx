@@ -9,15 +9,17 @@ import SegmentTimeline from "./SegmentTimeline"
 import WeatherBanner from "./WeatherBanner"
 import Button from "../ui/Button"
 import Badge from "../ui/Badge"
-import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute } from "../../types/multimodal"
+import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute, GroupInfo, MonsoonInfo } from "../../types/multimodal"
 import CompareProfiles from "./CompareProfiles"
 import ExplainRoute from "./ExplainRoute"
 import WeatherEffect from "./WeatherEffect"
 import CrowdCurve from "./CrowdCurve"
 import ExcludedRoutes from "./ExcludedRoutes"
+import MonsoonBanner from "./MonsoonBanner"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
+import { useT } from "../../i18n/I18nProvider"
 
 interface Props {
   routes: MultimodalRoute[]
@@ -58,6 +60,14 @@ interface Props {
   profileLabel?: string
   // Travelling together: what the whole group pays for each route, by route id.
   groupFares?: Record<string, { people: number; total: number; perPerson: number }>
+  // A note above the answer, e.g. the Plan B that Swap Now found.
+  notice?: string
+  // Travel Together: who is in the group and the combined rules.
+  group?: GroupInfo
+  // Monsoon mode: what the rain or riders' flood reports changed.
+  monsoon?: MonsoonInfo
+  // Reports flooding at the trip's start (signed-in riders only).
+  onReportFlood?: (status: "flooded" | "cleared") => Promise<string>
 }
 
 const RETIME_CHOICES = ["08:45", "11:00", "14:30", "21:00"]
@@ -122,7 +132,12 @@ export default function MultimodalResults({
   excludedRoutes,
   profileLabel,
   groupFares,
+  notice,
+  group,
+  monsoon,
+  onReportFlood,
 }: Props) {
+  const { t } = useT()
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
   const [accessibilityIssue, setAccessibilityIssue] = useState("lift_unavailable")
   const [reportMessage, setReportMessage] = useState("")
@@ -205,28 +220,28 @@ export default function MultimodalResults({
     <div className="space-y-2.5">
       {onStartNavigation && (
         <Button variant="go" size="lg" fullWidth onClick={() => onStartNavigation(selected)} icon={<Navigation className="h-4 w-4" />}>
-          Start Journey
+          {t("res.start")}
         </Button>
       )}
       <div className="flex gap-2 [&>*]:flex-1">
         {onSwap && (
           <Button variant="outline" onClick={() => onSwap(selected)} icon={<Shuffle className="h-3.5 w-3.5" />}>
-            Swap
+            {t("res.swap")}
           </Button>
         )}
         {onSaveRoute && (
           <Button variant="outline" onClick={() => void onSaveRoute(selected)} loading={saveRouteStatus === "saving"} icon={<Bookmark className="h-3.5 w-3.5" />}>
-            Save Route
+            {t("res.saveRoute")}
           </Button>
         )}
         {onSaveJourney && (
           <Button variant="outline" onClick={() => void onSaveJourney(selected)} loading={saveStatus === "saving"} icon={<Save className="h-3.5 w-3.5" />}>
-            Save Journey
+            {t("res.saveJourney")}
           </Button>
         )}
         {onSignInToSave && (
           <Button variant="outline" onClick={onSignInToSave} icon={<Bookmark className="h-3.5 w-3.5" />}>
-            Sign in to save
+            {t("res.signInToSave")}
           </Button>
         )}
       </div>
@@ -245,7 +260,7 @@ export default function MultimodalResults({
     selected.profileFit?.reasons?.[0] ??
     (selectedIndex === 0 ? selected.whyFirst?.[0] : undefined) ??
     selected.whyRecommended?.[0]
-  const heroLabel = selectedIndex === 0 ? "Best for you" : `Option ${selectedIndex + 1}`
+  const heroLabel = selectedIndex === 0 ? (group && group.people > 1 ? t("res.bestForGroup") : t("res.bestForYou")) : t("res.option", { n: selectedIndex + 1 })
   const others = routes.map((route, i) => ({ route, i })).filter(({ i }) => i !== selectedIndex)
   const hasWhy = Boolean(
     selected.profileFit || (selected.whyFirst && selected.whyFirst.length) || (selected.whyRecommended && selected.whyRecommended.length) ||
@@ -259,11 +274,41 @@ export default function MultimodalResults({
         <p className="min-w-0 truncate">
           <span className="font-semibold text-navy-800">{origin.name}</span> → <span className="font-semibold text-navy-800">{destination.name}</span>
         </p>
-        <Badge variant="warning" dot className="flex-shrink-0">Real + synthetic data</Badge>
+        <Badge variant="warning" dot className="flex-shrink-0">{t("res.dataBadge")}</Badge>
       </div>
+
+      {/* Travel Together: who the route was planned for, and each combined rule with who needs it */}
+      {group && group.people > 1 && (
+        <section aria-label="Travelling together" className="rounded-panel border border-brand-200 bg-brand-50 px-4 py-3">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-2 text-sm font-semibold text-brand-900 [&::-webkit-details-marker]:hidden">
+              <span className="flex items-start gap-2"><Users className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" /> {t("res.plannedFor", { n: group.people, who: group.description })}</span>
+              <span className="flex-shrink-0 text-xs font-medium text-brand-700 group-open:hidden">{group.rules.length} rules</span>
+            </summary>
+          <ul className="mt-2 space-y-1">
+            {group.rules.map((r) => (
+              <li key={r.rule} className="flex items-start gap-1.5 text-sm text-brand-900">
+                <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+                <span>{r.rule}{r.for.length > 0 && !r.for.includes("everyone") ? <span className="text-brand-700"> — for {r.for.join(", ")}</span> : null}</span>
+              </li>
+            ))}
+          </ul>
+          </details>
+        </section>
+      )}
+
+      {notice && (
+        <p role="status" className="flex items-start gap-2 rounded-panel border border-go-200 bg-go-50 px-4 py-3 text-sm font-medium text-go-900">
+          <Shuffle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <span>{notice}</span>
+        </p>
+      )}
 
       {/* The weather, in one line (the rule and what it changed are under "Why this route?") */}
       <WeatherBanner weather={weatherReport} />
+
+      {/* Monsoon mode: the flooding spots avoided or near the route, and reporting flooding for other riders */}
+      <MonsoonBanner monsoon={monsoon} onReport={onReportFlood} onSignIn={onReportFlood ? undefined : onSignInToSave} placeLabel={origin.name.split(",")[0]} />
 
       {/* The answer */}
       <section aria-label={heroLabel} className="space-y-3">
@@ -281,7 +326,7 @@ export default function MultimodalResults({
       {others.length > 0 && (
         <section aria-labelledby="other-options-heading" className="space-y-2">
           <h2 id="other-options-heading" className="px-1 font-display text-base font-semibold text-navy-800">
-            Other options ({others.length})
+            {t("res.otherOptions", { n: others.length })}
           </h2>
           {others.map(({ route, i }) => (
             <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} />
@@ -296,9 +341,9 @@ export default function MultimodalResults({
       {hasWhy && (
         <details className="group rounded-panel border border-navy-100 bg-white shadow-card">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-display text-base font-semibold text-navy-800 [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-brand-600" aria-hidden="true" /> Why this route?</span>
-            <span className="text-sm font-medium text-brand-700 group-open:hidden">Show</span>
-            <span className="hidden text-sm font-medium text-brand-700 group-open:inline">Hide</span>
+            <span className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-brand-600" aria-hidden="true" /> {t("res.why")}</span>
+            <span className="text-sm font-medium text-brand-700 group-open:hidden">{t("res.show")}</span>
+            <span className="hidden text-sm font-medium text-brand-700 group-open:inline">{t("res.hide")}</span>
           </summary>
           <div className="space-y-4 border-t border-navy-100 px-4 pb-4 pt-4">
             {/* Accessibility profiles: why this route suits the rider (decided by the profile's own rules) */}
@@ -394,9 +439,9 @@ export default function MultimodalResults({
       {/* Timing, crowding, weather and reports for the chosen route */}
       <details className="group rounded-panel border border-navy-100 bg-white shadow-card">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-display text-base font-semibold text-navy-800 [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-2"><Clock className="h-5 w-5 text-brand-600" aria-hidden="true" /> Timing, crowding and reports</span>
-          <span className="text-sm font-medium text-brand-700 group-open:hidden">Show</span>
-          <span className="hidden text-sm font-medium text-brand-700 group-open:inline">Hide</span>
+          <span className="flex items-center gap-2"><Clock className="h-5 w-5 text-brand-600" aria-hidden="true" /> {t("res.timing")}</span>
+          <span className="text-sm font-medium text-brand-700 group-open:hidden">{t("res.show")}</span>
+          <span className="hidden text-sm font-medium text-brand-700 group-open:inline">{t("res.hide")}</span>
         </summary>
         <div className="space-y-4 border-t border-navy-100 px-4 pb-4 pt-4">
       {/* Reliability & Predictive Intelligence */}

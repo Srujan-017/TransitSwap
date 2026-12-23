@@ -11,6 +11,7 @@ import crowdRouter from "./crowd.routes"
 import evaluationRouter from "./evaluation.routes"
 import adminRouter from "./admin.routes"
 import demoRouter from "./demo.routes"
+import floodRouter from "./flood.routes"
 
 const router = Router()
 
@@ -28,6 +29,7 @@ router.use("/evaluation", evaluationRouter)
 router.use("/admin", adminRouter)
 // Demo Lab experiments (judge-demo plan): coverage and the in-memory learning lab.
 router.use("/demo", demoRouter)
+router.use("/flood", floodRouter)
 
 export default router
 
