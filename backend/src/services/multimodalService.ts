@@ -13,6 +13,7 @@ import {
   getStop,
   stationsOnPath,
 } from "../data/transitData"
+import { busShape, metroShape } from "./lineShapes"
 import { routingService } from "./routingService"
 import { accessibilityService } from "./accessibilityService"
 import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
@@ -123,23 +124,18 @@ function line(lat1: number, lng1: number, lat2: number, lng2: number): RouteSegm
   return { type: "LineString", coordinates: [[lng1, lat1], [lng2, lat2]] }
 }
 
-// Bug fix — confirmed visually: metro/bus segments were drawn as a single
-// straight chord between their endpoint coordinates (metroGeometry/
-// busGeometry below), so a route could appear to cut diagonally through a
-// lake or straight across city blocks instead of following any real
-// infrastructure. Reusing the same OSRM-backed roadLeg() the walk/auto legs
-// already use — "driving" is the closest available proxy for a rail/road
-// corridor since OSRM carries no rail geometry — snaps the final, already-
-// selected route's metro/bus segment onto real streets instead. This is
-// purely cosmetic: distanceMeters/durationSeconds/estimatedFare for the
-// segment are computed independently (see metroSegment()/busSegment()
-// below) and are never touched here. Run ONLY on the small final candidate
-// set (after Pareto filtering), never during the exploratory search, so it
-// adds at most one extra OSRM call per metro/bus leg per returned route —
-// not per candidate evaluated. On any OSRM failure it falls back to the
-// existing straight-line geometry, exactly like every other roadLeg() use.
+// Bus and metro lines come from their real road and track (lineShapes.ts). Only a leg without such a shape is still a line
+// from stop to stop; for that one the driving router draws the road. This changes the drawing only (distance, time and fare
+// are worked out in metroSegment()/busSegment()), and runs only on the few routes about to be shown. If the router does not
+// answer, the stop-to-stop line stays.
+function joinsOnlyItsStops(segment: RouteSegment): boolean {
+  const stops = segment.transitDetails?.stopPoints ?? []
+  const points = segment.geometry.coordinates
+  return points.length === stops.length && points.every(([lng, lat], i) => lng === stops[i].longitude && lat === stops[i].latitude)
+}
+
 async function roadSnapTransitSegment(ctx: RoadContext, segment: RouteSegment): Promise<RouteSegment> {
-  if (segment.mode !== "metro" && segment.mode !== "bus") return segment
+  if ((segment.mode !== "metro" && segment.mode !== "bus") || !joinsOnlyItsStops(segment)) return segment
   const leg = await roadLeg(ctx, "driving", segment.from.latitude, segment.from.longitude, segment.to.latitude, segment.to.longitude)
   if (!leg) return segment
   return { ...segment, geometry: leg.geometry }
@@ -150,6 +146,8 @@ async function roadSnapCandidateGeometry(ctx: RoadContext, segments: RouteSegmen
 }
 
 function metroGeometry(stationIds: string[]): RouteSegment["geometry"] {
+  const track = metroShape(stationIds)
+  if (track) return { type: "LineString", coordinates: track }
   return {
     type: "LineString",
     coordinates: stationIds.map((id) => {
@@ -159,7 +157,9 @@ function metroGeometry(stationIds: string[]): RouteSegment["geometry"] {
   }
 }
 
-function busGeometry(stopIds: string[]): RouteSegment["geometry"] {
+function busGeometry(routeId: string, stopIds: string[]): RouteSegment["geometry"] {
+  const road = busShape(routeId, stopIds[0], stopIds[stopIds.length - 1])
+  if (road) return { type: "LineString", coordinates: road }
   return {
     type: "LineString",
     coordinates: stopIds.map((id) => {
@@ -692,7 +692,7 @@ function busSegment(fromStop: (typeof BUS_STOPS)[0], toStop: (typeof BUS_STOPS)[
     durationSeconds,
     estimatedFare: fare,
     instruction: `Take bus ${selected.route.number}${towards ? ` (towards ${towards})` : ""} from ${fromStop.name} to ${toStop.name}`,
-    geometry: busGeometry(selected.stopPath),
+    geometry: busGeometry(selected.route.id, selected.stopPath),
     transitDetails: {
       lineName: selected.route.name,
       lineColor: "#16a34a",

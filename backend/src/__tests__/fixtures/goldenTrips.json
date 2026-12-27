@@ -178,26 +178,26 @@
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
   "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 51 min, Rs 99, walk 0 m, 2 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 54 min, Rs 63, walk 277 m, 1 change(s)"
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)",
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 64 min, Rs 63, walk 277 m, 1 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|fastest|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 51 min, Rs 99, walk 0 m, 2 change(s)",
-  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)"
+  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)",
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|cheapest|heavy_rain": [
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 54 min, Rs 63, walk 277 m, 1 change(s)",
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 64 min, Rs 63, walk 277 m, 1 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 51 min, Rs 99, walk 0 m, 2 change(s)",
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|comfort|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 54 min, Rs 63, walk 277 m, 1 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 51 min, Rs 99, walk 0 m, 2 change(s)"
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 64 min, Rs 63, walk 277 m, 1 change(s)",
+  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|wheelchair|heavy_rain": [
   "accessible_cab 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | accessible_cab 244 m Majestic Metro > Majestic Kempegowda Bus Station || 83 min, Rs 273, walk 0 m, 3 change(s)",
@@ -419,11 +419,11 @@
  "04 Whitefield Metro Station > Baiyappanahalli Metro Station|standard|heavy_rain": [
   "auto 2150 m Whitefield Metro Station > Kadugodi Tree Park Metro | metro  Kadugodi Tree Park Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 42 min, Rs 99, walk 86 m, 1 change(s)",
   "auto 3293 m Whitefield Metro Station > Sri Sathya Sai Hospital Metro | metro  Sri Sathya Sai Hospital Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 42 min, Rs 119, walk 86 m, 1 change(s)",
-  "auto 2150 m Whitefield Metro Station > Kadugodi Tree Park Metro | metro  Kadugodi Tree Park Metro > Benniganahalli Metro | auto 2160 m Benniganahalli Metro > Baiyappanahalli Metro Station || 48 min, Rs 138, walk 0 m, 2 change(s)",
   "auto 12914 m Whitefield Metro Station > Baiyappanahalli Metro Station || 53 min, Rs 232, walk 0 m, 0 change(s)",
   "auto 3293 m Whitefield Metro Station > Sri Sathya Sai Hospital Metro | metro  Sri Sathya Sai Hospital Metro > Benniganahalli Metro | auto 2160 m Benniganahalli Metro > Baiyappanahalli Metro Station || 47 min, Rs 148, walk 0 m, 2 change(s)",
+  "auto 2150 m Whitefield Metro Station > Kadugodi Tree Park Metro | metro  Kadugodi Tree Park Metro > Benniganahalli Metro | auto 2160 m Benniganahalli Metro > Baiyappanahalli Metro Station || 48 min, Rs 138, walk 0 m, 2 change(s)",
   "walking 101 m Whitefield Metro Station > White Field Post Office | bus 333-E White Field Post Office > Kadugodi Bus Stand | walking 80 m Kadugodi Bus Stand > Whitefield Metro | metro  Whitefield Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 60 min, Rs 88, walk 267 m, 1 change(s)",
-  "walking 101 m Whitefield Metro Station > White Field Post Office | bus SBS-1K White Field Post Office > Trinity Metro Station (Halasuru) | walking 28 m Trinity Metro Station (Halasuru) > Trinity Metro | metro  Trinity Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 79 min, Rs 68, walk 215 m, 1 change(s)"
+  "walking 101 m Whitefield Metro Station > White Field Post Office | bus SBS-1K White Field Post Office > Trinity Metro Station (Halasuru) | walking 28 m Trinity Metro Station (Halasuru) > Trinity Metro | metro  Trinity Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 89 min, Rs 68, walk 215 m, 1 change(s)"
  ],
  "04 Whitefield Metro Station > Baiyappanahalli Metro Station|fastest|heavy_rain": [
   "auto 2150 m Whitefield Metro Station > Kadugodi Tree Park Metro | metro  Kadugodi Tree Park Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 42 min, Rs 99, walk 86 m, 1 change(s)",
@@ -432,7 +432,7 @@
   "auto 2150 m Whitefield Metro Station > Kadugodi Tree Park Metro | metro  Kadugodi Tree Park Metro > Benniganahalli Metro | auto 2160 m Benniganahalli Metro > Baiyappanahalli Metro Station || 48 min, Rs 138, walk 0 m, 2 change(s)"
  ],
  "04 Whitefield Metro Station > Baiyappanahalli Metro Station|cheapest|heavy_rain": [
-  "walking 101 m Whitefield Metro Station > White Field Post Office | bus SBS-1K White Field Post Office > Trinity Metro Station (Halasuru) | walking 28 m Trinity Metro Station (Halasuru) > Trinity Metro | metro  Trinity Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 79 min, Rs 68, walk 215 m, 1 change(s)",
+  "walking 101 m Whitefield Metro Station > White Field Post Office | bus SBS-1K White Field Post Office > Trinity Metro Station (Halasuru) | walking 28 m Trinity Metro Station (Halasuru) > Trinity Metro | metro  Trinity Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 89 min, Rs 68, walk 215 m, 1 change(s)",
   "auto 2150 m Whitefield Metro Station > Kadugodi Tree Park Metro | metro  Kadugodi Tree Park Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 42 min, Rs 99, walk 86 m, 1 change(s)",
   "auto 3293 m Whitefield Metro Station > Sri Sathya Sai Hospital Metro | metro  Sri Sathya Sai Hospital Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 42 min, Rs 119, walk 86 m, 1 change(s)",
   "walking 101 m Whitefield Metro Station > White Field Post Office | bus 333-E White Field Post Office > Kadugodi Bus Stand | walking 80 m Kadugodi Bus Stand > Whitefield Metro | metro  Whitefield Metro > Baiyappanahalli Metro | walking 86 m Baiyappanahalli Metro > Baiyappanahalli Metro Station || 60 min, Rs 88, walk 267 m, 1 change(s)"
@@ -2207,14 +2207,14 @@
  ],
  "24 Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away)|standard|heavy_rain": [
   "auto 10888 m Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away) || 55 min, Rs 196, walk 0 m, 0 change(s)",
-  "auto 1559 m Near Koramangala Canara Bank (~320m away) > Madivala (Madiwala) | bus 500-CA Madivala (Madiwala) > Kalamandira Marathahalli Bridge | auto 432 m Kalamandira Marathahalli Bridge > Near Kalamandira Marathahalli Bridge (~360m away) || 84 min, Rs 107, walk 0 m, 2 change(s)"
+  "auto 1559 m Near Koramangala Canara Bank (~320m away) > Madivala (Madiwala) | bus 500-CA Madivala (Madiwala) > Kalamandira Marathahalli Bridge | auto 432 m Kalamandira Marathahalli Bridge > Near Kalamandira Marathahalli Bridge (~360m away) || 94 min, Rs 107, walk 0 m, 2 change(s)"
  ],
  "24 Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away)|fastest|heavy_rain": [
   "auto 10888 m Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away) || 55 min, Rs 196, walk 0 m, 0 change(s)",
-  "auto 1559 m Near Koramangala Canara Bank (~320m away) > Madivala (Madiwala) | bus 500-CA Madivala (Madiwala) > Kalamandira Marathahalli Bridge | auto 432 m Kalamandira Marathahalli Bridge > Near Kalamandira Marathahalli Bridge (~360m away) || 84 min, Rs 107, walk 0 m, 2 change(s)"
+  "auto 1559 m Near Koramangala Canara Bank (~320m away) > Madivala (Madiwala) | bus 500-CA Madivala (Madiwala) > Kalamandira Marathahalli Bridge | auto 432 m Kalamandira Marathahalli Bridge > Near Kalamandira Marathahalli Bridge (~360m away) || 94 min, Rs 107, walk 0 m, 2 change(s)"
  ],
  "24 Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away)|cheapest|heavy_rain": [
-  "auto 1559 m Near Koramangala Canara Bank (~320m away) > Madivala (Madiwala) | bus 500-CA Madivala (Madiwala) > Kalamandira Marathahalli Bridge | auto 432 m Kalamandira Marathahalli Bridge > Near Kalamandira Marathahalli Bridge (~360m away) || 84 min, Rs 107, walk 0 m, 2 change(s)",
+  "auto 1559 m Near Koramangala Canara Bank (~320m away) > Madivala (Madiwala) | bus 500-CA Madivala (Madiwala) > Kalamandira Marathahalli Bridge | auto 432 m Kalamandira Marathahalli Bridge > Near Kalamandira Marathahalli Bridge (~360m away) || 94 min, Rs 107, walk 0 m, 2 change(s)",
   "auto 10888 m Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away) || 55 min, Rs 196, walk 0 m, 0 change(s)"
  ],
  "24 Near Koramangala Canara Bank (~320m away) > Near Kalamandira Marathahalli Bridge (~360m away)|comfort|heavy_rain": [

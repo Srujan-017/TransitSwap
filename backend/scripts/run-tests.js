@@ -108,6 +108,7 @@ const ALL_ENTRIES = [
   // Upgrade plan, task 1: the split test run loses no test, and recorded answers only change on purpose.
   "src/__tests__/testShards.test.ts",
   "src/__tests__/goldenTrips.test.ts",
+  "src/__tests__/lineShapes.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test
