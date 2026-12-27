@@ -21,14 +21,27 @@ function assert(condition: boolean, msg: string): void {
 }
 const DELAY_MS = 200
 const asked: string[] = []
+/** When each question was asked and answered. */
+const waits: Array<{ from: number; to: number }> = []
+/** The most questions that were asked strictly one after another (it does not depend on how fast the computer is). */
+function longestRow(): number {
+  let inRow = 0, end = -Infinity
+  for (const wait of [...waits].sort((a, b) => a.to - b.to)) if (wait.from >= end) { inRow++; end = wait.to }
+  return inRow
+}
 
 /** Every question to the database takes 0.2 s longer, as on the live site. */
 function slowDatabase(): () => void {
   const query = mongoose.Query.prototype as any, aggregate = mongoose.Aggregate.prototype as any
   const [find, group] = [query.exec, aggregate.exec]
-  const wait = () => new Promise((resolve) => setTimeout(resolve, DELAY_MS))
-  query.exec = async function (...args: unknown[]) { asked.push(`${this.model.modelName} ${this.op} ${JSON.stringify(this.getFilter()).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time")} ${JSON.stringify(this._fields ?? {})}`); await wait(); return find.apply(this, args) }
-  aggregate.exec = async function (...args: unknown[]) { asked.push(`${this._model.modelName} aggregate ${JSON.stringify(this.pipeline())}`); await wait(); return group.apply(this, args) }
+  const timed = async (ask: () => Promise<unknown>) => {
+    const wait = { from: performance.now(), to: Infinity }
+    waits.push(wait)
+    await new Promise((resolve) => setTimeout(resolve, DELAY_MS))
+    try { return await ask() } finally { wait.to = performance.now() }
+  }
+  query.exec = async function (...args: unknown[]) { asked.push(`${this.model.modelName} ${this.op} ${JSON.stringify(this.getFilter()).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time")} ${JSON.stringify(this._fields ?? {})}`); return timed(() => find.apply(this, args)) }
+  aggregate.exec = async function (...args: unknown[]) { asked.push(`${this._model.modelName} aggregate ${JSON.stringify(this.pipeline())}`); return timed(() => group.apply(this, args)) }
   return () => { query.exec = find; aggregate.exec = group }
 }
 
@@ -57,12 +70,11 @@ async function run() {
   try {
     for (const profile of ["standard", "wheelchair"] as const) {
       asked.length = 0
-      const t0 = performance.now()
+      waits.length = 0
       await planTrip({ ...trip, profile })
-      const took = performance.now() - t0
       const twice = [...new Set(asked.filter((q, i) => asked.indexOf(q) !== i))]
       assert(asked.length > 0 && twice.length === 0, `${profile}: no question twice (${twice.length} repeated, e.g. ${twice[0]?.slice(0, 120)})`)
-      assert(took < 4 * DELAY_MS, `${profile}: a plan waits for at most about three questions in a row (${Math.round(took)} ms; one question ${DELAY_MS} ms)`)
+      assert(longestRow() <= 3, `${profile}: at most three questions one after another (${longestRow()} of ${asked.length})`)
     }
     asked.length = 0
     await compareProfiles({ ...trip, profile: "standard" })
