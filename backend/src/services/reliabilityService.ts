@@ -192,12 +192,17 @@ export const reliabilityService = {
       }
     }
 
+    // Every transfer's delay history, asked for together.
+    const delayStatsOf = await Promise.all(route.segments.slice(0, -1).map((segA, i) =>
+      segA.mode !== "walking" || route.segments[i + 1].mode !== "walking" ? historicalReliabilityService.getHistoricalDelayStats(segA.mode, route.id) : null))
+
     // Find transfer points (non-walking or walking-to-transit transitions)
     for (let i = 0; i < route.segments.length - 1; i++) {
       const segA = route.segments[i]
       const segB = route.segments[i + 1]
 
-      if (segA.mode !== "walking" || segB.mode !== "walking") {
+      const delayStats = delayStatsOf[i]
+      if (delayStats) {
         const transferStation = segA.to.name
         // Buffer minutes — DEMO FALLBACK assumptions when no real schedule buffer
         // is available on the segment (bus=6, metro=4, other=5 minutes).
@@ -214,7 +219,6 @@ export const reliabilityService = {
         // immediately re-querying the exact same (mode, routeId) for the
         // joint whole-journey simulation below (PROJECT_MASTER_PLAN.md §26 P2:
         // "a duplicate getHistoricalDelayStats query" per transfer).
-        const delayStats = await historicalReliabilityService.getHistoricalDelayStats(segA.mode, route.id)
 
         // Per-transfer empirical risk (used for the per-transfer display below)
         const mcResult = await historicalReliabilityService.runDataDrivenMonteCarlo(

@@ -1,6 +1,7 @@
 import mongoose from "mongoose"
 import { JourneyObservation, type IJourneyObservation } from "../../models/JourneyObservation"
 import { parseLocalDateTime } from "../../utils/dateTime"
+import { oncePerPlan } from "../../utils/planScope"
 import { createSeededRandom, seededGaussianNoise } from "../ml/seededRandom"
 
 export interface HistoricalErrorStats {
@@ -144,6 +145,16 @@ async function aggregateErrorStats(filter: Record<string, unknown>): Promise<Err
     isSyntheticDemoData: doc.anySynthetic === 1,
   }
 }
+
+const errorStatsOf = (filter: Record<string, unknown>) => oncePerPlan(`errors ${JSON.stringify(filter)}`, () => aggregateErrorStats(filter))
+
+/** The most recent observations' delays. */
+const recentDelays = (filter: Record<string, unknown>) => oncePerPlan(`delays ${JSON.stringify(filter)}`, () => JourneyObservation.find(filter)
+  .select("delayMinutes errorMinutes isSyntheticDemoData")
+  .sort({ createdAt: -1 })
+  .limit(MAX_DELAY_SAMPLE_SIZE)
+  .lean()
+  .exec())
 
 // In-memory fallback dataset for offline / unauthenticated demo mode
 const memoryObservations: Array<{
@@ -292,9 +303,15 @@ export const historicalReliabilityService = {
 
     if (mongoose.connection.readyState === 1) {
       try {
+        // The three levels are asked for together (each once per plan): one wait instead of up to three.
+        const [routeAgg, modeAgg, overallAgg] = await Promise.all([
+          routeId ? errorStatsOf({ routeId }) : null,
+          transportMode ? errorStatsOf({ transportMode }) : null,
+          errorStatsOf({}),
+        ])
+
         // Hierarchical Fallback Step 1: Route-specific historical data
         if (routeId) {
-          const routeAgg = await aggregateErrorStats({ routeId })
           if (routeAgg && routeAgg.count >= MINIMUM_SAMPLE_THRESHOLD) {
             agg = routeAgg
             groupingLevel = "route_specific"
@@ -303,7 +320,6 @@ export const historicalReliabilityService = {
 
         // Hierarchical Fallback Step 2: Mode-specific historical data
         if (!agg && transportMode) {
-          const modeAgg = await aggregateErrorStats({ transportMode })
           if (modeAgg && modeAgg.count >= MINIMUM_SAMPLE_THRESHOLD) {
             agg = modeAgg
             groupingLevel = "mode_specific"
@@ -312,7 +328,6 @@ export const historicalReliabilityService = {
 
         // Hierarchical Fallback Step 3: Overall transit historical data
         if (!agg) {
-          const overallAgg = await aggregateErrorStats({})
           if (overallAgg && overallAgg.count >= MINIMUM_SAMPLE_THRESHOLD) {
             agg = overallAgg
             groupingLevel = "overall_transit"
@@ -581,12 +596,14 @@ export const historicalReliabilityService = {
 
     if (mongoose.connection.readyState === 1) {
       try {
+        const [routeObs, modeObs, allObs] = await Promise.all([
+          routeId ? recentDelays({ routeId }) : [],
+          transportMode ? recentDelays({ transportMode }) : [],
+          recentDelays({}),
+        ])
+
         // Hierarchical Fallback Step 1: Route-specific historical delays
         if (routeId) {
-          const routeObs = await JourneyObservation.find({ routeId })
-            .select("delayMinutes errorMinutes isSyntheticDemoData")
-            .sort({ createdAt: -1 })
-            .limit(MAX_DELAY_SAMPLE_SIZE)
           if (routeObs.length >= MINIMUM_SAMPLE_THRESHOLD) {
             rawDelays = routeObs.map((o) => typeof o.delayMinutes === "number" ? o.delayMinutes : Math.max(0, o.errorMinutes))
             groupingLevel = "route_specific"
@@ -596,10 +613,6 @@ export const historicalReliabilityService = {
 
         // Hierarchical Fallback Step 2: Mode-specific historical delays
         if (rawDelays.length < MINIMUM_SAMPLE_THRESHOLD && transportMode) {
-          const modeObs = await JourneyObservation.find({ transportMode })
-            .select("delayMinutes errorMinutes isSyntheticDemoData")
-            .sort({ createdAt: -1 })
-            .limit(MAX_DELAY_SAMPLE_SIZE)
           if (modeObs.length >= MINIMUM_SAMPLE_THRESHOLD) {
             rawDelays = modeObs.map((o) => typeof o.delayMinutes === "number" ? o.delayMinutes : Math.max(0, o.errorMinutes))
             groupingLevel = "mode_specific"
@@ -613,10 +626,6 @@ export const historicalReliabilityService = {
         // and §13 both call out — it now pulls at most the MAX_DELAY_SAMPLE_SIZE
         // most recent observations, same as the two more specific fallbacks above.
         if (rawDelays.length < MINIMUM_SAMPLE_THRESHOLD) {
-          const allObs = await JourneyObservation.find()
-            .select("delayMinutes errorMinutes isSyntheticDemoData")
-            .sort({ createdAt: -1 })
-            .limit(MAX_DELAY_SAMPLE_SIZE)
           if (allObs.length >= MINIMUM_SAMPLE_THRESHOLD) {
             rawDelays = allObs.map((o) => typeof o.delayMinutes === "number" ? o.delayMinutes : Math.max(0, o.errorMinutes))
             groupingLevel = "overall_transit"

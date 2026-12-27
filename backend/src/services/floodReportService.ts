@@ -1,4 +1,5 @@
 import mongoose from "mongoose"
+import { oncePerPlan } from "../utils/planScope"
 import { FloodReport } from "../models/FloodReport"
 import { AppError } from "../middleware/errorHandler"
 import { FLOOD_SPOTS, type ReportedFlood } from "./floodService"
@@ -79,6 +80,10 @@ export const floodReportService = {
   /** Live flooded places (empty without a database: nothing has been reported). */
   async liveFloods(now = new Date()): Promise<ReportedFlood[]> {
     if (mongoose.connection.readyState !== 1) return []
+    return oncePerPlan("floods", () => this.readLiveFloods(now))
+  },
+
+  async readLiveFloods(now: Date): Promise<ReportedFlood[]> {
     try {
       const since = new Date(now.getTime() - FLOOD_REPORT_LIFETIME_MS)
       const docs = await FloodReport.find({ reportedAt: { $gte: since } }).sort({ reportedAt: 1 }).limit(500).populate("userId", "role").lean()

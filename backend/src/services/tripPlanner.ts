@@ -9,6 +9,7 @@ import { transitDnaService } from "./transitDnaService"
 import { explainFirst, mlPreferenceService, scoreCandidates } from "./ml/mlPreferenceService"
 import { sustainabilityService } from "./sustainabilityService"
 import { parseLocalDateTime } from "../utils/dateTime"
+import { oncePerPlan, withPlanScope } from "../utils/planScope"
 import { describeRoute } from "../utils/routeDescription"
 import { AppError } from "../middleware/errorHandler"
 import {
@@ -432,8 +433,14 @@ export interface PlanOptions {
  * so the HTTP endpoint and the offline test matrix run exactly the same code.
  * Throws AppError (404) when no route exists or every route is excluded.
  */
-export async function planTrip(body: MultimodalRequest, options: PlanOptions = {}): Promise<TripPlan> {
+export function planTrip(body: MultimodalRequest, options: PlanOptions = {}): Promise<TripPlan> {
+  return withPlanScope(() => planWithin(body, options))
+}
+
+async function planWithin(body: MultimodalRequest, options: PlanOptions): Promise<TripPlan> {
   {
+    // What every plan needs from the database, asked for together at the start (see utils/planScope.ts); used further down.
+    void Promise.allSettled([floodReportService.liveFloods(), accessibilityService.getInactiveStationIds(), accessibilityService.listStations(), accessibilityService.liveStatus()])
     const profile = body.profile ?? "standard"
     // The time the rider will actually be at the stations — the chosen departure
     // time, or now — against which historical crowd data is matched (B4).
@@ -506,7 +513,7 @@ export async function planTrip(body: MultimodalRequest, options: PlanOptions = {
 
     if (authUserId && mongoose.connection.readyState === 1) {
       try {
-        const dbUser = await User.findById(authUserId)
+        const dbUser = await oncePerPlan(`user ${authUserId}`, () => User.findById(authUserId).exec())
         if (dbUser?.preferences) {
           userPreferences = dbUser.preferences
         }
@@ -568,13 +575,11 @@ export async function planTrip(body: MultimodalRequest, options: PlanOptions = {
         enrichedRoute.reliability = reliabilityService.calculateReliability(enrichedRoute)
 
         // Data-driven 90% prediction interval derived from historical journey duration prediction errors
-        enrichedRoute.confidenceInterval = await reliabilityService.calculateConfidenceInterval(
-          enrichedRoute,
-          body.departureTime,
-        )
-
-        // Data-Driven Monte Carlo simulation (1,000 empirical trials over historical delay distribution)
-        enrichedRoute.missedConnectionRisk = await reliabilityService.calculateMissedConnectionRisk(enrichedRoute)
+        // and Data-Driven Monte Carlo simulation (1,000 empirical trials over historical delay distribution)
+        ;[enrichedRoute.confidenceInterval, enrichedRoute.missedConnectionRisk] = await Promise.all([
+          reliabilityService.calculateConfidenceInterval(enrichedRoute, body.departureTime),
+          reliabilityService.calculateMissedConnectionRisk(enrichedRoute),
+        ])
 
         // Smart departure suggestion — null when no departure time was supplied,
         // so the frontend can honestly ask the user to pick one.
@@ -890,7 +895,11 @@ export function explainDifference(profile: string, route: ComparedRoute, standar
  * Plans the same trip for every profile (the real pipeline, one profile at a time) and says, per profile, what it chose,
  * which rules it applied, what it ruled out and how that differs from Standard.
  */
-export async function compareProfiles(body: MultimodalRequest, options: { userId?: string } = {}): Promise<{ rows: ProfileComparisonRow[]; distinctBestRoutes: number; weather?: WeatherReport }> {
+export function compareProfiles(body: MultimodalRequest, options: { userId?: string } = {}): ReturnType<typeof compareWithin> {
+  return withPlanScope(() => compareWithin(body, options))
+}
+
+async function compareWithin(body: MultimodalRequest, options: { userId?: string }): Promise<{ rows: ProfileComparisonRow[]; distinctBestRoutes: number; weather?: WeatherReport }> {
   const rows: ProfileComparisonRow[] = []
   const raws: Record<string, EnrichedRoute | undefined> = {}
   let weather: WeatherReport | undefined

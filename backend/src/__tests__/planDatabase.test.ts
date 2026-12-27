@@ -1,0 +1,74 @@
+process.env.WEATHER_SOURCE = "clear"
+import mongoose from "mongoose"
+import { compareProfiles, planTrip } from "../services/tripPlanner"
+import { setMultimodalRoadLegProviderForTesting } from "../services/multimodalService"
+import { oncePerPlan, withPlanScope } from "../utils/planScope"
+import { ensureDbConnected } from "./helpers/testApp"
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { offlineProvider } = require("../../scripts/generate-accessibility-paper-data")
+
+/**
+ * Upgrade plan, task 5: on the live site the database is far from the server, so every question costs about 0.2 s. A plan
+ * used to ask about 20, one after another and many of them twice. Now no question is asked twice and they overlap.
+ */
+let passed = 0
+let failed = 0
+function assert(condition: boolean, msg: string): void {
+  if (condition) { passed++; return }
+  failed++
+  console.error(`   ❌ FAILED: ${msg}`)
+}
+const DELAY_MS = 200
+const asked: string[] = []
+
+/** Every question to the database takes 0.2 s longer, as on the live site. */
+function slowDatabase(): () => void {
+  const query = mongoose.Query.prototype as any, aggregate = mongoose.Aggregate.prototype as any
+  const [find, group] = [query.exec, aggregate.exec]
+  const wait = () => new Promise((resolve) => setTimeout(resolve, DELAY_MS))
+  query.exec = async function (...args: unknown[]) { asked.push(`${this.model.modelName} ${this.op} ${JSON.stringify(this.getFilter()).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time")} ${JSON.stringify(this._fields ?? {})}`); await wait(); return find.apply(this, args) }
+  aggregate.exec = async function (...args: unknown[]) { asked.push(`${this._model.modelName} aggregate ${JSON.stringify(this.pipeline())}`); await wait(); return group.apply(this, args) }
+  return () => { query.exec = find; aggregate.exec = group }
+}
+
+async function run() {
+  console.log("🧪 Running plan database tests...\n")
+  let loads = 0
+  const load = async () => ++loads
+  await withPlanScope(async () => {
+    await Promise.all([oncePerPlan("a", load), withPlanScope(() => oncePerPlan("a", load))])
+    assert(loads === 1, "inside one plan, and the plans it makes, the same question is asked once")
+    await oncePerPlan("fails", async () => { throw new Error("down") }).catch(() => undefined)
+    assert((await oncePerPlan("fails", async () => "back")) === "back", "a failed question is asked again")
+  })
+  await withPlanScope(() => oncePerPlan("a", load))
+  await oncePerPlan("a", load)
+  assert(loads === 3, "the next plan asks again, so nothing goes stale")
+
+  if (!(await ensureDbConnected())) { console.log("⚠️  SKIPPED the rest — no database available"); process.exit(failed ? 1 : 0) }
+  setMultimodalRoadLegProviderForTesting(offlineProvider)
+  const trip = {
+    origin: { name: "Silk Board Junction", latitude: 12.9172, longitude: 77.6232 }, destination: { name: "Majestic Kempegowda Bus Station", latitude: 12.9767, longitude: 77.5713 },
+    departureTime: "2026-12-28T08:45", weather: "clear" as const,
+  }
+  await planTrip({ ...trip, profile: "standard" }) // builds the stop graph and the indexes
+  const restore = slowDatabase()
+  try {
+    for (const profile of ["standard", "wheelchair"] as const) {
+      asked.length = 0
+      const t0 = performance.now()
+      await planTrip({ ...trip, profile })
+      const took = performance.now() - t0
+      const twice = [...new Set(asked.filter((q, i) => asked.indexOf(q) !== i))]
+      assert(asked.length > 0 && twice.length === 0, `${profile}: no question twice (${twice.length} repeated, e.g. ${twice[0]?.slice(0, 120)})`)
+      assert(took < 4 * DELAY_MS, `${profile}: a plan waits for at most about three questions in a row (${Math.round(took)} ms; one question ${DELAY_MS} ms)`)
+    }
+    asked.length = 0
+    await compareProfiles({ ...trip, profile: "standard" })
+    assert(new Set(asked).size === asked.length, `comparing all profiles asks each question once (${asked.length} asked, ${new Set(asked).size} different)`)
+  } finally { restore() }
+  console.log(failed === 0 ? `\n🎉 ALL ${passed} PLAN DATABASE CHECKS PASSED!` : `\n⚠️  ${passed} PASSED, ${failed} FAILED`)
+  process.exit(failed === 0 ? 0 : 1)
+}
+run().catch((e) => { console.error(e); process.exit(1) })

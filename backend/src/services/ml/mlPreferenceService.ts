@@ -1,5 +1,6 @@
 import type { ScoreContribution } from "../../types/intelligence"
 import mongoose from "mongoose"
+import { oncePerPlan } from "../../utils/planScope"
 import { PairwisePreference } from "../../models/PreferencePair"
 import { UserPreferenceModel } from "../../models/UserPreferenceModel"
 import { extractRouteFeatures, FEATURE_NAMES, type RouteFeatureVector } from "./featureExtractor"
@@ -454,7 +455,7 @@ export const mlPreferenceService = {
     }
 
     try {
-      const stored = await UserPreferenceModel.findOne({ userId })
+      const stored = await oncePerPlan(`model ${userId}`, () => UserPreferenceModel.findOne({ userId }).exec())
       if (stored && stored.isPersonalized && stored.sampleCount >= 5) {
         // Phase 7 fix (P1-6) — explicit preferences (prioritize, walkingTolerance,
         // budgetPreference) were previously applied only on the non-personalized
@@ -493,7 +494,7 @@ export const mlPreferenceService = {
     // Not personalised yet: say how far along the rider is.
     let collected = 0
     try {
-      collected = await PairwisePreference.countDocuments({ userId })
+      collected = await oncePerPlan(`choices ${userId}`, () => PairwisePreference.countDocuments({ userId }).exec())
     } catch {
       collected = 0
     }

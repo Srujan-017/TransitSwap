@@ -7,6 +7,7 @@ import { groupFare, mergePolicies, normaliseTravellers } from "./groupPolicy"
 import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
 import { multimodalService } from "./multimodalService"
 import { idForName } from "./swapService"
+import { withPlanScope } from "../utils/planScope"
 import { planTrip } from "./tripPlanner"
 import { assessWeather, weatherService } from "./weatherService"
 
@@ -74,7 +75,7 @@ const shape = (legs: Array<{ mode: string; from: { name: string }; to: { name: s
   legs.filter((l) => l.mode !== "walking").map((l) => `${l.mode}:${l.from.name}>${l.to.name}`).join("|")
 
 /** When the rider reaches the start of each leg, when each bus is due, and when the trip ends. */
-function clockOf(legs: FailSafeLeg[], start: number) {
+export function clockOf(legs: FailSafeLeg[], start: number) {
   let at = start
   const reach: number[] = [], due: Array<number | undefined> = []
   for (const leg of legs) {
@@ -89,7 +90,7 @@ function clockOf(legs: FailSafeLeg[], start: number) {
   return { reach, due, end: at }
 }
 
-function busesFrom(leg: FailSafeLeg, notBefore: number) {
+export function busesFrom(leg: FailSafeLeg, notBefore: number) {
   const from = idForName(leg.from.name), to = idForName(leg.to.name)
   return leg.routeId && from && to ? nextBuses(leg.routeId, from, to, new Date(notBefore), 1) : []
 }
@@ -103,7 +104,11 @@ async function someAtOnce<T>(jobs: Array<() => Promise<T>>, atOnce: number): Pro
   return out
 }
 
-export async function checkFailSafe(request: FailSafeRequest, options: { userId?: string } = {}): Promise<FailSafeReport> {
+export function checkFailSafe(request: FailSafeRequest, options: { userId?: string } = {}): Promise<FailSafeReport> {
+  return withPlanScope(() => checkWithin(request, options))
+}
+
+async function checkWithin(request: FailSafeRequest, options: { userId?: string }): Promise<FailSafeReport> {
   const { legs, ...trip } = request
   const start = (parseLocalDateTime(trip.departureTime) ?? new Date()).getTime()
   const clock = clockOf(legs, start)

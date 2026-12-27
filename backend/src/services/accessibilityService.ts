@@ -1,4 +1,5 @@
 import mongoose from "mongoose"
+import { oncePerPlan } from "../utils/planScope"
 import { Accessibility } from "../models/Accessibility"
 import { AccessibilityReport } from "../models/AccessibilityReport"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
@@ -17,10 +18,9 @@ import type { MultimodalRoute } from "../types/multimodal"
 
 function normalizeRecord(record: AccessibilityRecord | { toObject(): unknown }): AccessibilityRecord {
   if ("toObject" in record) {
-    const raw = record.toObject() as AccessibilityRecord & { lastVerified: Date }
-    return { ...raw, lastVerified: new Date(raw.lastVerified).toISOString().slice(0, 10) }
+    return normalizeRecord(record.toObject() as AccessibilityRecord)
   }
-  return record
+  return { ...record, lastVerified: new Date(record.lastVerified).toISOString().slice(0, 10) }
 }
 
 function matchRecordByName(name: string, records: AccessibilityRecord[]) {
@@ -587,7 +587,7 @@ export function applyLiveStatus(
 export const accessibilityService = {
   async listStations(): Promise<AccessibilityRecord[]> {
     if (mongoose.connection.readyState === 1) {
-      const stored = await Accessibility.find().sort({ stationName: 1 })
+      const stored = await oncePerPlan("stations", () => Accessibility.find().sort({ stationName: 1 }).lean<Array<AccessibilityRecord & { active?: boolean }>>().exec())
       // Phase 4 fix (B4) — a station an admin deactivated (active === false)
       // is excluded from the records this service hands out. Checked against
       // the raw (unfiltered) stored.length above, so "every station happens
@@ -623,7 +623,7 @@ export const accessibilityService = {
   async getInactiveStationIds(): Promise<Set<string>> {
     if (mongoose.connection.readyState !== 1) return new Set()
     try {
-      const inactive = await Accessibility.find({ active: false }).select("stationId")
+      const inactive = await oncePerPlan("inactive-stations", () => Accessibility.find({ active: false }).select("stationId").lean().exec())
       return new Set(inactive.map((r) => r.stationId))
     } catch {
       return new Set()
@@ -721,6 +721,10 @@ export const accessibilityService = {
   /** Each station's live issues from rider reports (no database: none). */
   async liveStatus(now = new Date()): Promise<Map<string, LiveStationStatus>> {
     if (mongoose.connection.readyState !== 1) return new Map()
+    return oncePerPlan("live-stations", () => this.readLiveStatus(now))
+  },
+
+  async readLiveStatus(now: Date): Promise<Map<string, LiveStationStatus>> {
     try {
       const reports = await AccessibilityReport.find({
         status: { $in: ["pending", "confirmed"] },
@@ -738,7 +742,7 @@ export const accessibilityService = {
     options: { simulateOutages?: Array<{ stationId: string; issue: string }> } = {},
   ) {
     // The records as they are right now: rider reports and any what-if outage applied (never stored).
-    const records = applyLiveStatus(await this.listStations(), await this.liveStatus(), options.simulateOutages ?? [])
+    const records = applyLiveStatus(...(await Promise.all([this.listStations(), this.liveStatus()])), options.simulateOutages ?? [])
     const evaluated = await Promise.all(routes.map(async (route) => ({ route, evaluation: await this.evaluateRoute(route, profile, records) })))
     return {
       feasible: evaluated
