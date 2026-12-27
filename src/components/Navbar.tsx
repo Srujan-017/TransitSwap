@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
-import { Award, Bus, ChevronDown, FlaskConical, History, LogOut, Shield, User } from "lucide-react"
+import { Accessibility, Award, Bus, ChevronDown, FlaskConical, History, LogOut, Shield, User } from "lucide-react"
 import { useAuthContext } from "../context/AuthContext"
 import Avatar from "./ui/Avatar"
 import LanguageSwitch from "./LanguageSwitch"
@@ -58,9 +58,13 @@ export default function Navbar() {
   const judgeLinks = isAuthenticated
     ? [
         { to: "/demo-lab", label: t("nav.demoLab"), note: t("nav.demoLabNote") },
+        { to: "/access-map", label: t("nav.accessMap"), note: t("nav.accessMapNote") },
         { to: "/research", label: t("nav.research"), note: t("nav.researchNote") },
       ]
-    : [{ to: "/demo-lab", label: t("nav.demoLab"), note: t("nav.demoLabNote") }]
+    : [
+        { to: "/demo-lab", label: t("nav.demoLab"), note: t("nav.demoLabNote") },
+        { to: "/access-map", label: t("nav.accessMap"), note: t("nav.accessMapNote") },
+      ]
   const [judgesOpen, setJudgesOpen] = useState(false)
   const judgesMenuId = useId()
   const judgesButtonRef = useRef<HTMLButtonElement>(null)
@@ -170,6 +174,7 @@ export default function Navbar() {
                     <Link to="/profile" className={menuLink}><User className="h-4 w-4" aria-hidden="true" /> Profile &amp; Preferences</Link>
                     <Link to="/history" className={menuLink}><History className="h-4 w-4" aria-hidden="true" /> Travel History</Link>
                     {/* On a phone the bottom tab bar has no room for these, so they live here. */}
+                    <Link to="/access-map" className={`${menuLink} md:hidden`}><Accessibility className="h-4 w-4" aria-hidden="true" /> {t("nav.accessMap")}</Link>
                     <Link to="/research" className={`${menuLink} md:hidden`}><FlaskConical className="h-4 w-4" aria-hidden="true" /> Research</Link>
                     <Link to="/demo-lab" className={`${menuLink} md:hidden`}><FlaskConical className="h-4 w-4" aria-hidden="true" /> Demo Lab</Link>
                     {user?.role === "admin" && (

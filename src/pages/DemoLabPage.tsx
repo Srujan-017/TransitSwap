@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { FlaskConical, MapPinned, Users, CloudRain, Clock, Accessibility, Brain, Database, Loader2, AlertTriangle, LifeBuoy, Shuffle, Waves } from "lucide-react"
 import PageHeader from "../components/ui/PageHeader"
 import CompareProfiles from "../components/multimodal/CompareProfiles"
@@ -120,7 +121,8 @@ export default function DemoLabPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
-      <PageHeader title="Demo Lab" subtitle="See every TransitSwap feature change a real result. Each experiment runs the production planner on real Bengaluru data; what is synthetic is labelled." />
+      <PageHeader title="Demo Lab" subtitle="See every TransitSwap feature change a real result. Each experiment runs the production planner on real Bengaluru data; what is synthetic is labelled."
+        actions={<Link to="/access-map" className="inline-flex min-h-11 items-center rounded-control border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-700 hover:bg-navy-50">Accessibility map</Link>} />
 
       <div className="flex flex-wrap items-center gap-2 rounded-panel bg-navy-50 p-3" role="group" aria-label="Trip for the experiments">
         <FlaskConical className="h-4 w-4 text-brand-700" aria-hidden="true" />

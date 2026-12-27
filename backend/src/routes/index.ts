@@ -13,6 +13,7 @@ import adminRouter from "./admin.routes"
 import demoRouter from "./demo.routes"
 import floodRouter from "./flood.routes"
 import fieldRouter from "./field.routes"
+import shareRouter from "./share.routes"
 
 const router = Router()
 
@@ -32,6 +33,7 @@ router.use("/admin", adminRouter)
 router.use("/demo", demoRouter)
 router.use("/flood", floodRouter)
 router.use("/field", fieldRouter)
+router.use("/share", shareRouter)
 
 export default router
 

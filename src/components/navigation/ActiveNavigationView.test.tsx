@@ -12,6 +12,8 @@ import type { GeoLocation } from "../../types/map"
  */
 
 vi.mock("./LiveNavMap", () => ({ default: () => <div data-testid="live-map" /> }))
+const sharing = vi.hoisted(() => ({ start: vi.fn(), move: vi.fn(), stop: vi.fn() }))
+vi.mock("../../services/shareService", () => ({ shareService: sharing }))
 
 const ORIGIN: LatLng = { latitude: 12.97, longitude: 77.59 }
 const pt = (east: number, north: number): LatLng => destinationPoint(destinationPoint(ORIGIN, 0, north), 90, east)
@@ -101,6 +103,26 @@ describe("ActiveNavigationView", () => {
     render(<ActiveNavigationView route={makeRoute()} origin={SPOT} destination={HOME} onExit={() => {}} />)
     expect(text("nav-status")).toMatch(/GPS is not available here/)
     expect(screen.getByRole("button", { name: /Simulate journey/ })).toBeInTheDocument()
+  })
+
+  it("Share with family: nothing is sent until the rider makes a link; then a bar stays up with Stop", async () => {
+    sharing.start.mockResolvedValue({ token: "t", ownerKey: "k" })
+    sharing.move.mockRejectedValue(new Error("offline")) // sharing trouble must not touch navigation
+    sharing.stop.mockResolvedValue(undefined)
+    render(<ActiveNavigationView route={makeRoute()} origin={SPOT} destination={HOME} onExit={() => {}} />)
+    act(() => { const p = pt(50, 0); deliver!(p.latitude, p.longitude) })
+    expect(sharing.start).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Share" }))
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Make a link" })) })
+    expect(sharing.start).toHaveBeenCalledWith(expect.objectContaining({ to: "Home", simulated: false, steps: expect.arrayContaining([expect.objectContaining({ mode: "bus", to: "Stop Two" })]) }))
+    expect(sharing.move.mock.lastCall![1].latitude).toBeCloseTo(pt(50, 0).latitude, 6)
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    expect(screen.getByText("Sharing with family")).toBeInTheDocument()
+    act(() => { const p = pt(150, 0); deliver!(p.latitude, p.longitude) })
+    expect(text("guidance-distance")).toBe("50 m")
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stop sharing" })) })
+    expect(sharing.stop).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText("Sharing with family")).not.toBeInTheDocument()
   })
 
   it("Next step moves on to the next leg by hand", () => {

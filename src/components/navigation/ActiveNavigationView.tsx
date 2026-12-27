@@ -1,8 +1,11 @@
-import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react"
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import ShareTripSheet from "./ShareTripSheet"
+import { stepsOf, useShareTrip } from "../../hooks/useShareTrip"
+import { useT } from "../../i18n/I18nProvider"
 import LateBusBanner from "./LateBusBanner"
 import {
   ArrowUp, ArrowUpLeft, ArrowUpRight, Bus, BusFront, Car, CornerDownLeft, CornerDownRight, CornerUpLeft, CornerUpRight, Flag, FlaskConical,
-  Footprints, Loader2, LocateFixed, Pause, PartyPopper, Play, RotateCw, Shuffle, TrainFront, Undo2, Volume2, VolumeX, X, ChevronRight, Zap, Check,
+  Footprints, Loader2, LocateFixed, Pause, PartyPopper, Play, RotateCw, Share2, Shuffle, TrainFront, Undo2, Volume2, VolumeX, X, ChevronRight, Zap, Check,
 } from "lucide-react"
 import Button from "../ui/Button"
 import ModeIcon from "../ui/ModeIcon"
@@ -82,6 +85,16 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
   const { state, fix, clock, source, simulation } = session
   const wake = useWakeLock(true)
 
+  // Family link: nothing leaves the phone until the rider makes one.
+  const { t } = useT()
+  const [shareOpen, setShareOpen] = useState(false)
+  const closeShare = useCallback(() => setShareOpen(false), [])
+  const sharedSteps = useMemo(() => stepsOf(route), [route])
+  const share = useShareTrip({
+    to: destination.name, destination, steps: sharedSteps, legIndex: state.legIndex, arriveAt: state.arrivalAt, done: state.done,
+    simulated: source === "simulation", position: fix,
+  })
+
   // A rider standing at a stop may get no new GPS position for minutes, so lateness is judged on a clock of its own.
   const [wallClock, setWallClock] = useState(() => new Date())
   useEffect(() => {
@@ -156,11 +169,19 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
           <LiveNavMap legs={session.legs} state={state} fix={fix} follow={follow} onUserMove={() => setFollow(false)} />
         </Suspense>
 
-        {source === "simulation" && (
-          <div className="absolute left-3 top-3 z-[1000] flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-card">
-            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> DEMO · simulated journey
-          </div>
-        )}
+        <div className="absolute left-3 top-3 z-[1000] flex flex-col items-start gap-2">
+          {source === "simulation" && (
+            <div className="flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 shadow-card">
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> DEMO · simulated journey
+            </div>
+          )}
+          {share.status === "on" && (
+            <div className="flex items-center gap-2 rounded-full bg-go-700 pl-3 text-xs font-bold text-white shadow-card">
+              {t("share.on")}
+              <button type="button" onClick={() => void share.stop()} aria-label={t("share.stop")} className="min-h-11 rounded-full bg-white/15 px-4 hover:bg-white/25">{t("share.stopShort")}</button>
+            </div>
+          )}
+        </div>
 
         <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
           <button
@@ -181,6 +202,16 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
               className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-brand-600 px-4 text-sm font-bold text-white shadow-float transition-colors hover:bg-brand-700"
             >
               <Shuffle className="h-5 w-5" aria-hidden="true" /> Swap
+            </button>
+          )}
+          {!state.done && (
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              aria-haspopup="dialog"
+              className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-navy-800 shadow-float transition-colors hover:bg-navy-50"
+            >
+              <Share2 className="h-5 w-5" aria-hidden="true" /> {t("share.button")}
             </button>
           )}
         </div>
@@ -227,6 +258,8 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
           </button>
         )}
       </div>
+
+      <ShareTripSheet open={shareOpen} onClose={closeShare} status={share.status} link={share.link} place={destination.name} onStart={() => void share.start()} onStop={() => void share.stop()} />
 
       {onPlanSwap && onUseSwap && (
         <SwapSheet

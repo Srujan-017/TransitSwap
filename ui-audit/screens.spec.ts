@@ -168,17 +168,34 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     // ── Public screens (signed out) ──
     await page.goto("/")
     await page.evaluate(() => localStorage.removeItem("ts_token"))
-    for (const [screen, url] of [["landing", "/"], ["login", "/login"], ["register", "/register"], ["not-found", "/no-such-page"], ["credits", "/credits"]] as const) {
+    for (const [screen, url] of [["landing", "/"], ["login", "/login"], ["register", "/register"], ["not-found", "/no-such-page"], ["credits", "/credits"], ["access-map", "/access-map"]] as const) {
       await page.goto(url)
       await capture(page, vp.name, screen)
     }
     await page.goto("/")
     await capture(page, vp.name, "landing-revealed", true)
 
+    // ── A family link: a shared journey, and one that has ended ──
+    const { token: shared } = (await api(page, "/share", {
+      to: "Majestic", destination: STATIONS.majestic, arriveAt: new Date(Date.now() + 40 * 60_000).toISOString(), simulated: true,
+      steps: [
+        { mode: "walking", from: "Silk Board", to: "Silk Board Metro", minutes: 6, path: [[77.6229, 12.9177], [77.6240, 12.9166]] },
+        { mode: "metro", from: "Silk Board Metro", to: "Majestic Metro", minutes: 34, path: [[77.6240, 12.9166], [77.5728, 12.9757]] },
+      ],
+    })).data!
+    await page.goto(`/follow/${shared}`)
+    await expect(page.getByRole("list", { name: "Steps" })).toBeVisible({ timeout: 15_000 })
+    await capture(page, vp.name, "follow")
+    await page.goto("/follow/ended")
+    await expect(page.getByRole("heading", { name: "This link has ended" })).toBeVisible({ timeout: 15_000 })
+    await capture(page, vp.name, "follow-ended")
+
     // ── Kannada, as a guest: the landing page, the planner and a real result, so the Kannada text is scanned too ──
     await page.evaluate(() => localStorage.setItem("ts_lang", "kn"))
     await page.goto("/")
     await capture(page, vp.name, "kn-landing", true)
+    await page.goto("/access-map")
+    await capture(page, vp.name, "kn-access-map")
     await page.goto("/plan")
     await capture(page, vp.name, "kn-plan-empty")
     await page.getByRole("group", { name: "Demo trips" }).getByRole("button").first().click()
@@ -203,6 +220,11 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await page.goto("/plan")
     await expect(page.getByText("Plan Your Journey")).toBeVisible()
     await capture(page, vp.name, "plan-empty")
+    await page.getByRole("textbox", { name: "Your trip in one sentence" }).fill("From Silk Board to Majestic at 9 am tomorrow with my grandmother")
+    await page.getByRole("button", { name: "Read it" }).click()
+    await expect(page.getByRole("group", { name: "I understood:" })).toBeVisible({ timeout: 10_000 })
+    await capture(page, vp.name, "plan-spoken")
+    await page.getByRole("button", { name: "That's not right" }).click()
 
     await pickPlace(page, "Search start location…", "Whitefield Metro Station")
     await pickPlace(page, "Search destination…", "Baiyappanahalli Metro Station")
@@ -228,6 +250,12 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
       await page.getByRole("button", { name: /Simulate journey/ }).click()
       await page.waitForTimeout(1500)
       await capture(page, vp.name, "navigation-simulating")
+      await page.getByRole("button", { name: "Share", exact: true }).click()
+      await page.getByRole("button", { name: "Make a link" }).click()
+      await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible({ timeout: 15_000 })
+      await capture(page, vp.name, "share-sheet")
+      await page.getByRole("button", { name: "Close" }).click()
+      await capture(page, vp.name, "navigation-sharing")
       expect(results[results.length - 1].mapShare ?? 0, "the map keeps half the phone screen even with the demo controls showing").toBeGreaterThanOrEqual(0.5)
       await page.getByRole("button", { name: "Exit navigation" }).click()
     }

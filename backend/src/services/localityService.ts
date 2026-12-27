@@ -12,6 +12,8 @@ export interface LocalityEntry extends GeoLocation {
   kind: "landmark" | "locality" | "metro" | "bus"
   /** Other names riders type for the place, e.g. "DBIT". */
   aliases?: string[]
+  /** The official Kannada name (metro stations, BMTC stops). */
+  nameKn?: string
 }
 
 /**
@@ -43,14 +45,45 @@ export const LOCALITIES: LocalityEntry[] = [
     kind: "locality" as const,
   })),
   ...METRO_STATIONS.map((s) => ({
-    name: s.name, address: `${s.name}, Namma Metro (${s.line} line), Bengaluru`, latitude: s.latitude, longitude: s.longitude, kind: "metro" as const,
+    name: s.name, address: `${s.name}, Namma Metro (${s.line} line), Bengaluru`, latitude: s.latitude, longitude: s.longitude, kind: "metro" as const, nameKn: s.nameKn,
   })),
   ...BUS_STOPS.map((s) => ({
-    name: s.name, address: `${s.name}, BMTC bus stop, Bengaluru`, latitude: s.latitude, longitude: s.longitude, kind: "bus" as const,
+    name: s.name, address: `${s.name}, BMTC bus stop, Bengaluru`, latitude: s.latitude, longitude: s.longitude, kind: "bus" as const, nameKn: s.nameKn,
   })),
 ]
 
-const INDEX = LOCALITIES.map((entry) => ({ entry, keys: [entry.name, ...(entry.aliases ?? [])].map(norm) }))
+const KANNADA = /[\u0c80-\u0cff]/
+/**
+ * Kannada spelling varies in ways a rider does not notice, and speech recognition picks one: the virama and the invisible
+ * joiners, long or short e and o, one word or two, with or without "metro". All of that is taken out before comparing.
+ */
+const normKannada = (text: string) => {
+  const plain = text.normalize("NFC").replace(/[\u200b-\u200d\ufeff]/g, "")
+  const withoutMetro = plain.replace(/ಮೆಟ್ರ[ೋೊ]( ನಿಲ್ದಾಣ)?/g, " ")
+  // One bus stop is called just "Metro": then the word is the name.
+  return (KANNADA.test(withoutMetro) ? withoutMetro : plain)
+    .replace(/\u0ccd/g, "")
+    .replace(/ೇ/g, "ೆ").replace(/ೋ/g, "ೊ").replace(/ೀ/g, "ಿ")
+    .replace(/[^\u0c80-\u0cff0-9]+/g, " ")
+    .trim()
+}
+/** The whole name, and the name from each later word on, all written without spaces. */
+const kannadaKeys = (name: string) => {
+  const words = normKannada(name).split(" ")
+  return words.map((_, i) => words.slice(i).join(""))
+}
+
+/** Short names people say in Kannada where the official name is the long one. */
+const KANNADA_SHORT: Record<string, string[]> = { "MG Road Metro": ["ಎಂ ಜಿ ರಸ್ತೆ", "ಎಂ ಜಿ ರೋಡ್"] }
+
+const INDEX = LOCALITIES.map((entry) => ({ entry, keys: [entry.name, ...(entry.aliases ?? [])].map(norm), kannada: [entry.nameKn, ...(KANNADA_SHORT[entry.name] ?? [])].flatMap((name) => (name ? [kannadaKeys(name)] : [])) }))
+
+function kannadaScore(keys: string[], q: string): LocalityMatchScore | -1 {
+  if (keys[0] === q) return 0
+  if (keys[0].startsWith(q)) return 1
+  if (keys.some((key) => key.startsWith(q))) return 2
+  return keys[0].includes(q) ? 3 : -1
+}
 const KIND_ORDER: Record<LocalityEntry["kind"], number> = { landmark: 0, locality: 1, metro: 2, bus: 3 }
 
 function matchScore(key: string, q: string): LocalityMatchScore | -1 {
@@ -67,14 +100,18 @@ function matchScore(key: string, q: string): LocalityMatchScore | -1 {
  */
 export type LocalityMatchScore = 0 | 1 | 2 | 3
 
+const bestScore = (scores: Array<LocalityMatchScore | -1>) =>
+  scores.reduce<LocalityMatchScore | -1>((best, s) => (s !== -1 && (best === -1 || s < best) ? s : best), -1)
+
 /** Best matches first: exact name, then names starting with the query, then word-prefix, then substring. */
 export function searchLocalitiesScored(query: string, limit = 5): Array<{ entry: LocalityEntry; score: LocalityMatchScore }> {
-  const q = norm(query.split(",")[0] ?? query)
+  const inKannada = KANNADA.test(query)
+  const q = inKannada ? normKannada(query).replace(/ /g, "") : norm(query.split(",")[0] ?? query)
   if (q.length < 2) return []
   const scored: { entry: LocalityEntry; score: LocalityMatchScore }[] = []
-  for (const { entry, keys } of INDEX) {
+  for (const { entry, keys, kannada } of INDEX) {
     // The best of the place's name and its aliases.
-    const score = keys.reduce<LocalityMatchScore | -1>((best, key) => {
+    const score = inKannada ? bestScore(kannada.map((name) => kannadaScore(name, q))) : keys.reduce<LocalityMatchScore | -1>((best, key) => {
       const s = matchScore(key, q)
       return s !== -1 && (best === -1 || s < best) ? s : best
     }, -1)

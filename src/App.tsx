@@ -24,6 +24,8 @@ const SavedRoutesPage = lazy(() => import("./pages/SavedRoutesPage"))
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"))
 const ResearchPage = lazy(() => import("./pages/ResearchPage"))
 const DemoLabPage = lazy(() => import("./pages/DemoLabPage"))
+const AccessMapPage = lazy(() => import("./pages/AccessMapPage"))
+const FollowTripPage = lazy(() => import("./pages/FollowTripPage"))
 // The team's field forms (upgrade plan, tasks 7 and 8).
 const TestRidePage = lazy(() => import("./pages/TestRidePage"))
 const StopSurveyPage = lazy(() => import("./pages/StopSurveyPage"))
@@ -70,6 +72,9 @@ function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/credits" element={<Suspense fallback={<LoadingSpinner fullPage />}><CreditsPage /></Suspense>} />
 
+      {/* A shared journey: opened by family from a link, with no account */}
+      <Route path="/follow/:token" element={<Suspense fallback={<LoadingSpinner fullPage />}><FollowTripPage /></Suspense>} />
+
       {/* Guest-only (redirect to dashboard if logged in) */}
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
@@ -89,6 +94,14 @@ function AppRoutes() {
           element={
             <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
               <DemoLabPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/access-map"
+          element={
+            <Suspense fallback={<LoadingSpinner fullPage size="lg" text="Loading…" />}>
+              <AccessMapPage />
             </Suspense>
           }
         />

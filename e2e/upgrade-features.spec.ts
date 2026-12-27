@@ -43,6 +43,47 @@ test("a bus-stop survey: a large phone photo is shrunk before it is sent, and th
   await expect(page.getByText(/It is used once an admin approves it/)).toBeVisible()
 })
 
+test("the accessibility map works while the server cannot be reached", async ({ page }) => {
+  await page.route("**/api/**", (route) => route.abort())
+  await page.goto("/access-map")
+  await expect(page.getByRole("heading", { level: 1, name: "Accessibility map of Bengaluru" })).toBeVisible()
+  await expect(page.locator(".leaflet-marker-icon")).toHaveCount(221)
+})
+
+test("a trip in one sentence, in Kannada, fills the form only when confirmed; then family follow it from a link", async ({ page, browser }) => {
+  test.setTimeout(150_000)
+  await page.goto("/plan")
+  const sentence = page.getByRole("textbox", { name: "Your trip in one sentence" })
+  await sentence.fill("ನಾಳೆ ಬೆಳಿಗ್ಗೆ 9 ಗಂಟೆಗೆ ಅಜ್ಜಿ ಜೊತೆ ಸಿಲ್ಕ್ ಬೋರ್ಡ್\u200cನಿಂದ ಮೆಜೆಸ್ಟಿಕ್\u200cಗೆ")
+  await sentence.press("Enter")
+  const heard = page.getByRole("group", { name: "I understood:" })
+  await expect(heard).toContainText("From Silk Board Metro", { timeout: 20_000 })
+  await expect(heard).toContainText("With: 1 Senior")
+  await expect(page.locator("#trip-time")).toHaveCount(0)
+  await heard.getByRole("button", { name: "Fill the form" }).click()
+  await expect(page.locator("#trip-time")).toHaveValue("09:00")
+  await expect(page.getByText(/Travelling together · 2 people/)).toBeVisible()
+  await page.getByRole("button", { name: "Find Routes" }).click()
+  await page.getByRole("button", { name: "Start Journey" }).click({ timeout: 40_000 })
+  await page.getByRole("button", { name: /Simulate journey/ }).click()
+
+  await page.getByRole("button", { name: "Share", exact: true }).click()
+  await page.getByRole("button", { name: "Make a link" }).click()
+  const link = await page.getByRole("textbox", { name: "Link for your family" }).inputValue({ timeout: 20_000 })
+  await page.getByRole("button", { name: "Close" }).click()
+  await expect(page.getByText("Sharing with family")).toBeVisible()
+
+  const family = await (await browser.newContext()).newPage() // another phone, no account
+  await family.goto(link)
+  await expect(family.getByRole("heading", { level: 1 })).toHaveText("Journey to Majestic Metro")
+  await expect(family.getByText(/Practice journey/)).toBeVisible()
+  await expect(family.getByText(/Updated (just now|1 min ago)/)).toBeVisible({ timeout: 20_000 })
+  await page.getByRole("button", { name: "Stop sharing" }).click()
+  await expect(family.getByRole("heading", { level: 1 })).toHaveText("This link has ended", { timeout: 40_000 })
+  await expect(family.getByText(/Majestic/)).toHaveCount(0)
+  await family.context().close()
+})
+
 test.describe("Fail-Safe Routes, as a guest", () => {
   test.setTimeout(150_000)
   const nextMonday = () => {

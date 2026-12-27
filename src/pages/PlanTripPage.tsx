@@ -12,6 +12,7 @@ import ProfilePicker from "../components/planner/ProfilePicker"
 import TravellersPicker, { type Companion } from "../components/planner/TravellersPicker"
 import DepartureControl from "../components/planner/DepartureControl"
 import DemoTrips from "../components/planner/DemoTrips"
+import TalkToPlan from "../components/planner/TalkToPlan"
 import DemoOptions from "../components/planner/DemoOptions"
 import ResultsSkeleton from "../components/planner/ResultsSkeleton"
 import LocationSearch from "../components/routing/LocationSearch"
@@ -523,6 +524,25 @@ export default function PlanTripPage() {
             {/* Transport mode (road only) */}
             {routingMode === "road" && (
               <TransportModeSelector value={transportMode} onChange={handleModeChange} />
+            )}
+
+            {/* One sentence, spoken or typed, in English or Kannada; the form changes only when the rider confirms. */}
+            {routingMode === "multimodal" && (
+              <TalkToPlan
+                origin={origin}
+                onFill={(trip) => {
+                  if (trip.origin) setOrigin(trip.origin)
+                  setDestination(trip.destination)
+                  if (trip.companions.length > 0) setCompanions(trip.companions)
+                  if (trip.profile) setProfile(trip.profile)
+                  if (trip.date) {
+                    const now = new Date()
+                    setDate(trip.date)
+                    setTime(trip.time ?? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`)
+                  }
+                  clearResults()
+                }}
+              />
             )}
 
             {/* Where from, where to: one card, with the swap button beside it */}

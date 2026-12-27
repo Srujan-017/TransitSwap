@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Clock } from "lucide-react"
 import SegmentedControl from "../ui/SegmentedControl"
 import { useT } from "../../i18n/I18nProvider"
@@ -21,6 +21,8 @@ const pad = (n: number) => String(n).padStart(2, "0")
 export default function DepartureControl({ date, time, onChange }: DepartureControlProps) {
   const { t } = useT()
   const [mode, setMode] = useState<"now" | "later">(date || time ? "later" : "now")
+  // A day or time filled in from outside (a spoken trip) shows its fields too, so it is never hidden from the rider.
+  useEffect(() => { if (date || time) setMode("later") }, [date, time])
 
   const choose = (next: "now" | "later") => {
     setMode(next)
