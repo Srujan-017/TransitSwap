@@ -1,8 +1,9 @@
-import { ArrowRight, Check, CloudRain, Footprints, IndianRupee, ShieldCheck, Users, Brain, Sprout, Star } from "lucide-react"
+import { ArrowRight, Check, CloudRain, Footprints, IndianRupee, LifeBuoy, ShieldCheck, Users, Brain, Sprout, Star } from "lucide-react"
 import ModeIcon from "../ui/ModeIcon"
 import { formatClock } from "../../navigation/clock"
-import type { MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd } from "../../types/multimodal"
+import type { FailSafeReport, MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd } from "../../types/multimodal"
 import { formatDuration, formatDistance } from "../../utils/formatters"
+import { failSafeScore } from "../../utils/planB"
 import { stripLeadingEmoji } from "../../utils/text"
 import { translateWord, usePlaceName, useT } from "../../i18n/I18nProvider"
 
@@ -22,6 +23,8 @@ interface Props {
   heroLabel?: string
   /** What the whole group pays (Travel Together); the card then shows the total and the cost each. */
   groupFare?: { people: number; total: number; perPerson: number }
+  /** What happens to this route when something goes wrong, once it has been checked (Fail-Safe Routes). */
+  failSafe?: FailSafeReport
 }
 
 const MODE_LABEL: Record<MultimodalMode, string> = {
@@ -193,7 +196,7 @@ function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute;
  * The chosen option, as the page's answer: big and calm. Not a button (it is already chosen); its reasons, the rules
  * and the data sources sit in "Why this route?" right below it.
  */
-function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: { route: MultimodalRoute; durationMin: number; arriveBy: string | null; heroLabel?: string; groupFare?: Props["groupFare"] }) {
+function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare, failSafe }: { route: MultimodalRoute; durationMin: number; arriveBy: string | null; heroLabel?: string; groupFare?: Props["groupFare"]; failSafe?: FailSafeReport }) {
   const { t } = useT()
   const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
   return (
@@ -264,20 +267,26 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare }: {
             <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {translateWord(t, "acc", route.accessibility.status.replace("_", " "))}
           </li>
         )}
+        {failSafe && failSafe.tested > 0 && (
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 font-medium text-brand-800">
+            <LifeBuoy className="h-4 w-4" aria-hidden="true" /> {failSafeScore(failSafe, t)}
+          </li>
+        )}
       </ul>
     </article>
   )
 }
 
 /** Another option, as one row: how long, the legs, the fare. Choosing it makes it the answer above. */
-function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupFare }: { route: MultimodalRoute; index: number; onSelect: () => void; durationMin: number; arriveBy: string | null; groupFare?: Props["groupFare"] }) {
+function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupFare, failSafe }: { route: MultimodalRoute; index: number; onSelect: () => void; durationMin: number; arriveBy: string | null; groupFare?: Props["groupFare"]; failSafe?: FailSafeReport }) {
   const { t } = useT()
   const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
+  const score = failSafeScore(failSafe, t)
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`Option ${index + 1}: ${route.labelDisplay}, ${formatDuration(durationMin)}, ${groupFare && groupFare.people > 1 ? `Rs ${groupFare.total} for ${groupFare.people} people` : `Rs ${route.totalFare}`}. Show this route.`}
+      aria-label={`Option ${index + 1}: ${route.labelDisplay}, ${formatDuration(durationMin)}, ${groupFare && groupFare.people > 1 ? `Rs ${groupFare.total} for ${groupFare.people} people` : `Rs ${route.totalFare}`}.${score ? ` ${score}.` : ""} Show this route.`}
       className="flex w-full items-center gap-3 rounded-panel border border-navy-100 bg-white px-4 py-3 text-left shadow-card transition-all hover:border-navy-300 hover:shadow-float"
     >
       <div className="w-20 flex-shrink-0">
@@ -290,6 +299,11 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
           {translateWord(t, "label", route.labelDisplay)} · {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
           {crowdLevel ? ` · ${t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}` : ""}
         </p>
+        {score && (
+          <p className="flex items-center gap-1 text-xs font-medium text-brand-800">
+            <LifeBuoy className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" /> {score}
+          </p>
+        )}
       </div>
       <div className="flex-shrink-0">
         <FareLine route={route} groupFare={groupFare} />
@@ -303,13 +317,13 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
  * arrive), then a strip of the legs, a bar that shows each leg's share of the time in the colours the map uses, and the
  * facts that matter (fare, walking, changes, crowd, weather). The whole card is one button that chooses this option.
  */
-export default function RouteCard({ route, selected, onSelect, index, variant = "default", heroLabel, groupFare }: Props) {
+export default function RouteCard({ route, selected, onSelect, index, variant = "default", heroLabel, groupFare, failSafe }: Props) {
   const durationMin = Math.round(route.totalDurationSeconds / 60)
   const departure = route.departureAt ? new Date(route.departureAt) : null
   const arriveBy = departure && !Number.isNaN(departure.getTime()) ? formatClock(new Date(departure.getTime() + route.totalDurationSeconds * 1000)) : null
 
-  if (variant === "compact") return <CompactRouteRow route={route} index={index} onSelect={onSelect} durationMin={durationMin} arriveBy={arriveBy} groupFare={groupFare} />
-  if (variant === "hero") return <HeroRouteCard route={route} durationMin={durationMin} arriveBy={arriveBy} heroLabel={heroLabel} groupFare={groupFare} />
+  if (variant === "compact") return <CompactRouteRow route={route} index={index} onSelect={onSelect} durationMin={durationMin} arriveBy={arriveBy} groupFare={groupFare} failSafe={failSafe} />
+  if (variant === "hero") return <HeroRouteCard route={route} durationMin={durationMin} arriveBy={arriveBy} heroLabel={heroLabel} groupFare={groupFare} failSafe={failSafe} />
 
   return (
     <button

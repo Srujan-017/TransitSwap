@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 
 /** The upgrade plan's features in a real browser, against the real servers (see playwright.config.ts). */
 
@@ -41,4 +41,58 @@ test("a bus-stop survey: a large phone photo is shrunk before it is sent, and th
   expect(photo.startsWith("data:image/jpeg;base64,/9j/")).toBe(true)
   expect(Buffer.from(photo.split(",")[1], "base64").length).toBeLessThanOrEqual(300 * 1024)
   await expect(page.getByText(/It is used once an admin approves it/)).toBeVisible()
+})
+
+test.describe("Fail-Safe Routes, as a guest", () => {
+  test.setTimeout(150_000)
+  const nextMonday = () => {
+    const day = new Date()
+    day.setDate(day.getDate() + ((8 - day.getDay()) % 7 || 7))
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
+  }
+  /** Silk Board to Majestic on a clear Monday morning. */
+  async function plan(page: Page) {
+    await page.goto("/plan")
+    await page.getByRole("group", { name: "Demo trips" }).getByRole("button", { name: /Silk Board → Majestic/ }).click()
+    await page.getByText("Depart at", { exact: true }).click()
+    await page.locator("#trip-date").fill(nextMonday())
+    await page.locator("#trip-time").fill("08:45")
+    await page.getByRole("button", { name: /Demo options/ }).click()
+    await page.getByRole("button", { name: "Clear", exact: true }).click()
+    await page.getByRole("button", { name: "Find Routes" }).click()
+    await expect(page.getByRole("button", { name: "Start Journey" })).toBeVisible({ timeout: 40_000 })
+  }
+
+  test("every option gets a Plan B, and a late bus on the way offers it", async ({ page }) => {
+    await plan(page)
+    // The option that takes a bus becomes the answer, if it is not already.
+    const hero = page.getByRole("article")
+    if (!/Bus/.test(await hero.innerText())) await page.getByRole("button", { name: /^Option \d/ }).filter({ hasText: /Bus \S/ }).first().click()
+    const panel = page.getByRole("region", { name: "If something goes wrong" })
+    await expect(panel).toContainText(/Holds up in \d of \d problems?/, { timeout: 60_000 })
+    await expect(panel).toContainText(/If bus \S+ hasn't come by \d+:\d\d (AM|PM)/)
+    await expect(panel).toContainText("If heavy rain starts")
+
+    await page.getByRole("button", { name: "Start Journey" }).click()
+    await page.getByRole("button", { name: /Simulate journey/ }).click()
+    await page.getByRole("button", { name: "Bus is late" }).click()
+    await page.getByRole("button", { name: "60×" }).click()
+    const late = page.getByTestId("late-bus")
+    await expect(late).toContainText(/Bus \S+ is late/, { timeout: 60_000 })
+    const use = late.getByRole("button", { name: "Use Plan B" })
+    if (await use.isVisible()) {
+      await use.click()
+      await expect(late).toBeHidden()
+      await expect(page.getByText(/Step 1 of \d/)).toBeVisible()
+    } else await late.getByRole("button", { name: "OK, I'll wait" }).click()
+  })
+
+  test("when Plan B cannot be checked, planning and navigation are untouched", async ({ page }) => {
+    await page.route("**/api/routes/fail-safe", (route) => route.abort())
+    await plan(page)
+    await expect(page.getByText(/Plan B could not be checked right now/)).toBeVisible({ timeout: 20_000 })
+    await page.getByRole("button", { name: "Start Journey" }).click()
+    await expect(page.getByRole("dialog", { name: "Live navigation" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Swap" })).toBeVisible()
+  })
 })

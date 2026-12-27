@@ -84,6 +84,14 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
   const simSpeedRef = useRef(simSpeed)
   simSpeedRef.current = simSpeed
   const simOffsetRef = useRef(0)
+  // "Bus is late" in the demo: the next bus does not leave its stop, while the clock runs on.
+  const [busHeld, setBusHeld] = useState(false)
+  const busHeldRef = useRef(false)
+  const simHeldSecondsRef = useRef(0)
+  const holdBus = useCallback((held: boolean) => {
+    busHeldRef.current = held
+    setBusHeld(held)
+  }, [])
 
   const speakDue = useCallback((next: NavState) => {
     const prompts = promptsFor(next, { route: routeRef.current, profile: profileRef.current, spoken: spokenRef.current, destinationName: destinationRef.current })
@@ -155,6 +163,8 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
       // Keep demonstrating: the new route starts where the displaced rider is.
       simOffsetRef.current = 0
       simElapsedRef.current = 0
+      simHeldSecondsRef.current = 0
+      holdBus(false)
       simRef.current = buildSimulation(legs, clockRef.current)
     } else if (lastFixRef.current) {
       // Real GPS: place the rider on the new route straight away.
@@ -192,14 +202,21 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
       const startAt = routeRef.current.departureAt ? new Date(routeRef.current.departureAt) : new Date()
       simRef.current = buildSimulation(legsRef.current, startAt)
       simElapsedRef.current = 0
+      simHeldSecondsRef.current = 0
     }
     const timer = setInterval(() => {
       const sim = simRef.current
       if (!sim) return
-      simElapsedRef.current += (SIM_TICK_MS / 1000) * simSpeedRef.current
+      const to = simElapsedRef.current + (SIM_TICK_MS / 1000) * simSpeedRef.current
+      const held = busHeldRef.current ? sim.busDepartures.find((s) => s > simElapsedRef.current && s <= to) : undefined
+      if (held === undefined) simElapsedRef.current = to
+      else {
+        simElapsedRef.current = held - 0.01 // still at the stop
+        simHeldSecondsRef.current += to - simElapsedRef.current
+      }
       const point = sim.at(simElapsedRef.current)
       const next = simOffsetRef.current > 0 ? displaceFix(point.fix, simOffsetRef.current) : point.fix
-      processFix(next, point.clock)
+      processFix(next, new Date(point.clock.getTime() + simHeldSecondsRef.current * 1000))
       if (point.finished) setSimRunning(false)
     }, SIM_TICK_MS)
     return () => clearInterval(timer)
@@ -212,8 +229,9 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
     spokenRef.current = new Set()
     offCountRef.current = 0
     setRerouteError(null)
+    holdBus(false)
     setSimRunning(true)
-  }, [])
+  }, [holdBus])
 
   const stopSimulation = useCallback(() => {
     setSimRunning(false)
@@ -242,7 +260,7 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
     legs, state, fix, clock, source,
     gpsSupported, gpsError,
     rerouting, rerouteError,
-    simulation: { running: simRunning, speed: simSpeed, setSpeed: setSimSpeed, start: startSimulation, stop: stopSimulation, offRoute: simulateOffRoute },
+    simulation: { running: simRunning, speed: simSpeed, setSpeed: setSimSpeed, start: startSimulation, stop: stopSimulation, offRoute: simulateOffRoute, busHeld, holdBus },
     skip,
   }
 }

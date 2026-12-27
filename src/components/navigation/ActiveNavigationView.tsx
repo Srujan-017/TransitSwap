@@ -1,6 +1,7 @@
-import { Suspense, lazy, useCallback, useState, type ReactNode } from "react"
+import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react"
+import LateBusBanner from "./LateBusBanner"
 import {
-  ArrowUp, ArrowUpLeft, ArrowUpRight, Bus, Car, CornerDownLeft, CornerDownRight, CornerUpLeft, CornerUpRight, Flag, FlaskConical,
+  ArrowUp, ArrowUpLeft, ArrowUpRight, Bus, BusFront, Car, CornerDownLeft, CornerDownRight, CornerUpLeft, CornerUpRight, Flag, FlaskConical,
   Footprints, Loader2, LocateFixed, Pause, PartyPopper, Play, RotateCw, Shuffle, TrainFront, Undo2, Volume2, VolumeX, X, ChevronRight, Zap, Check,
 } from "lucide-react"
 import Button from "../ui/Button"
@@ -13,7 +14,7 @@ import { formatClock } from "../../navigation/clock"
 import { buildStepInstruction } from "../../utils/navigationInstructions"
 import { formatDuration, formatDistance } from "../../utils/formatters"
 import { isStraightLineEstimate } from "../../utils/pathQuality"
-import type { MultimodalRoute, SwapContext, SwapReason } from "../../types/multimodal"
+import type { FailSafeReport, MultimodalRoute, SwapContext, SwapReason } from "../../types/multimodal"
 import SwapSheet, { type SwapOutcome } from "../multimodal/SwapSheet"
 import type { GeoLocation } from "../../types/map"
 import type { LatLng } from "../../navigation/geo"
@@ -55,6 +56,8 @@ interface Props {
   onPlanSwap?: (reason: SwapReason, context: SwapContext, from: LatLng, at: Date) => Promise<SwapOutcome>
   /** Takes the Plan B: the page switches this journey to it. */
   onUseSwap?: (outcome: SwapOutcome) => void
+  /** Fail-Safe Routes: the Plan B for each problem, worked out before leaving. Without it nothing is offered by itself. */
+  failSafe?: FailSafeReport
 }
 
 /**
@@ -62,7 +65,7 @@ interface Props {
  * and what comes after it), the map in the middle, and a compact card at the bottom with the arrival time, what is left,
  * the current step and the controls. On a phone the map keeps about half the screen.
  */
-export default function ActiveNavigationView({ route, destination, profile, onExit, onReroute, onPlanSwap, onUseSwap }: Props) {
+export default function ActiveNavigationView({ route, destination, profile, onExit, onReroute, onPlanSwap, onUseSwap, failSafe }: Props) {
   const [swapOpen, setSwapOpen] = useState(false)
   const narration = useSpeechNarration()
   const [muted, setMuted] = useState(false)
@@ -78,6 +81,14 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
   const session = useNavigationSession({ route, profile, destinationName: destination.name, speak, onReroute })
   const { state, fix, clock, source, simulation } = session
   const wake = useWakeLock(true)
+
+  // A rider standing at a stop may get no new GPS position for minutes, so lateness is judged on a clock of its own.
+  const [wallClock, setWallClock] = useState(() => new Date())
+  useEffect(() => {
+    if (!failSafe) return
+    const timer = setInterval(() => setWallClock(new Date()), 15_000)
+    return () => clearInterval(timer)
+  }, [failSafe])
 
   const toggleMuted = () => {
     const next = !muted
@@ -193,6 +204,11 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
                 {speed}×
               </button>
             ))}
+            {failSafe && onUseSwap && session.legs.slice(state.legIndex).some((l) => l.mode === "bus") && (
+              <button type="button" aria-pressed={simulation.busHeld} onClick={() => simulation.holdBus(!simulation.busHeld)} className={`flex min-h-9 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${simulation.busHeld ? "bg-amber-800 text-white" : "bg-white text-amber-900 hover:bg-amber-100"}`}>
+                <BusFront className="h-3.5 w-3.5" aria-hidden="true" /> Bus is late
+              </button>
+            )}
             {onReroute && (
               <button type="button" onClick={simulation.offRoute} className="ml-auto flex min-h-9 items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100">
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Go off route
@@ -224,7 +240,7 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
         />
       )}
 
-      {/* Journey card */}
+      {/* Journey card. A late bus comes first in it. */}
       <section aria-label="Journey progress" className="min-h-0 space-y-2.5 overflow-y-auto rounded-t-sheet bg-white px-4 pt-3 shadow-pop pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-start-1 lg:row-start-2 lg:space-y-4 lg:overflow-y-auto lg:rounded-none lg:px-5 lg:pt-5 lg:shadow-none">
         {state.done ? (
           <div className="space-y-3 text-center">
@@ -233,6 +249,19 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
           </div>
         ) : (
           <>
+            {onUseSwap && (
+              <LateBusBanner
+                report={failSafe}
+                state={state}
+                now={source === "simulation" ? clock : wallClock}
+                speak={speak}
+                onUse={(plan) => {
+                  if (!plan.route) return
+                  onUseSwap({ routes: [plan.route], swap: { reason: "bus_no_show", applied: "", summary: "" } })
+                }}
+                onFind={() => setSwapOpen(true)}
+              />
+            )}
             {/* Leave, when you arrive, and what is left */}
             <div className="flex items-center gap-3">
               <button

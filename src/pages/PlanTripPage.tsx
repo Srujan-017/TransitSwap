@@ -25,7 +25,8 @@ import ExcludedRoutes from "../components/multimodal/ExcludedRoutes"
 import ActiveNavigationView from "../components/navigation/ActiveNavigationView"
 import SwapSheet, { type SwapOutcome } from "../components/multimodal/SwapSheet"
 import { routingService } from "../services/routingService"
-import { multimodalService } from "../services/multimodalService"
+import { multimodalService, type PlannedTrip } from "../services/multimodalService"
+import { useFailSafe } from "../hooks/useFailSafe"
 import { tripService } from "../services/tripService"
 import { useGeolocation } from "../hooks/useGeolocation"
 import { useAuthContext } from "../context/AuthContext"
@@ -169,6 +170,9 @@ export default function PlanTripPage() {
   // Swap Now: the route the rider says went wrong (opens the Plan B sheet), and the Plan B that was taken.
   const [swapFor, setSwapFor]                             = useState<MultimodalRoute | null>(null)
   const [swapNotice, setSwapNotice]                       = useState("")
+  // What the routes on screen were planned for (the form may have changed since), for the Fail-Safe checks.
+  const [plannedTrip, setPlannedTrip]                     = useState<PlannedTrip | null>(null)
+  const failSafe = useFailSafe(multimodalRoutes, multimodalRoutes[selectedMultimodalIndex]?.id, plannedTrip)
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle")
   const [saveMessage, setSaveMessage] = useState("")
   const [destinationSaveName, setDestinationSaveName] = useState("")
@@ -303,6 +307,7 @@ export default function PlanTripPage() {
         const departureTime = buildLocalDepartureDateTime(date, time)
         const result = await multimodalService.getRoutes(origin!, destination!, profile, departureTime, weatherMode, travellers())
         setMultimodalRoutes(result.routes)
+        setPlannedTrip({ origin: origin!, destination: destination!, profile, departureTime, weather: weatherMode, travellers: travellers() })
         setGroup(result.group)
         setMonsoon(result.monsoon)
         setWeatherReport(result.weather)
@@ -481,6 +486,7 @@ export default function PlanTripPage() {
         destination={destination}
         profile={profile}
         onExit={() => setActiveNavRoute(null)}
+        failSafe={(() => { const check = failSafe.checks[activeNavRoute.id]; return check?.status === "done" ? check.report : undefined })()}
         onReroute={handleReroute}
         onPlanSwap={(reason, context, from, at) =>
           planSwap(reason, context, { name: "Your location", address: "Your location", latitude: from.latitude, longitude: from.longitude }, localDateTime(at))}
@@ -753,6 +759,8 @@ export default function PlanTripPage() {
                   const { nextStep } = await intelligenceService.reportFlood({ latitude: origin.latitude, longitude: origin.longitude, placeName: origin.name.split(",")[0], status })
                   return nextStep
                 } : undefined}
+                failSafe={failSafe.checks}
+                onRetryFailSafe={failSafe.retry}
                 groupFares={Object.fromEntries(multimodalRoutes.filter((r) => r.groupFare).map((r) => [r.id, r.groupFare!]))}
               />
             )}

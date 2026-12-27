@@ -18,6 +18,8 @@ export interface SimPoint {
 export interface Simulation {
   /** Simulated seconds from the start to the end of the journey. */
   totalSeconds: number
+  /** When each bus of the journey leaves its stop, in simulated seconds from the start. */
+  busDepartures: number[]
   at(simSeconds: number): SimPoint
 }
 
@@ -54,6 +56,7 @@ export function buildSimulation(legs: NavLeg[], startAt: Date): Simulation {
 
   return {
     totalSeconds,
+    busDepartures: phases.filter((p) => legs[p.legIndex].mode === "bus").map((p) => p.startS + p.waitS),
     at(simSeconds: number): SimPoint {
       const clock = new Date(startAt.getTime() + simSeconds * 1000)
       if (legs.length === 0) {

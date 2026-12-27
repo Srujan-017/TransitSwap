@@ -1,6 +1,16 @@
 import api from "./api"
 import type { GeoLocation } from "../types/map"
-import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, ProfileComparison, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, FailSafeReport, GroupInfo, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, ProfileComparison, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
+
+/** What a set of routes was planned for. */
+export interface PlannedTrip {
+  origin: GeoLocation
+  destination: GeoLocation
+  profile?: string
+  departureTime?: string
+  weather?: WeatherMode
+  travellers?: Traveller[]
+}
 
 export const multimodalService = {
   async getRoutes(
@@ -76,6 +86,35 @@ export const multimodalService = {
       { timeout: 45000 },
     )
     return { routes: data.data, swap: data.swap, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, excludedRoutes: data.excludedRoutes }
+  },
+
+  /** Fail-Safe Routes: what happens to a planned route if the bus does not come, a needed lift is out or heavy rain starts. */
+  async failSafe(trip: PlannedTrip, route: MultimodalRoute): Promise<FailSafeReport> {
+    const place = (p: { name: string; latitude: number; longitude: number }) => ({ name: p.name, latitude: p.latitude, longitude: p.longitude })
+    const { data } = await api.post<{ success: boolean; data: FailSafeReport }>(
+      "/routes/fail-safe",
+      {
+        origin: place(trip.origin),
+        destination: place(trip.destination),
+        profile: trip.profile,
+        departureTime: trip.departureTime,
+        ...(trip.weather && trip.weather !== "live" ? { weather: trip.weather } : {}),
+        ...(trip.travellers && trip.travellers.length > 0 ? { travellers: trip.travellers } : {}),
+        legs: route.segments.map((s) => ({
+          mode: s.mode,
+          from: place(s.from),
+          to: place(s.to),
+          durationSeconds: s.durationSeconds,
+          estimatedFare: s.estimatedFare,
+          ...(s.transitDetails?.routeId ? { routeId: s.transitDetails.routeId } : {}),
+          ...(s.transitDetails?.routeNumber ? { routeNumber: s.transitDetails.routeNumber } : {}),
+          ...(s.transitDetails?.boardingAtIso ? { boardingAtIso: s.transitDetails.boardingAtIso } : {}),
+          ...(s.vehicle ? { vehicle: s.vehicle } : {}),
+        })),
+      },
+      { timeout: 45000 },
+    )
+    return data.data
   },
 
   /** The same trip planned for every profile — what each chose and how it differs from Standard. */

@@ -19,7 +19,7 @@ import { multimodalService } from "../services/multimodalService"
  */
 
 vi.mock("../services/multimodalService", () => ({
-  multimodalService: { getRoutes: vi.fn(), getNearbyTransit: vi.fn() },
+  multimodalService: { getRoutes: vi.fn(), getNearbyTransit: vi.fn(), failSafe: vi.fn() },
 }))
 vi.mock("../services/routingService", () => ({
   routingService: { getRoute: vi.fn() },
@@ -131,5 +131,44 @@ describe("PlanTripPage", () => {
     expect(to).toMatchObject({ name: "MG Road Metro Station" })
     expect(departure).toBe("2026-12-28T09:05:00")
     expect(travellers).toEqual([{ profile: "standard", count: 1 }, { profile: "senior", count: 1 }])
+  })
+
+  describe("Fail-Safe Routes", () => {
+    const loc = (name: string) => ({ name, latitude: 12.97, longitude: 77.6 })
+    const route = {
+      id: "r1", label: "BALANCED", labelDisplay: "Balanced", labelColor: "#0f766e", summary: "Auto", isDemoData: true, modes: ["auto"],
+      segments: [{ id: "a", mode: "auto", from: loc("Hoodi Metro Station"), to: loc("MG Road Metro Station"), distanceMeters: 9000, durationSeconds: 1800, estimatedFare: 150,
+        instruction: "Take Auto", geometry: { type: "LineString", coordinates: [[77.71, 12.99], [77.61, 12.98]] } }],
+      totalDistanceMeters: 9000, totalDurationSeconds: 1800, totalFare: 150, totalWalkingMeters: 0, transferCount: 0,
+    }
+    async function search() {
+      const user = userEvent.setup()
+      vi.mocked(multimodalService.getRoutes).mockResolvedValue({ routes: [route], isDemoData: true } as never)
+      vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+      renderPlanTripPage()
+      await user.click(screen.getByRole("button", { name: /Hoodi → MG Road/ }))
+      await user.click(screen.getByRole("button", { name: "Add: Senior" }))
+      await user.click(screen.getByRole("button", { name: /Find Routes/i }))
+      return user
+    }
+
+    it("checks the route on screen, for the trip and the group it was planned for", async () => {
+      const failSafe = vi.mocked(multimodalService.failSafe)
+      failSafe.mockReset()
+      failSafe.mockResolvedValue({ tested: 1, survived: 1, withinMinutes: 15, plans: [{ kind: "heavy_rain", legIndex: 0, action: "switch", sameRoute: true, arriveAtIso: "2026-12-28T03:30:00.000Z", extraMinutes: 0, survives: true }] })
+      await search()
+      expect(await screen.findByRole("region", { name: "If something goes wrong" })).toHaveTextContent("Holds up in 1 of 1 problem")
+      expect(failSafe).toHaveBeenCalledTimes(1)
+      expect(failSafe.mock.calls[0][0]).toMatchObject({ destination: { name: "MG Road Metro Station" }, travellers: [{ profile: "standard", count: 1 }, { profile: "senior", count: 1 }] })
+      expect(failSafe.mock.calls[0][1].id).toBe("r1")
+    })
+
+    it("when the check fails, the routes and starting the journey work as before", async () => {
+      vi.mocked(multimodalService.failSafe).mockReset().mockRejectedValue(new Error("down"))
+      const user = await search()
+      expect(await screen.findByText(/Plan B could not be checked/)).toBeInTheDocument()
+      await user.click(screen.getByRole("button", { name: /Start/ }))
+      expect(await screen.findByRole("button", { name: "left the route" })).toBeInTheDocument()
+    })
   })
 })

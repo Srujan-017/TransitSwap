@@ -16,6 +16,8 @@ import WeatherEffect from "./WeatherEffect"
 import CrowdCurve from "./CrowdCurve"
 import ExcludedRoutes from "./ExcludedRoutes"
 import MonsoonBanner from "./MonsoonBanner"
+import FailSafePanel from "./FailSafePanel"
+import type { FailSafeCheck } from "../../hooks/useFailSafe"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
@@ -68,6 +70,9 @@ interface Props {
   monsoon?: MonsoonInfo
   // Reports flooding at the trip's start (signed-in riders only).
   onReportFlood?: (status: "flooded" | "cleared") => Promise<string>
+  // Fail-Safe Routes: what each route does when something goes wrong, by route id. Arrives after the routes.
+  failSafe?: Record<string, FailSafeCheck>
+  onRetryFailSafe?: (routeId: string) => void
 }
 
 const RETIME_CHOICES = ["08:45", "11:00", "14:30", "21:00"]
@@ -136,6 +141,8 @@ export default function MultimodalResults({
   group,
   monsoon,
   onReportFlood,
+  failSafe,
+  onRetryFailSafe,
 }: Props) {
   const { t } = useT()
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
@@ -262,6 +269,10 @@ export default function MultimodalResults({
     selected.whyRecommended?.[0]
   const heroLabel = selectedIndex === 0 ? (group && group.people > 1 ? t("res.bestForGroup") : t("res.bestForYou")) : t("res.option", { n: selectedIndex + 1 })
   const others = routes.map((route, i) => ({ route, i })).filter(({ i }) => i !== selectedIndex)
+  const reportOf = (id: string) => {
+    const check = failSafe?.[id]
+    return check?.status === "done" ? check.report : undefined
+  }
   const hasWhy = Boolean(
     selected.profileFit || (selected.whyFirst && selected.whyFirst.length) || (selected.whyRecommended && selected.whyRecommended.length) ||
       (profileRules && profileRules.length) || weatherEffect || busAlternativeNote || (excludedRoutes && excludedRoutes.length),
@@ -312,7 +323,7 @@ export default function MultimodalResults({
 
       {/* The answer */}
       <section aria-label={heroLabel} className="space-y-3">
-        <RouteCard route={selected} selected index={selectedIndex} onSelect={() => onSelectRoute(selectedIndex)} variant="hero" heroLabel={heroLabel} groupFare={groupFares?.[selected.id]} />
+        <RouteCard route={selected} selected index={selectedIndex} onSelect={() => onSelectRoute(selectedIndex)} variant="hero" heroLabel={heroLabel} groupFare={groupFares?.[selected.id]} failSafe={reportOf(selected.id)} />
         {topReason && (
           <p className="flex items-start gap-2 px-1 text-sm font-medium text-navy-700">
             <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-600" aria-hidden="true" />
@@ -329,10 +340,13 @@ export default function MultimodalResults({
             {t("res.otherOptions", { n: others.length })}
           </h2>
           {others.map(({ route, i }) => (
-            <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} />
+            <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} failSafe={reportOf(route.id)} />
           ))}
         </section>
       )}
+
+      {/* What to do if the bus does not come, a lift is out or it pours: known before leaving */}
+      <FailSafePanel check={failSafe?.[selected.id]} onRetry={onRetryFailSafe ? () => onRetryFailSafe(selected.id) : undefined} />
 
       {/* The journey leg by leg */}
       <SegmentTimeline route={selected} profile={selected.accessibility?.profile} />

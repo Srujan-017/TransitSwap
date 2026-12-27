@@ -413,6 +413,29 @@ export interface SwapInfo {
   summary: string
 }
 
+/** One problem a planned route was tested against, and what the rider would do (POST /api/routes/fail-safe). */
+export interface PlanB {
+  kind: "bus_no_show" | "lift_broken" | "heavy_rain"
+  /** The leg where the problem happens; for rain, the first leg. */
+  legIndex: number
+  routeNumber?: string
+  stationName?: string
+  /** When the rider should stop waiting and act. */
+  decideAtIso?: string
+  action: "wait_next" | "switch" | "none"
+  nextBusAtIso?: string
+  arriveAtIso?: string
+  /** Compared with the original arrival; negative when Plan B is earlier. */
+  extraMinutes?: number
+  extraFare?: number
+  survives: boolean
+  /** Heavy rain: the plan for rain is the route the rider already has. */
+  sameRoute?: true
+  route?: MultimodalRoute
+}
+
+export interface FailSafeReport { tested: number; survived: number; withinMinutes: number; plans: PlanB[] }
+
 export interface ProfileComparisonRow {
   profile: string
   label: string

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import ActiveNavigationView from "./ActiveNavigationView"
 import { destinationPoint, buildPath, type LatLng } from "../../navigation/geo"
-import type { MultimodalRoute, RouteSegment } from "../../types/multimodal"
+import type { FailSafeReport, MultimodalRoute, PlanB, RouteSegment } from "../../types/multimodal"
 import type { GeoLocation } from "../../types/map"
 
 /**
@@ -205,5 +205,108 @@ describe("ActiveNavigationView", () => {
     render(<ActiveNavigationView route={makeRoute()} origin={SPOT} destination={HOME} onExit={() => {}} />)
     expect(screen.getByText(/Bus and metro positions are not tracked live/)).toBeInTheDocument()
     expect(screen.getByText(/can only follow your\s+location while this screen is open/)).toBeInTheDocument()
+  })
+})
+
+describe("the bus is late", () => {
+  const START = new Date(2026, 11, 28, 8, 40)
+  const inMinutes = (m: number) => new Date(START.getTime() + m * 60_000).toISOString()
+  /** The bus is due 7 minutes after the start; the rider reaches the stop well before that. */
+  function busRoute(): MultimodalRoute {
+    const route = makeRoute()
+    route.departureAt = START.toISOString()
+    route.segments[1].transitDetails!.boardingAtIso = inMinutes(7)
+    return route
+  }
+  const planBRoute = { ...makeRoute(), id: "plan-b" }
+  const switchTo: PlanB = { kind: "bus_no_show", legIndex: 1, routeNumber: "356", decideAtIso: inMinutes(12), action: "switch", arriveAtIso: inMinutes(40), extraMinutes: 9, extraFare: 0, survives: true, route: planBRoute }
+  const report = (plan: PlanB): FailSafeReport => ({ tested: 1, survived: 1, withinMinutes: 15, plans: [plan] })
+  const banner = () => document.querySelector('[data-testid="late-bus"]')
+  const busStop = pt(200, 200), onBoard = pt(200, 900)
+  const go = (p: LatLng) => act(() => deliver!(p.latitude, p.longitude))
+  const minutes = (m: number) => act(() => { vi.advanceTimersByTime(m * 60_000) })
+
+  function show(plan: PlanB | null, extra: { onUseSwap?: (o: unknown) => void; onPlanSwap?: () => Promise<never> } = {}) {
+    vi.useFakeTimers()
+    vi.setSystemTime(START)
+    const onUseSwap = extra.onUseSwap ?? vi.fn()
+    render(<ActiveNavigationView route={busRoute()} origin={SPOT} destination={HOME} onExit={() => {}} onPlanSwap={extra.onPlanSwap ?? vi.fn()} onUseSwap={onUseSwap as never} failSafe={plan ? report(plan) : undefined} />)
+    return onUseSwap
+  }
+
+  it("offers Plan B once the bus is 5 minutes late, and one tap switches to it", () => {
+    const onUseSwap = show(switchTo)
+    minutes(3)
+    go(busStop)
+    minutes(8) // 8:51: four minutes late
+    expect(banner()).toBeNull()
+    minutes(1.5)
+    expect(banner()).toHaveTextContent("Bus 356 is late")
+    expect(banner()).toHaveTextContent(/Arrive 9:20 AM/)
+    fireEvent.click(screen.getByRole("button", { name: "Use Plan B" }))
+    expect(onUseSwap).toHaveBeenCalledWith(expect.objectContaining({ routes: [planBRoute] }))
+  })
+
+  it("stays away from a rider who is on the bus, and from one who says so", () => {
+    show(switchTo)
+    minutes(3)
+    go(busStop)
+    minutes(10)
+    fireEvent.click(screen.getByRole("button", { name: "I'm on the bus" }))
+    expect(banner()).toBeNull()
+    minutes(5)
+    expect(banner()).toBeNull()
+  })
+  it("does not appear while the bus is moving with the rider in it", () => {
+    show(switchTo)
+    minutes(3)
+    go(busStop)
+    go(onBoard)
+    minutes(15)
+    expect(banner()).toBeNull()
+  })
+
+  it("says to wait when waiting is quicker", () => {
+    show({ ...switchTo, action: "wait_next", nextBusAtIso: inMinutes(15), route: undefined })
+    minutes(3)
+    go(busStop)
+    minutes(10)
+    expect(banner()).toHaveTextContent("Wait for the next one at 8:55 AM")
+    expect(screen.queryByRole("button", { name: "Use Plan B" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "OK, I'll wait" }))
+    expect(banner()).toBeNull()
+  })
+
+  it("a rider who set off much later than planned gets a fresh Plan B, not the old one", () => {
+    const onUseSwap = show(switchTo)
+    minutes(30)
+    go(busStop)
+    minutes(3)
+    expect(banner()).toBeNull() // only just at the stop
+    minutes(3)
+    expect(screen.queryByRole("button", { name: "Use Plan B" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Find a Plan B from here" }))
+    expect(screen.getByText(/My bus didn't come/)).toBeInTheDocument()
+    expect(onUseSwap).not.toHaveBeenCalled()
+  })
+
+  it("without a Fail-Safe report navigation is as it was", () => {
+    show(null)
+    minutes(3)
+    go(busStop)
+    minutes(20)
+    expect(banner()).toBeNull()
+    expect(screen.getByRole("button", { name: "Swap" })).toBeInTheDocument()
+  })
+
+  it("the demo can hold the bus back: the clock runs on, the rider stays at the stop, and Plan B is offered", () => {
+    const onUseSwap = show(switchTo)
+    fireEvent.click(screen.getByRole("button", { name: /Simulate journey/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Bus is late" }))
+    for (let tick = 0; tick < 200 && !banner(); tick++) act(() => { vi.advanceTimersByTime(500) })
+    expect(banner()).toHaveTextContent("Bus 356 is late")
+    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Use Plan B" }))
+    expect(onUseSwap).toHaveBeenCalled()
   })
 })
