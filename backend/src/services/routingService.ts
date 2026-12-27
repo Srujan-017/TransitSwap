@@ -228,7 +228,7 @@ async function requestWithRetry(url: string): Promise<{ data: OsrmResponse }> {
   }
 }
 
-function normalizeOsrmRoute(route: OsrmRoute, mode: TransportMode): NormalizedRoute {
+export function normalizeOsrmRoute(route: OsrmRoute, mode: TransportMode): NormalizedRoute {
   return {
     id: crypto.randomUUID(),
     distanceMeters: Math.round(route.distance),

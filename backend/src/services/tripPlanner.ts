@@ -2,7 +2,7 @@ import mongoose from "mongoose"
 import { User } from "../models/User"
 import { accessibilityService } from "./accessibilityService"
 import { crowdService } from "./crowdService"
-import { METRO_IN_RAIN_MAX_SLOWDOWN, multimodalService } from "./multimodalService"
+import { METRO_IN_RAIN_MAX_SLOWDOWN, REFINE_BUDGET_MS, REFINE_MAX_ROUNDS, multimodalService } from "./multimodalService"
 import { assessWeather, BAD_WEATHER_MAX_WALK_M, calculateWeatherImpact, weatherService, type WeatherAssessment } from "./weatherService"
 import { reliabilityService } from "./reliabilityService"
 import { transitDnaService } from "./transitDnaService"
@@ -96,6 +96,28 @@ async function selectForProfile(
   if (generated.length === 0) {
     throw new AppError("No multimodal route found. The selected locations may be outside the demo transit service area.", 404)
   }
+  let pool = generated
+  let selection = await chooseFromPool(pool, body, policy, travelTime, flood, memberProfiles)
+  // Legs the road router has not answered yet are asked for once more on the chosen options; then the rules are checked and
+  // the options sorted again, on the real distances (a 120 m estimate may be a 200 m walk).
+  const until = Date.now() + REFINE_BUDGET_MS
+  for (let round = 0; round < REFINE_MAX_ROUNDS; round++) {
+    const refined = await multimodalService.refinePool(pool, new Set(selection.routes.map((route) => route.id)), body.departureTime, until)
+    if (refined === pool) break
+    pool = refined
+    selection = await chooseFromPool(pool, body, policy, travelTime, flood, memberProfiles)
+  }
+  return selection
+}
+
+async function chooseFromPool(
+  generated: MultimodalRoute[],
+  body: MultimodalRequest,
+  policy: ProfilePolicy,
+  travelTime: Date,
+  flood: FloodConditions,
+  memberProfiles: PolicyProfile[],
+): Promise<ProfileSelection> {
   // The candidates as THIS rider would travel them: their own walking pace, extra minutes at every change, and the
   // first/last mile by their vehicle (app cab / wheelchair-accessible cab). Boarding times are recomputed to match.
   const departure = parseLocalDateTime(body.departureTime)

@@ -110,6 +110,7 @@ const ALL_ENTRIES = [
   "src/__tests__/goldenTrips.test.ts",
   "src/__tests__/lineShapes.test.ts",
   "src/__tests__/monsoonRanking.test.ts",
+  "src/__tests__/roadLegStore.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test

@@ -15,12 +15,12 @@ import {
 } from "../data/transitData"
 import { busShape, metroShape } from "./lineShapes"
 import { floodCost, type FloodConditions } from "./floodService"
+import { legKey, roadLegStore, type RoadLegEstimate } from "./roadLegStore"
 import { routingService } from "./routingService"
 import { accessibilityService } from "./accessibilityService"
 import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
 import { BUS_SPEED_MPS, BUS_DISTANCE_FACTOR, headwayAt, nextBuses } from "./busTimetable"
 import { BAD_WEATHER_MAX_WALK_M } from "./weatherService"
-import { createTtlCache } from "../utils/ttlCache"
 import { roadSpeedMps, trafficAdjustedSeconds } from "./roadTraffic"
 import { parseLocalDateTime, formatClockTime } from "../utils/dateTime"
 import type { NormalizedRoute, TransportMode } from "../types/routing"
@@ -197,18 +197,6 @@ function isValidGeometry(geometry: RouteSegment["geometry"] | undefined): geomet
   )
 }
 
-interface RoadLegEstimate {
-  distanceMeters: number
-  durationSeconds: number
-  geometry: RouteSegment["geometry"]
-  // Turn-by-turn steps, when the road router supplied them (absent for the straight-line fallback).
-  steps?: TurnStep[]
-  // The router did not answer: distance and time are worked out from the straight line.
-  estimated?: true
-  // Walking only: the router's path was an implausible detour, so this leg is a straight-line estimate (see below).
-  noFootpathFound?: { routedMeters: number; straightMeters: number }
-}
-
 // A walking path far longer than the straight line usually means the map's footpath data has no crossing where people
 // really walk — a flyover, an expressway or a railway in between. Found on the live site: Silk Board Junction -> Silk
 // Board metro came back as a 4.2 km, 56-minute walk to a station 372 m away, and that route was ranked first. Such a path
@@ -219,6 +207,11 @@ export const WALK_ESTIMATE_FACTOR = 1.3
 export function isImplausibleWalk(routedMeters: number, straightMeters: number): boolean {
   return routedMeters > straightMeters * WALK_DETOUR_RATIO && routedMeters - straightMeters > WALK_DETOUR_MIN_EXTRA_M
 }
+
+// The router first moves both ends to the nearest path it knows. When that is the same point, two places 150 m apart come back
+// as a 0 m walk, which would hide the distance from riders with a walking limit. A walk this much shorter than the straight
+// line is not believed: it is estimated instead.
+export const WALK_SHORTFALL_MAX_M = 50
 
 // The router's steps, kept as navigation manoeuvres. Zero-length intermediate steps are dropped; the
 // final "arrive" step is kept so the screen knows where the leg ends.
@@ -255,14 +248,8 @@ interface RoadContext {
   // Phase 4 fix (B4) — stationIds/stopIds an admin has deactivated, carried
   // through the whole candidate-generation call tree for this one request.
   excludeIds: ReadonlySet<string>
-  // Phase 11 (P4) — whether this request may read/populate the cross-request
-  // road-leg cache below. False only when a test has installed an override
-  // provider (setMultimodalRoadLegProviderForTesting) — tests swap providers
-  // mid-file to exercise different OSRM response scenarios for the SAME
-  // coordinates, and a shared cache keyed only on mode+coordinates would
-  // return a stale result from a previous provider instead of calling the
-  // newly-installed one. The real server never sets an override, so
-  // production traffic always benefits from the shared cache.
+  // Whether this request may use the legs shared between searches. False only when a test has installed its own provider: tests
+  // swap providers to give the SAME coordinates different answers.
   sharedCacheEnabled: boolean
   // When this request stops waiting for the road router: a leg not answered by then keeps its straight-line estimate. Without a
   // limit, a slow or overloaded router made a journey search take as long as all its legs' timeouts added together.
@@ -270,12 +257,18 @@ interface RoadContext {
   // When the trip starts (India Standard Time): autos and cabs move at Bengaluru's typical road speed for that hour
   // (roadTraffic.ts), not at the router's empty-road speed.
   departAt: Date
+  // Asks once more for legs that failed a moment ago (only for routes about to be shown).
+  retry?: boolean
 }
 
 // How long one search may spend waiting for road legs (finding candidates), and then for snapping the chosen routes' metro and
 // bus legs to the road (a cosmetic step, so it gets less).
 let roadBudgetMs = 8000
 const SNAP_BUDGET_MS = 4000
+// How long the routes about to be shown may wait for a second try at legs that are still estimates.
+export const REFINE_BUDGET_MS = 3000
+// Real distances can bring other options to the top, whose legs may be estimates too: look at most this many times.
+export const REFINE_MAX_ROUNDS = 4
 export function setRoadBudgetForTesting(ms: number | null): void {
   roadBudgetMs = ms ?? 8000
 }
@@ -296,19 +289,9 @@ export function setMultimodalRoadLegProviderForTesting(provider: RoadLegProvider
   roadLegProviderOverride = provider
 }
 
-// Phase 11 (P4) — the per-request `cache` above was Map()'d fresh on every
-// /routes/multimodal call, so the same walk/auto leg between two coordinates
-// was refetched from OSRM on every single search (PROJECT_MASTER_PLAN.md §26
-// P4 / §15 "Caching: per-request Map keyed on mode + 6-dp coordinates. Not
-// shared across requests"). This module-level cache is shared across every
-// request this server process handles. Bounded by TTL and size — see
-// ttlCache.ts — and only ever populated with a genuine resolved OSRM result,
-// never a failure/fallback, so a transient OSRM outage can't poison it.
-// Streets do not move, and the free road servers are slow and rate-limited, so a leg that was fetched once is kept for six hours
-// (it was ten minutes): the second search of a trip, including the demo trips, is instant and keeps its street-accurate path.
-const sharedRoadLegCache = createTtlCache<RoadLegEstimate>({ ttlMs: 6 * 60 * 60 * 1000, maxEntries: 2000 })
-
-function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs: number = roadBudgetMs, departAt: Date = new Date()): RoadContext {
+// Legs are shared between searches (roadLegStore.ts): saved ones, ones fetched in the last six hours, and requests still on
+// their way. Only genuine answers are kept, never a fallback, so a router outage cannot poison it.
+function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs: number = roadBudgetMs, departAt: Date = new Date(), retry = false): RoadContext {
   return {
     provider: roadLegProviderOverride ?? routingService,
     cache: new Map(),
@@ -316,6 +299,7 @@ function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs
     sharedCacheEnabled: roadLegProviderOverride === null,
     deadlineAt: Date.now() + budgetMs,
     departAt,
+    retry,
   }
 }
 
@@ -357,6 +341,39 @@ function isUsableRoadRoute(route: NormalizedRoute | undefined, mode: TransportMo
   )
 }
 
+/** One leg from the road router, or null when it has no usable answer. A walk round an implausible detour is replaced by an estimate. */
+export async function fetchRoadLeg(provider: RoadLegProvider, mode: TransportMode, from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }): Promise<RoadLegEstimate | null> {
+  const routes = await provider.getRoute({ origin: from, destination: to, mode })
+  const route = routes.find((candidate) => isUsableRoadRoute(candidate, mode))
+  if (!route) return null
+  const straightMeters = haversine(from.latitude, from.longitude, to.latitude, to.longitude)
+  if (mode === "walking" && isImplausibleWalk(Math.round(route.distanceMeters), straightMeters)) {
+    const distanceMeters = Math.round(straightMeters * WALK_ESTIMATE_FACTOR)
+    return {
+      distanceMeters,
+      durationSeconds: Math.round(distanceMeters / ROUTING_CONSTANTS.WALK_SPEED_MPS),
+      geometry: line(from.latitude, from.longitude, to.latitude, to.longitude),
+      noFootpathFound: { routedMeters: Math.round(route.distanceMeters), straightMeters: Math.round(straightMeters) },
+    }
+  }
+  if (mode === "walking" && straightMeters - route.distanceMeters > WALK_SHORTFALL_MAX_M) {
+    const distanceMeters = Math.round(straightMeters * WALK_ESTIMATE_FACTOR)
+    return {
+      distanceMeters,
+      durationSeconds: Math.round(distanceMeters / ROUTING_CONSTANTS.WALK_SPEED_MPS),
+      geometry: line(from.latitude, from.longitude, to.latitude, to.longitude),
+      estimated: true,
+    }
+  }
+  const steps = toTurnSteps(route)
+  return {
+    distanceMeters: Math.round(route.distanceMeters),
+    durationSeconds: Math.round(route.durationSeconds),
+    geometry: route.geometry,
+    ...(steps ? { steps } : {}),
+  }
+}
+
 async function roadLeg(
   ctx: RoadContext,
   mode: TransportMode,
@@ -369,58 +386,20 @@ async function roadLeg(
   // estimate is exact, and asking the router wastes one of its few allowed requests.
   if (haversine(fromLat, fromLng, toLat, toLng) < 2) return null
 
-  const key = `${mode}:${fromLat.toFixed(6)},${fromLng.toFixed(6)}>${toLat.toFixed(6)},${toLng.toFixed(6)}`
+  const from = { latitude: fromLat, longitude: fromLng }, to = { latitude: toLat, longitude: toLng }
+  const key = legKey(mode, from, to)
   const cached = ctx.cache.get(key)
   if (cached) return cached
 
-  if (ctx.sharedCacheEnabled) {
-    const shared = sharedRoadLegCache.get(key)
-    if (shared) {
-      const resolved = Promise.resolve(shared)
-      ctx.cache.set(key, resolved)
-      return resolved
-    }
-  }
-
+  const known = ctx.sharedCacheEnabled ? roadLegStore.get(key) : undefined
   const remainingMs = ctx.deadlineAt - Date.now()
-  if (remainingMs <= 0) return null // out of time for this search: the caller keeps its straight-line estimate
+  if (!known && remainingMs <= 0) return null // out of time for this search: the caller keeps its straight-line estimate
 
-  const request = (async () => {
-    try {
-      const routes = await withinBudget(
-        ctx.provider.getRoute({
-          origin: { latitude: fromLat, longitude: fromLng },
-          destination: { latitude: toLat, longitude: toLng },
-          mode,
-        }),
-        remainingMs,
-      )
-      const route = routes.find((candidate) => isUsableRoadRoute(candidate, mode))
-      if (!route) return null
-      const steps = toTurnSteps(route)
-      let estimate: RoadLegEstimate = {
-        distanceMeters: Math.round(route.distanceMeters),
-        durationSeconds: Math.round(route.durationSeconds),
-        geometry: route.geometry,
-        ...(steps ? { steps } : {}),
-      }
-      const straightMeters = haversine(fromLat, fromLng, toLat, toLng)
-      if (mode === "walking" && isImplausibleWalk(estimate.distanceMeters, straightMeters)) {
-        const distanceMeters = Math.round(straightMeters * WALK_ESTIMATE_FACTOR)
-        estimate = {
-          distanceMeters,
-          durationSeconds: Math.round(distanceMeters / ROUTING_CONSTANTS.WALK_SPEED_MPS),
-          geometry: line(fromLat, fromLng, toLat, toLng),
-          noFootpathFound: { routedMeters: Math.round(route.distanceMeters), straightMeters: Math.round(straightMeters) },
-        }
-      }
-      if (ctx.sharedCacheEnabled) sharedRoadLegCache.set(key, estimate)
-      return estimate
-    } catch {
-      return null
-    }
-  })()
-
+  // The request itself runs on when this search stops waiting for it, so its answer is there for the next one.
+  const load = () => fetchRoadLeg(ctx.provider, mode, from, to)
+  const request = known
+    ? Promise.resolve(known)
+    : withinBudget(ctx.sharedCacheEnabled ? roadLegStore.share(key, load, { retry: ctx.retry }) : load(), remainingMs).catch(() => null)
   ctx.cache.set(key, request)
   return request
 }
@@ -855,6 +834,38 @@ function omitNegligibleWalks(segments: RouteSegment[]): RouteSegment[] {
  * last alighting stop (rebuilt with busSegment, so stops, wait and fare are those of one ride). A safety net — the
  * graph search no longer produces such chains — kept so no candidate source can show "stay on the same bus" as a change.
  */
+const sameSpot = (a: SegmentLocation, b: SegmentLocation) => a.latitude === b.latitude && a.longitude === b.longitude
+
+/** Asks once more for a route's estimated walking and auto legs. Returns the same array when nothing new was learnt. */
+async function refineEstimatedLegs(ctx: RoadContext, segments: RouteSegment[]): Promise<RouteSegment[]> {
+  if (!segments.some((segment) => segment.estimated)) return segments
+  const refined = await Promise.all(segments.map(async (segment) => {
+    if (!segment.estimated || sameSpot(segment.from, segment.to)) return segment
+    const { from, to } = segment
+    const again = await (segment.mode === "walking" ? walkSegment : autoSegment)(ctx, from.name, from.latitude, from.longitude, to.name, to.latitude, to.longitude)
+    return again.estimated ? segment : again
+  }))
+  return refined.some((segment, i) => segment !== segments[i]) ? refined : segments
+}
+
+const roadKeyOf = (segment: RouteSegment) => `${segment.mode}:${legKey("driving", segment.from, segment.to)}`
+
+/** The real legs learnt by asking once more for the estimated legs of the chosen candidates. */
+async function learnLegs(ctx: RoadContext, chosen: RouteSegment[][]): Promise<Map<string, RouteSegment>> {
+  const learnt = new Map<string, RouteSegment>()
+  await Promise.all(chosen.map(async (segments) => {
+    const refined = await refineEstimatedLegs(ctx, segments)
+    refined.forEach((segment, i) => { if (segment !== segments[i]) learnt.set(roadKeyOf(segment), segment) })
+  }))
+  return learnt
+}
+
+/** Puts learnt legs into a candidate; the same array when it uses none of them. */
+function withLearntLegs(segments: RouteSegment[], learnt: Map<string, RouteSegment>): RouteSegment[] {
+  if (!segments.some((segment) => segment.estimated && learnt.has(roadKeyOf(segment)))) return segments
+  return segments.map((segment) => (segment.estimated && learnt.has(roadKeyOf(segment)) ? { ...learnt.get(roadKeyOf(segment))!, id: segment.id } : segment))
+}
+
 function mergeContinuousRides(segments: RouteSegment[]): RouteSegment[] {
   const out: RouteSegment[] = []
   for (const segment of segments) {
@@ -1310,6 +1321,13 @@ function buildTransitGraph(): TransitGraph {
   }
 
   return { nodes, edges }
+}
+
+/** Every walk between a stop and a station (or two of either) close enough together to change there. */
+export function transferWalks(): Array<{ from: SegmentLocation; to: SegmentLocation }> {
+  const { nodes, edges } = getTransitGraph()
+  const place = (key: string) => { const { name, latitude, longitude } = nodes.get(key)!; return { name, latitude, longitude } }
+  return [...edges].flatMap(([key, list]) => list.filter((edge) => edge.hop.mode === "walking").map((edge) => ({ from: place(key), to: place(edge.toNodeKey) })))
 }
 
 function getTransitGraph(): TransitGraph {
@@ -1936,13 +1954,6 @@ export const multimodalService = {
       uniqueCandidates = uniqueCandidates.filter((segments) => busServiceAvailable(segments, departureDate))
     }
 
-    if (options.badWeather && !options.pool) {
-      const noLongWalk = (segments: RouteSegment[]) =>
-        segments.every((segment) => segment.mode !== "walking" || segment.distanceMeters <= BAD_WEATHER_MAX_WALK_M)
-      const dry = uniqueCandidates.filter(noLongWalk)
-      if (dry.length > 0) uniqueCandidates = dry
-    }
-
     if (options.pool) {
       return uniqueCandidates.map((segments) => attachBoardingEstimates(buildRoute(segments, "BALANCED"), departureDate))
     }
@@ -1959,7 +1970,21 @@ export const multimodalService = {
     // Phase 6 — strip any candidate that is strictly worse than another on
     // every one of (duration, fare, walking, transfers), from either
     // source. This is the guarantee, not the search's own pruning.
-    const paretoOptimalCandidates = filterParetoOptimalRouteCandidates(uniqueCandidates, options.flood)
+    const best = (candidates: RouteSegment[][]) => {
+      const noLongWalk = (segments: RouteSegment[]) =>
+        segments.every((segment) => segment.mode !== "walking" || segment.distanceMeters <= BAD_WEATHER_MAX_WALK_M)
+      const dry = options.badWeather ? candidates.filter(noLongWalk) : []
+      return filterParetoOptimalRouteCandidates(dry.length > 0 ? dry : candidates, options.flood)
+    }
+    let paretoOptimalCandidates = best(uniqueCandidates)
+    // Legs that are still estimates are asked for once more, and the options compared again on the real distances.
+    const again = createRoadContext(excluded, REFINE_BUDGET_MS, ctx.departAt, true)
+    for (let round = 0; round < REFINE_MAX_ROUNDS; round++) {
+      const learnt = await learnLegs(again, paretoOptimalCandidates)
+      if (learnt.size === 0) break
+      uniqueCandidates = uniqueCandidates.map((segments) => withLearntLegs(segments, learnt))
+      paretoOptimalCandidates = best(uniqueCandidates)
+    }
 
     if (paretoOptimalCandidates.length === 0) return []
 
@@ -1972,6 +1997,21 @@ export const multimodalService = {
     return assignLabels(geometrySnappedCandidates).map(({ segments, label }) =>
       attachBoardingEstimates(buildRoute(segments, label), departureDate),
     )
+  },
+
+  /**
+   * For candidates from a pool: asks once more for the estimated legs of the chosen ones, and puts each real leg into every
+   * candidate that uses it. Returns the same array when nothing new was learnt. `until` is when to stop waiting.
+   */
+  async refinePool(routes: MultimodalRoute[], chosenIds: ReadonlySet<string>, departureTime: string | undefined, until: number): Promise<MultimodalRoute[]> {
+    const departureDate = parseLocalDateTime(departureTime)
+    const ctx = createRoadContext(new Set(), until - Date.now(), departureDate ?? new Date(), true)
+    const learnt = await learnLegs(ctx, routes.filter((route) => chosenIds.has(route.id)).map((route) => route.segments))
+    if (learnt.size === 0) return routes
+    return routes.map((route) => {
+      const segments = withLearntLegs(route.segments, learnt)
+      return segments === route.segments ? route : { ...attachBoardingEstimates(buildRoute(segments, "BALANCED"), departureDate), id: route.id }
+    })
   },
 
   /** Recomputes boarding/arrival estimates after a route's timings changed (e.g. the profile's walking pace). */

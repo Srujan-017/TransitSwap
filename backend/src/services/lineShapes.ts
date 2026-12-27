@@ -1,5 +1,6 @@
 import shapeData from "../data/lineShapes.json"
 import { BUS_ROUTES } from "../data/transitData"
+import { decodePolyline } from "../utils/polyline"
 
 /**
  * The road a bus really follows and the track a metro line really follows, as [longitude, latitude] points
@@ -11,27 +12,10 @@ const METRO = shapeData.metro as Record<string, string>
 const routeStops = new Map(BUS_ROUTES.map((route) => [route.id, route.stops]))
 const decoded = new Map<string, Point[]>()
 
-/** Reads Google's encoded-polyline format (5 decimals). */
+/** Reads one stored leg (kept in memory once read). */
 function decode(encoded: string): Point[] {
-  const known = decoded.get(encoded)
-  if (known) return known
-  const points: Point[] = []
-  let lat = 0, lng = 0, i = 0
-  const next = () => {
-    let shift = 0, value = 0, byte: number
-    do {
-      byte = encoded.charCodeAt(i++) - 63
-      value |= (byte & 0x1f) << shift
-      shift += 5
-    } while (byte >= 0x20)
-    return value & 1 ? ~(value >> 1) : value >> 1
-  }
-  while (i < encoded.length) {
-    lat += next()
-    lng += next()
-    points.push([lng / 1e5, lat / 1e5])
-  }
-  decoded.set(encoded, points)
+  let points = decoded.get(encoded)
+  if (!points) decoded.set(encoded, (points = decodePolyline(encoded)))
   return points
 }
 
