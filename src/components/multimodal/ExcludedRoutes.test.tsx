@@ -51,7 +51,7 @@ describe("ExcludedRoutes", () => {
       expect(screen.getByText(route.reason)).toBeInTheDocument()
     }
     // One distinct label per reason type.
-    expect(screen.getByText("Station not accessible")).toBeInTheDocument()
+    expect(screen.getByText("Stop or station not accessible")).toBeInTheDocument()
     expect(screen.getByText("Too much walking or rolling")).toBeInTheDocument()
     expect(screen.getByText("Too crowded")).toBeInTheDocument()
     expect(screen.getAllByRole("listitem")).toHaveLength(3)

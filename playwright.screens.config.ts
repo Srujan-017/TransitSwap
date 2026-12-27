@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
+import "./e2e/oneDriveFiles"
 import { UI_AUDIT_ADMIN } from "./ui-audit/accounts"
 
 // UI redesign (see UI_REDESIGN_PLAN.md) — a screenshot + accessibility audit of every screen at 375, 768 and 1280 px.

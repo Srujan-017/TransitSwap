@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
+import "./e2e/oneDriveFiles"
 
 // Phase 10 — one E2E happy path (register -> plan -> save -> feedback), per
 // PROJECT_MASTER_PLAN.md §39 Phase 10. Both the frontend and backend are

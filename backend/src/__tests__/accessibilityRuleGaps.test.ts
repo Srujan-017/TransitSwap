@@ -140,6 +140,24 @@ async function run() {
   }
   console.log("   ✅ combined warnings de-duplicated, per-station detail intact\n")
 
+  console.log("7️⃣ A bus stop named after a metro station is called a bus stop in the reason...")
+  // "Hoodi Metro Station" is a bus stop and "Hoodi Metro" is the metro station with lifts beside it: on one screen the
+  // trip used the station while the list said "Hoodi Metro Station is marked not accessible".
+  const busStop = DEMO_ACCESSIBILITY_DATA.find((r) => r.transportMode === "bus" && r.stationName === "Hoodi Metro Station")!
+  assert(Boolean(busStop), "the bus stop Hoodi Metro Station has a record")
+  const byBus = { segments: [{ mode: "bus", from: { name: busStop.stationName }, to: { name: busStop.stationName } }], totalWalkingMeters: 0, transferCount: 0 } as unknown as MultimodalRoute
+  accessibilityService.listStations = async () => DEMO_ACCESSIBILITY_DATA.map((r) => (r.stationId === busStop.stationId ? { ...r, status: "not_accessible" as const, wheelchairAccessible: false } : r))
+  try {
+    const stopResult = await accessibilityService.evaluateRoute(byBus, "wheelchair")
+    assert(stopResult.rejectionReason === "The bus stop at Hoodi Metro Station is marked not accessible.", `the reason says it is a bus stop (got: ${stopResult.rejectionReason})`)
+    assert(stopResult.warnings.includes("The bus stop at Hoodi Metro Station is marked not accessible."), "and so does the warning")
+  } finally {
+    accessibilityService.listStations = original
+  }
+  const metroResult = await evaluate({ status: "not_accessible", wheelchairAccessible: false }, "wheelchair")
+  assert(metroResult.rejectionReason === `${cleanA.stationName} is marked not accessible.`, `a metro station keeps its plain name (got: ${metroResult.rejectionReason})`)
+  console.log("   ✅ bus stops and metro stations are told apart\n")
+
   console.log("═══════════════════════════════════════════════════════")
   if (failed === 0) {
     console.log(`🎉 ALL ${passed} ACCESSIBILITY RULE-GAP TESTS PASSED!`)

@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test"
+import "./e2e/oneDriveFiles"
 
 // Upgrade plan, task 17: records the demonstration as a video, for exam day. Runs the same local copy as `npm run demo:local`.
 //   npm run demo:record   → docs/demo/video/TransitSwap_Demo.webm (not kept in Git)

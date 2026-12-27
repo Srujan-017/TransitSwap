@@ -46,11 +46,12 @@ export default function TravellersPicker({ companions, onChange }: Props) {
   }
 
   return (
-    <div role="group" aria-labelledby={labelId} className="space-y-2.5">
+    <div role="group" aria-labelledby={labelId} className="@container space-y-2.5">
       <p id={labelId} className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-navy-500">
         <Users className="h-3.5 w-3.5" aria-hidden="true" /> {t("plan.togetherQuestion")}
       </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      {/* Two columns only when this panel itself is wide enough: on a laptop it is a narrow column beside the map. */}
+      <ul className="grid gap-2 @2xl:grid-cols-2">
         {COMPANION_KINDS.map(({ profile, label: englishLabel, hint }) => {
           const label = t(`with.${profile}` as TextKey) || englishLabel
           const count = countOf(profile)

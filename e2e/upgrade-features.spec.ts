@@ -63,6 +63,11 @@ test("a trip in one sentence, in Kannada, fills the form only when confirmed; th
   await heard.getByRole("button", { name: "Fill the form" }).click()
   await expect(page.locator("#trip-time")).toHaveValue("09:00")
   await expect(page.getByText(/Travelling together · 2 people/)).toBeVisible()
+  // On a laptop this list sits in a narrow panel: each name still fits on one line beside its buttons.
+  for (const name of ["Senior", "Baby in a stroller", "Wheelchair user", "Reduced mobility"]) {
+    const box = await page.getByRole("group", { name: "Travelling with others?" }).getByText(name, { exact: true }).boundingBox()
+    expect(box?.height, `"${name}" is squeezed onto several lines`).toBeLessThan(25)
+  }
   await page.getByRole("button", { name: "Find Routes" }).click()
   await page.getByRole("button", { name: "Start Journey" }).click({ timeout: 40_000 })
   await page.getByRole("button", { name: /Simulate journey/ }).click()

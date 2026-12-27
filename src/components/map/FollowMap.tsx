@@ -17,7 +17,7 @@ function KeepInView({ trip }: { trip: FollowedTrip }) {
   const map = useMap()
   useEffect(() => {
     const points = trip.steps.flatMap((s) => s.path ?? []).map(([lng, lat]) => [lat, lng] as [number, number])
-    map.fitBounds(L.latLngBounds([...points, [trip.destination.latitude, trip.destination.longitude]]), { padding: [30, 30], maxZoom: 16 })
+    map.fitBounds(L.latLngBounds([...points, [trip.destination.latitude, trip.destination.longitude]]), { padding: [30, 30], maxZoom: 16, animate: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map])
   const { latitude, longitude } = trip.position ?? {}

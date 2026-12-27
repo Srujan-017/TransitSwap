@@ -240,6 +240,12 @@ function calculateProfileAccessibilityScore(
   return Math.round(Math.max(0, Math.min(100, score)))
 }
 
+/**
+ * How a reason names a place. Many bus stops carry the name of the metro station beside them ("Hoodi Metro Station" is a
+ * bus stop, "Hoodi Metro" the station with lifts), so a bus stop is always called one.
+ */
+const placeName = (record: AccessibilityRecord) => (record.transportMode === "bus" ? `The bus stop at ${record.stationName}` : record.stationName)
+
 // ── Station-Level Warnings ──────────────────────────────────────────────────
 
 function stationWarnings(record: AccessibilityRecord, profile: AccessibilityEvaluation["profile"]): string[] {
@@ -256,7 +262,7 @@ function stationWarnings(record: AccessibilityRecord, profile: AccessibilityEval
 
   // Universal warnings
   if (record.status === "unknown") warnings.push("Accessibility information is incomplete for this station.")
-  if (record.status === "not_accessible") warnings.push(`${record.stationName} is marked not accessible.`)
+  if (record.status === "not_accessible") warnings.push(`${placeName(record)} is marked not accessible.`)
   if (record.hasLift === false) warnings.push("Lift is unavailable.")
   if (record.hasRamp === false) warnings.push("Ramp is unavailable.")
   if (record.stepFreeEntrance === false) warnings.push("Step-free entrance is unavailable.")
@@ -314,17 +320,17 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
   // Wheelchair — strictest hard constraints
   if (profile === "wheelchair") {
     if (record.status === "not_accessible") {
-      return `${record.stationName} is marked not accessible.`
+      return `${placeName(record)} is marked not accessible.`
     }
     if (record.wheelchairAccessible === false) {
-      return `${record.stationName} is explicitly not wheelchair accessible.`
+      return `${placeName(record)} is explicitly not wheelchair accessible.`
     }
     // Requires step-free access: if entrance or platform is explicitly false AND no lift/ramp
     if (record.stepFreeEntrance === false && record.hasLift === false && record.hasRamp === false) {
-      return `${record.stationName} requires stairs and has no step-free alternative (no lift, no ramp).`
+      return `${placeName(record)} requires stairs and has no step-free alternative (no lift, no ramp).`
     }
     if (record.hasLift === false && record.hasRamp === false && (record.stairCount ?? 0) > 0) {
-      return `${record.stationName} has ${record.stairCount} stairs with no lift or ramp available.`
+      return `${placeName(record)} has ${record.stairCount} stairs with no lift or ramp available.`
     }
     // Completion-phase 2 fix (B7). Two gaps in the rules above, both stated as
     // limitations in the paper:
@@ -339,10 +345,10 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
     // lack lifts also lack ramps and are already blocked above); this closes
     // the hole for records an admin edits or real survey data would introduce.
     if (record.stepFreePlatform === false) {
-      return `${record.stationName} has no step-free access to the platform.`
+      return `${placeName(record)} has no step-free access to the platform.`
     }
     if (record.hasLift === false && record.hasRamp === true && (record.stairCount ?? 0) > 0 && record.stepFreePlatform !== true) {
-      return `${record.stationName} has ${record.stairCount} stairs and no lift — a ramp alone does not give step-free access to the platform.`
+      return `${placeName(record)} has ${record.stairCount} stairs and no lift — a ramp alone does not give step-free access to the platform.`
     }
     return null
   }
@@ -350,10 +356,10 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
   // Stroller — hard block only when station is explicitly not_accessible or has impossible stairs
   if (profile === "stroller") {
     if (record.status === "not_accessible") {
-      return `${record.stationName} is marked not accessible.`
+      return `${placeName(record)} is marked not accessible.`
     }
     if (record.hasLift === false && record.hasRamp === false && (record.stairCount ?? 0) > 20) {
-      return `${record.stationName} has ${record.stairCount} stairs with no lift or ramp — impractical with a stroller.`
+      return `${placeName(record)} has ${record.stairCount} stairs with no lift or ramp — impractical with a stroller.`
     }
     return null
   }
@@ -361,7 +367,7 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
   // Senior — hard block only when genuinely impossible
   if (profile === "senior") {
     if (record.status === "not_accessible" && (record.stairCount ?? 0) > 35) {
-      return `${record.stationName} has ${record.stairCount} stairs and is marked not accessible.`
+      return `${placeName(record)} has ${record.stairCount} stairs and is marked not accessible.`
     }
     return null
   }
@@ -369,7 +375,7 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
   // Pregnant — hard block only for extreme inaccessibility
   if (profile === "pregnant") {
     if (record.status === "not_accessible" && (record.stairCount ?? 0) > 35) {
-      return `${record.stationName} has ${record.stairCount} stairs and is marked not accessible.`
+      return `${placeName(record)} has ${record.stairCount} stairs and is marked not accessible.`
     }
     return null
   }
@@ -377,7 +383,7 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
   // Luggage — hard block only for extreme cases
   if (profile === "luggage") {
     if (record.status === "not_accessible" && (record.stairCount ?? 0) > 35) {
-      return `${record.stationName} has ${record.stairCount} stairs and is not accessible.`
+      return `${placeName(record)} has ${record.stairCount} stairs and is not accessible.`
     }
     return null
   }
@@ -385,10 +391,10 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
   // Reduced mobility — hard block when step-free is impossible
   if (profile === "reduced_mobility") {
     if (record.status === "not_accessible") {
-      return `${record.stationName} is marked not accessible.`
+      return `${placeName(record)} is marked not accessible.`
     }
     if (record.stepFreeEntrance === false && record.hasLift === false && record.hasRamp === false && (record.stairCount ?? 0) > 15) {
-      return `${record.stationName} requires ${record.stairCount} stairs with no step-free alternative.`
+      return `${placeName(record)} requires ${record.stairCount} stairs with no step-free alternative.`
     }
     return null
   }
