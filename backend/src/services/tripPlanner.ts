@@ -102,7 +102,7 @@ async function selectForProfile(
   // the options sorted again, on the real distances (a 120 m estimate may be a 200 m walk).
   const until = Date.now() + REFINE_BUDGET_MS
   for (let round = 0; round < REFINE_MAX_ROUNDS; round++) {
-    const refined = await multimodalService.refinePool(pool, new Set(selection.routes.map((route) => route.id)), body.departureTime, until)
+    const refined = await multimodalService.refinePool(pool, new Set(selection.routes.map((route) => route.id)), body.departureTime, until, flood.raining || flood.reports.length > 0)
     if (refined === pool) break
     pool = refined
     selection = await chooseFromPool(pool, body, policy, travelTime, flood, memberProfiles)
@@ -419,13 +419,20 @@ export const GENERAL_PROFILE_RULES: Record<string, string[]> = {
   comfort: ["Least crowd, fewest changes and least walking first; nothing 1.5x slower than the quickest option."],
 }
 
+export interface PlanOptions {
+  userId?: string
+  skipWeatherEffect?: boolean
+  /** For answers that show no map: the routes' legs are measured, but the router is not asked for their paths. */
+  skipPaths?: boolean
+}
+
 /**
  * The whole route-planning pipeline (candidate generation -> hard accessibility constraints ->
  * enrichment -> crowd constraint -> ranking -> explanations). Lives here, not in the controller,
  * so the HTTP endpoint and the offline test matrix run exactly the same code.
  * Throws AppError (404) when no route exists or every route is excluded.
  */
-export async function planTrip(body: MultimodalRequest, options: { userId?: string; skipWeatherEffect?: boolean } = {}): Promise<TripPlan> {
+export async function planTrip(body: MultimodalRequest, options: PlanOptions = {}): Promise<TripPlan> {
   {
     const profile = body.profile ?? "standard"
     // The time the rider will actually be at the stations — the chosen departure
@@ -769,7 +776,7 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     }
     if (weatherAssessment.bad && !options.skipWeatherEffect && rankedRoutes[0]) {
       try {
-        const clear = await planTrip({ ...body, weather: "clear" }, { ...options, skipWeatherEffect: true })
+        const clear = await planTrip({ ...body, weather: "clear" }, { ...options, skipWeatherEffect: true, skipPaths: true })
         const withWeather = compareRoute(rankedRoutes[0])
         const withoutWeather = clear.rankedRoutes[0] ? compareRoute(clear.rankedRoutes[0]) : undefined
         const changed = Boolean(withoutWeather) && (withoutWeather!.legs.join("|") !== withWeather.legs.join("|"))
@@ -791,7 +798,7 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     }
     return {
       weather: summariseWeather(weather, weatherAssessment, longWalkRemains),
-      rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules, weatherEffect,
+      rankedRoutes: options.skipPaths ? rankedRoutes : await multimodalService.drawRoutes(rankedRoutes), statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules, weatherEffect,
       ...(group && group.people > 1 ? { group: { description: group.description, people: group.people, rules: group.rules } } : {}),
       ...(monsoonReport.active ? { monsoon: describeMonsoon(monsoonReport, rankedRoutes) } : {}),
     }
@@ -889,7 +896,7 @@ export async function compareProfiles(body: MultimodalRequest, options: { userId
   let weather: WeatherReport | undefined
   const planOne = async (profile: string): Promise<ProfileComparisonRow> => {
     try {
-      const plan = await planTrip({ ...body, profile: profile as MultimodalRequest["profile"] }, { ...options, skipWeatherEffect: true })
+      const plan = await planTrip({ ...body, profile: profile as MultimodalRequest["profile"] }, { ...options, skipWeatherEffect: true, skipPaths: true })
       weather = weather ?? plan.weather
       const excludedByReason: Record<string, number> = {}
       for (const e of plan.excludedRoutes) excludedByReason[e.reasonType] = (excludedByReason[e.reasonType] ?? 0) + 1

@@ -3,6 +3,7 @@ import { accessibilityService } from "../services/accessibilityService"
 import { crowdService } from "../services/crowdService"
 import { compareProfiles, planTrip } from "../services/tripPlanner"
 import { planSwap, type SwapRequest } from "../services/swapService"
+import { checkFailSafe, type FailSafeRequest } from "../services/failSafeService"
 import { multimodalService } from "../services/multimodalService"
 import type { NearbyTransitResult } from "../services/multimodalService"
 import { sendSuccess } from "../utils/response"
@@ -62,6 +63,16 @@ export async function calculateSwap(req: Request, res: Response, next: NextFunct
       ...(plan.busAlternativeNote ? { busAlternativeNote: plan.busAlternativeNote } : {}),
       ...(plan.excludedRoutes.length ? { excludedRoutes: plan.excludedRoutes } : {}),
     })
+  } catch (err: unknown) {
+    next(err)
+  }
+}
+
+// ── Upgrade plan, task 10 — Fail-Safe Routes: a Plan B for each problem, before leaving ──
+export async function calculateFailSafe(req: Request, res: Response, next: NextFunction) {
+  try {
+    const authUserId = (req as unknown as { user?: { userId: string } }).user?.userId
+    sendSuccess(res, await checkFailSafe(req.body as FailSafeRequest, { userId: authUserId }))
   } catch (err: unknown) {
     next(err)
   }

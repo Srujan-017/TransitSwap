@@ -157,39 +157,68 @@ function atTravelSpeed(routes: OsrmRoute[], mode: TransportMode): OsrmRoute[] {
   })
 }
 
+/** Asks each server in turn until one gives an answer; a server that is down is skipped for a while. */
+async function askServers<T>(mode: TransportMode, ask: (base: string) => Promise<{ data: T }>): Promise<{ data: T; carNetworkOnly: boolean }> {
+  let lastError: unknown
+  for (const candidate of osrmCandidatesFor(mode)) {
+    if (!isServerUsable(candidate.base)) continue
+    try {
+      return { data: (await ask(candidate.base)).data, carNetworkOnly: candidate.carNetworkOnly }
+    } catch (err: unknown) {
+      lastError = err
+      if (isServerDown(err)) osrmDownUntil.set(candidate.base, Date.now() + OSRM_DOWN_FOR_MS)
+      else if (!axios.isAxiosError(err)) throw err
+      else break // a definite answer (such as a persistent 429 or a 4xx): another server would not change it
+    }
+  }
+  if (lastError && axios.isAxiosError(lastError)) {
+    if (lastError.code === "ECONNABORTED" || lastError.code === "ETIMEDOUT") throw new AppError("Routing service timed out. Please try again.", 504)
+    if (lastError.response?.status === 429) throw new AppError("Routing service is temporarily rate-limited. Please try again shortly.", 429)
+  }
+  throw new AppError("Routing service unavailable. Please try again later.", 502)
+}
+
+export interface MeasuredLeg { distanceMeters: number; durationSeconds: number }
+type Point = { latitude: number; longitude: number }
+interface OsrmTable { code: string; distances?: Array<Array<number | null>>; durations?: Array<Array<number | null>> }
+/** A table is one small answer, so a server that takes longer than this is given up for the next one. */
+const OSRM_TABLE_TIMEOUT_MS = 3500
+
 export const routingService = {
+  /**
+   * The road distance and time of many legs in one request (OSRM's table service), without their paths. The numbers are the
+   * same as getRoute's; null where there is no way.
+   */
+  async measure(mode: TransportMode, pairs: Array<{ from: Point; to: Point }>): Promise<Array<MeasuredLeg | null>> {
+    if (pairs.length === 0) return []
+    const at = (p: Point) => `${p.longitude},${p.latitude}`
+    const points = [...new Set([...pairs.map((p) => at(p.from)), ...pairs.map((p) => at(p.to))])]
+    const sources = [...new Set(pairs.map((p) => points.indexOf(at(p.from))))], destinations = [...new Set(pairs.map((p) => points.indexOf(at(p.to))))]
+    const { data, carNetworkOnly } = await askServers<OsrmTable>(mode, (base) => requestWithRetry<OsrmTable>(
+      `${base}/table/v1/${OSRM_PROFILE[mode]}/${points.join(";")}`,
+      { sources: sources.join(";"), destinations: destinations.join(";"), annotations: "duration,distance" },
+      OSRM_TABLE_TIMEOUT_MS,
+    ))
+    if (data.code !== "Ok" || !data.distances || !data.durations) throw new AppError("Routing service returned an error.", 422)
+    const speed = carNetworkOnly ? SPEED_MPS[mode] : undefined
+    return pairs.map(({ from, to }) => {
+      const row = sources.indexOf(points.indexOf(at(from))), column = destinations.indexOf(points.indexOf(at(to)))
+      const distanceMeters = data.distances![row]?.[column], durationSeconds = data.durations![row]?.[column]
+      if (typeof distanceMeters !== "number" || typeof durationSeconds !== "number") return null
+      return { distanceMeters, durationSeconds: speed ? distanceMeters / speed : durationSeconds }
+    })
+  },
+
   async getRoute(request: RouteRequest): Promise<NormalizedRoute[]> {
     const { origin, destination, mode = "driving" } = request
     const profile = OSRM_PROFILE[mode]
     const coords = `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}`
 
-    let response: { data: OsrmResponse } | undefined
-    let carNetworkOnly = false
-    let lastError: unknown
-    for (const candidate of osrmCandidatesFor(mode)) {
-      if (!isServerUsable(candidate.base)) continue
-      const url = `${candidate.base}/route/v1/${profile}/${coords}`
-      try {
-        response = await requestWithRetry(url)
-        carNetworkOnly = candidate.carNetworkOnly
-        break
-      } catch (err: unknown) {
-        lastError = err
-        if (isServerDown(err)) osrmDownUntil.set(candidate.base, Date.now() + OSRM_DOWN_FOR_MS)
-        else if (!axios.isAxiosError(err)) throw err
-        else break // a definite answer (such as a persistent 429 or a 4xx): another server would not change it
-      }
-    }
-
-    if (!response) {
-      if (lastError && axios.isAxiosError(lastError)) {
-        if (lastError.code === "ECONNABORTED" || lastError.code === "ETIMEDOUT") throw new AppError("Routing service timed out. Please try again.", 504)
-        if (lastError.response?.status === 429) throw new AppError("Routing service is temporarily rate-limited. Please try again shortly.", 429)
-      }
-      throw new AppError("Routing service unavailable. Please try again later.", 502)
-    }
-
-    const data = response.data
+    const { data, carNetworkOnly } = await askServers<OsrmResponse>(mode, (base) => requestWithRetry<OsrmResponse>(
+      `${base}/route/v1/${profile}/${coords}`,
+      { overview: "full", geometries: "geojson", steps: "true", alternatives: 3 },
+      OSRM_TIMEOUT_MS,
+    ))
 
     if (data.code !== "Ok") {
       const msg =
@@ -209,13 +238,13 @@ export const routingService = {
 }
 
 /** One request to one server, a few at a time, retrying a 429 or a busy-server answer after a short wait. Throws the last axios error. */
-async function requestWithRetry(url: string): Promise<{ data: OsrmResponse }> {
+async function requestWithRetry<T>(url: string, params: Record<string, string | number>, timeout: number): Promise<{ data: T }> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await withOsrmSlot(() =>
-        axios.get<OsrmResponse>(url, {
-          params: { overview: "full", geometries: "geojson", steps: "true", alternatives: 3 },
-          timeout: OSRM_TIMEOUT_MS,
+        axios.get<T>(url, {
+          params,
+          timeout,
           headers: { "User-Agent": OSRM_USER_AGENT },
         }),
       )

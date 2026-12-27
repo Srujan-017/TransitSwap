@@ -88,6 +88,8 @@ export interface RouteSegment {
   pathNote?: string
   // Walking and auto legs: the road router did not answer, so distance and time are worked out from the straight line.
   estimated?: true
+  // Walking and auto legs: the router measured this leg but its path was not fetched, so the line is straight.
+  undrawn?: true
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"

@@ -57,7 +57,7 @@ function busLabel(context: SwapContext | undefined): string {
 
 /** The same trip, re-shaped by what went wrong. */
 /** A station or stop id from the name the app shows ("Majestic Metro", "Kumbalagodu"). */
-function idForName(name: string | undefined): string | undefined {
+export function idForName(name: string | undefined): string | undefined {
   if (!name) return undefined
   const wanted = name.trim().toLowerCase()
   return METRO_STATIONS.find((s) => s.name.toLowerCase() === wanted || s.name.replace(/ Metro$/, "").toLowerCase() === wanted)?.id ??

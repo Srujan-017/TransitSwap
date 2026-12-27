@@ -15,10 +15,10 @@ import {
 } from "../data/transitData"
 import { busShape, metroShape } from "./lineShapes"
 import { floodCost, type FloodConditions } from "./floodService"
-import { legKey, roadLegStore, type RoadLegEstimate } from "./roadLegStore"
-import { routingService } from "./routingService"
+import { legKey, measuredLegStore, roadLegStore, type RoadLegEstimate } from "./roadLegStore"
+import { routingService, type MeasuredLeg } from "./routingService"
 import { accessibilityService } from "./accessibilityService"
-import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
+import { isPolicyProfile, METRO_FIRST_MINUTE, METRO_LAST_MINUTE, PROFILE_POLICIES } from "./profilePolicy"
 import { BUS_SPEED_MPS, BUS_DISTANCE_FACTOR, headwayAt, nextBuses } from "./busTimetable"
 import { BAD_WEATHER_MAX_WALK_M } from "./weatherService"
 import { roadSpeedMps, trafficAdjustedSeconds } from "./roadTraffic"
@@ -215,7 +215,7 @@ export const WALK_SHORTFALL_MAX_M = 50
 
 // The router's steps, kept as navigation manoeuvres. Zero-length intermediate steps are dropped; the
 // final "arrive" step is kept so the screen knows where the leg ends.
-function toTurnSteps(route: NormalizedRoute): TurnStep[] | undefined {
+function toTurnSteps(route: Partial<NormalizedRoute>): TurnStep[] | undefined {
   const steps: TurnStep[] = []
   for (const leg of route.legs ?? []) {
     for (const step of leg.steps ?? []) {
@@ -240,6 +240,8 @@ export interface RoadLegProvider {
     destination: { latitude: number; longitude: number }
     mode: TransportMode
   }): Promise<NormalizedRoute[]>
+  /** Distances and times of many legs in one request, without their paths. Optional: without it, legs are asked one by one. */
+  measure?(mode: TransportMode, pairs: Array<{ from: { latitude: number; longitude: number }; to: { latitude: number; longitude: number } }>): Promise<Array<MeasuredLeg | null>>
 }
 
 interface RoadContext {
@@ -257,8 +259,11 @@ interface RoadContext {
   // When the trip starts (India Standard Time): autos and cabs move at Bengaluru's typical road speed for that hour
   // (roadTraffic.ts), not at the router's empty-road speed.
   departAt: Date
-  // Asks once more for legs that failed a moment ago (only for routes about to be shown).
+  // Asks for the leg's full path, one leg at a time, and once more for legs that failed a moment ago (only for routes about to
+  // be shown). Everything else is only measured, all legs together.
   retry?: boolean
+  // Real paths are needed while options are still being compared: in rain, whether a leg meets a flooding spot depends on them.
+  needPaths?: boolean
 }
 
 // How long one search may spend waiting for road legs (finding candidates), and then for snapping the chosen routes' metro and
@@ -320,7 +325,7 @@ function fallbackRoadLeg(
   }
 }
 
-function hasPlausibleModeDuration(route: NormalizedRoute, mode: TransportMode): boolean {
+function hasPlausibleModeDuration(route: MeasuredLeg, mode: TransportMode): boolean {
   if (route.distanceMeters === 0) return true
   if (route.durationSeconds <= 0) return false
   const metersPerSecond = route.distanceMeters / route.durationSeconds
@@ -341,11 +346,49 @@ function isUsableRoadRoute(route: NormalizedRoute | undefined, mode: TransportMo
   )
 }
 
+/**
+ * One request for every leg asked about in the same moment: a search looks at 14 to 21 legs and shows only a few of them.
+ * Legs asked for by different searches at the same time travel together too.
+ */
+const MEASURE_WAIT_MS = 10
+const MEASURE_MAX_PAIRS = 45 // at most 90 places; the router accepts 100
+type LegEnds = { from: { latitude: number; longitude: number }; to: { latitude: number; longitude: number } }
+const openBatches = new WeakMap<RoadLegProvider, Map<TransportMode, { pairs: Map<string, LegEnds>; answers: Promise<Map<string, MeasuredLeg | null>> }>>()
+
+async function measureLeg(provider: RoadLegProvider, mode: TransportMode, key: string, ends: LegEnds): Promise<RoadLegEstimate | null> {
+  const open = openBatches.get(provider) ?? new Map()
+  openBatches.set(provider, open)
+  let batch = open.get(mode)
+  if (!batch || batch.pairs.size >= MEASURE_MAX_PAIRS) {
+    const pairs = new Map<string, LegEnds>()
+    const answers = (async () => {
+      await new Promise((resolve) => setTimeout(resolve, MEASURE_WAIT_MS))
+      if (open.get(mode)?.pairs === pairs) open.delete(mode)
+      const measured = await provider.measure!(mode, [...pairs.values()])
+      return new Map([...pairs.keys()].map((k, i) => [k, measured[i] ?? null]))
+    })()
+    batch = { pairs, answers }
+    open.set(mode, batch)
+  }
+  batch.pairs.set(key, ends)
+  const leg = (await batch.answers).get(key)
+  return leg ? judgeLeg(mode, ends.from, ends.to, leg) : null
+}
+
+// A test or a script that replaces the router's getRoute replaces all of it: nothing may slip past to the real one.
+const realGetRoute = routingService.getRoute
+const canMeasure = (provider: RoadLegProvider) => Boolean(provider.measure) && (provider !== routingService || routingService.getRoute === realGetRoute)
+
 /** One leg from the road router, or null when it has no usable answer. A walk round an implausible detour is replaced by an estimate. */
 export async function fetchRoadLeg(provider: RoadLegProvider, mode: TransportMode, from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }): Promise<RoadLegEstimate | null> {
   const routes = await provider.getRoute({ origin: from, destination: to, mode })
   const route = routes.find((candidate) => isUsableRoadRoute(candidate, mode))
-  if (!route) return null
+  return route ? judgeLeg(mode, from, to, route) : null
+}
+
+/** What is believed of the router's answer. A leg without a path is `undrawn`: its line is straight until it is about to be shown. */
+function judgeLeg(mode: TransportMode, from: LegEnds["from"], to: LegEnds["to"], route: MeasuredLeg & Partial<NormalizedRoute>): RoadLegEstimate | null {
+  if (!hasPlausibleModeDuration(route, mode)) return null
   const straightMeters = haversine(from.latitude, from.longitude, to.latitude, to.longitude)
   if (mode === "walking" && isImplausibleWalk(Math.round(route.distanceMeters), straightMeters)) {
     const distanceMeters = Math.round(straightMeters * WALK_ESTIMATE_FACTOR)
@@ -369,7 +412,8 @@ export async function fetchRoadLeg(provider: RoadLegProvider, mode: TransportMod
   return {
     distanceMeters: Math.round(route.distanceMeters),
     durationSeconds: Math.round(route.durationSeconds),
-    geometry: route.geometry,
+    geometry: route.geometry ?? line(from.latitude, from.longitude, to.latitude, to.longitude),
+    ...(route.geometry ? {} : { undrawn: true as const }),
     ...(steps ? { steps } : {}),
   }
 }
@@ -396,10 +440,12 @@ async function roadLeg(
   if (!known && remainingMs <= 0) return null // out of time for this search: the caller keeps its straight-line estimate
 
   // The request itself runs on when this search stops waiting for it, so its answer is there for the next one.
-  const load = () => fetchRoadLeg(ctx.provider, mode, from, to)
+  const measuring = !ctx.retry && canMeasure(ctx.provider)
+  const load = () => (measuring ? measureLeg(ctx.provider, mode, key, { from, to }) : fetchRoadLeg(ctx.provider, mode, from, to))
+  const store = measuring ? measuredLegStore : roadLegStore
   const request = known
     ? Promise.resolve(known)
-    : withinBudget(ctx.sharedCacheEnabled ? roadLegStore.share(key, load, { retry: ctx.retry }) : load(), remainingMs).catch(() => null)
+    : withinBudget(ctx.sharedCacheEnabled ? store.share(key, load, { retry: ctx.retry }) : load(), remainingMs).catch(() => null)
   ctx.cache.set(key, request)
   return request
 }
@@ -569,7 +615,7 @@ async function walkSegment(
     estimatedFare: FARE_CONFIG.walking,
     instruction: `Walk ${dist < 1000 ? dist + " m" : (dist / 1000).toFixed(1) + " km"} to ${toName}`,
     geometry: leg.geometry,
-    ...(leg.estimated ? { estimated: true as const } : {}),
+    ...(leg.estimated ? { estimated: true as const } : {}), ...(leg.undrawn ? { undrawn: true as const } : {}),
     ...(leg.steps ? { steps: leg.steps } : {}),
     ...(leg.noFootpathFound
       ? {
@@ -714,7 +760,7 @@ async function autoSegment(
     estimatedFare: fare,
     instruction: `Take Auto from ${fromName} to ${toName}`,
     geometry: leg.geometry,
-    ...(leg.estimated ? { estimated: true as const } : {}),
+    ...(leg.estimated ? { estimated: true as const } : {}), ...(leg.undrawn ? { undrawn: true as const } : {}),
     ...(leg.steps ? { steps: leg.steps } : {}),
   }
 }
@@ -838,9 +884,10 @@ const sameSpot = (a: SegmentLocation, b: SegmentLocation) => a.latitude === b.la
 
 /** Asks once more for a route's estimated walking and auto legs. Returns the same array when nothing new was learnt. */
 async function refineEstimatedLegs(ctx: RoadContext, segments: RouteSegment[]): Promise<RouteSegment[]> {
-  if (!segments.some((segment) => segment.estimated)) return segments
+  const unfinished = (segment: RouteSegment) => segment.estimated || (ctx.needPaths && segment.undrawn)
+  if (!segments.some(unfinished)) return segments
   const refined = await Promise.all(segments.map(async (segment) => {
-    if (!segment.estimated || sameSpot(segment.from, segment.to)) return segment
+    if (!unfinished(segment) || sameSpot(segment.from, segment.to)) return segment
     const { from, to } = segment
     const again = await (segment.mode === "walking" ? walkSegment : autoSegment)(ctx, from.name, from.latitude, from.longitude, to.name, to.latitude, to.longitude)
     return again.estimated ? segment : again
@@ -862,8 +909,9 @@ async function learnLegs(ctx: RoadContext, chosen: RouteSegment[][]): Promise<Ma
 
 /** Puts learnt legs into a candidate; the same array when it uses none of them. */
 function withLearntLegs(segments: RouteSegment[], learnt: Map<string, RouteSegment>): RouteSegment[] {
-  if (!segments.some((segment) => segment.estimated && learnt.has(roadKeyOf(segment)))) return segments
-  return segments.map((segment) => (segment.estimated && learnt.has(roadKeyOf(segment)) ? { ...learnt.get(roadKeyOf(segment))!, id: segment.id } : segment))
+  const improves = (segment: RouteSegment) => (segment.estimated || segment.undrawn) && learnt.has(roadKeyOf(segment))
+  if (!segments.some(improves)) return segments
+  return segments.map((segment) => (improves(segment) ? { ...learnt.get(roadKeyOf(segment))!, id: segment.id } : segment))
 }
 
 function mergeContinuousRides(segments: RouteSegment[]): RouteSegment[] {
@@ -1036,6 +1084,20 @@ function busServiceAvailable(segments: RouteSegment[], departureDate: Date): boo
     } else {
       cursorMs += segment.durationSeconds * 1000
     }
+  }
+  return true
+}
+
+/** False when a metro leg would be boarded while the metro is closed (about 23:00 to 05:00). */
+function metroServiceAvailable(segments: RouteSegment[], departureDate: Date): boolean {
+  let cursorMs = departureDate.getTime()
+  for (const segment of segments) {
+    if (segment.mode === "metro") {
+      const at = new Date(cursorMs)
+      const minute = at.getHours() * 60 + at.getMinutes()
+      if (minute < METRO_FIRST_MINUTE || minute >= METRO_LAST_MINUTE) return false
+    }
+    cursorMs += segment.durationSeconds * 1000
   }
   return true
 }
@@ -1418,29 +1480,26 @@ async function materializeLabel(
   destination: SegmentLocation,
   label: SearchLabel,
 ): Promise<RouteSegment[] | null> {
-  const segments: RouteSegment[] = []
-  for (const step of label.path) {
+  // Every leg is asked for at once: none needs another's answer.
+  const segments = await Promise.all(label.path.map(async (step): Promise<RouteSegment | null> => {
     const fromLoc = step.fromNodeKey === "ORIGIN" ? origin : nodeLocation(step.fromNodeKey)
     const toLoc = step.toNodeKey === "DESTINATION" ? destination : nodeLocation(step.toNodeKey)
     if (!fromLoc || !toLoc) return null
 
     if (step.mode === "walking") {
-      segments.push(await walkSegment(ctx, fromLoc.name, fromLoc.latitude, fromLoc.longitude, toLoc.name, toLoc.latitude, toLoc.longitude))
-    } else if (step.mode === "auto") {
-      segments.push(await autoSegment(ctx, fromLoc.name, fromLoc.latitude, fromLoc.longitude, toLoc.name, toLoc.latitude, toLoc.longitude))
-    } else if (step.mode === "metro") {
-      const hop = step.hop as Extract<GraphHop, { mode: "metro" }>
-      const segment = metroSegment(hop.fromId, hop.toId, hop.stationPath)
-      if (!segment) return null
-      segments.push(segment)
-    } else if (step.mode === "bus") {
-      const hop = step.hop as Extract<GraphHop, { mode: "bus" }>
-      const segment = busSegment(hop.fromStop, hop.toStop)
-      if (!segment) return null
-      segments.push(segment)
+      return walkSegment(ctx, fromLoc.name, fromLoc.latitude, fromLoc.longitude, toLoc.name, toLoc.latitude, toLoc.longitude)
     }
-  }
-  return segments
+    if (step.mode === "auto") {
+      return autoSegment(ctx, fromLoc.name, fromLoc.latitude, fromLoc.longitude, toLoc.name, toLoc.latitude, toLoc.longitude)
+    }
+    if (step.mode === "metro") {
+      const hop = step.hop as Extract<GraphHop, { mode: "metro" }>
+      return metroSegment(hop.fromId, hop.toId, hop.stationPath)
+    }
+    const hop = step.hop as Extract<GraphHop, { mode: "bus" }>
+    return busSegment(hop.fromStop, hop.toStop)
+  }))
+  return segments.every((segment): segment is RouteSegment => segment !== null) ? segments : null
 }
 
 /**
@@ -1774,12 +1833,13 @@ async function generateAccessCandidates(
   if (!inServiceArea(origin) || !inServiceArea(destination)) return []
   const candidates: RouteSegment[][] = []
   const direct = haversine(origin.latitude, origin.longitude, destination.latitude, destination.longitude)
+  const wholeWay: Array<Promise<RouteSegment>> = []
 
   if (direct >= DOOR_TO_DOOR_AUTO_MIN_M) {
-    candidates.push([await autoSegment(ctx, origin.name, origin.latitude, origin.longitude, destination.name, destination.latitude, destination.longitude)])
+    wholeWay.push(autoSegment(ctx, origin.name, origin.latitude, origin.longitude, destination.name, destination.latitude, destination.longitude))
   }
   if (direct <= WALK_ONLY_MAX_M) {
-    candidates.push([await walkSegment(ctx, origin.name, origin.latitude, origin.longitude, destination.name, destination.latitude, destination.longitude)])
+    wholeWay.push(walkSegment(ctx, origin.name, origin.latitude, origin.longitude, destination.name, destination.latitude, destination.longitude))
   }
 
   const nearO = nearestMetros(origin, ACCESS_STATIONS_PER_END, ACCESS_STATION_RADIUS_M, ctx.excludeIds)
@@ -1787,7 +1847,7 @@ async function generateAccessCandidates(
   const pairs: Array<{ o: (typeof nearO)[number]; d: (typeof nearD)[number] }> = []
   for (const o of nearO) for (const d of nearD) if (o.station.id !== d.station.id) pairs.push({ o, d })
 
-  const built = await Promise.all(pairs.map(async ({ o, d }) => {
+  const metroOptions = Promise.all(pairs.map(async ({ o, d }) => {
     const path = stationsOnPath(o.station.id, d.station.id)
     if (!path || !validateMetroPath(path)) return [] as RouteSegment[][]
     const metro = metroSegment(o.station.id, d.station.id, path)
@@ -1800,14 +1860,14 @@ async function generateAccessCandidates(
     for (const first of firstMile) for (const last of lastMile) routes.push([...first, metro, ...last])
     return routes
   }))
-  for (const routes of built) candidates.push(...routes)
+  let busOptions: Promise<RouteSegment[][][]> | undefined
 
   if (includeBus) {
     const busO = nearestBusStops(origin, ACCESS_BUS_STOPS_PER_END, ACCESS_BUS_STOP_RADIUS_M, ctx.excludeIds)
     const busD = nearestBusStops(destination, ACCESS_BUS_STOPS_PER_END, ACCESS_BUS_STOP_RADIUS_M, ctx.excludeIds)
     const busPairs: Array<{ o: (typeof busO)[number]; d: (typeof busD)[number] }> = []
     for (const o of busO) for (const d of busD) if (o.stop.id !== d.stop.id) busPairs.push({ o, d })
-    const builtBus = await Promise.all(busPairs.map(async ({ o, d }) => {
+    busOptions = Promise.all(busPairs.map(async ({ o, d }) => {
       const bus = busSegment(o.stop, d.stop)
       if (!bus) return [] as RouteSegment[][]
       const [firstMile, lastMile] = await Promise.all([
@@ -1818,8 +1878,11 @@ async function generateAccessCandidates(
       for (const first of firstMile) for (const last of lastMile) routes.push([...first, bus, ...last])
       return routes
     }))
-    for (const routes of builtBus) candidates.push(...routes)
   }
+  // All started above, so every leg is asked for together; the order of the options stays the same.
+  for (const segment of await Promise.all(wholeWay)) candidates.push([segment])
+  for (const routes of await metroOptions) candidates.push(...routes)
+  for (const routes of (await busOptions) ?? []) candidates.push(...routes)
   return candidates
 }
 
@@ -1919,7 +1982,11 @@ export const multimodalService = {
     // bounded graph search, not instead of it. Every candidate from both
     // sources goes through the exact same validation/dedup/Pareto pipeline
     // below, so neither source gets preferential treatment.
-    const [patternResults, graphResults] = await Promise.all([
+    // Autos for the first/last mile and a door-to-door auto: for accessibility profiles up front,
+    // for everyone else only if nothing else is found (below).
+    const needsAccessCandidates = isPolicyProfile(request.profile) || Boolean(options.badWeather) || Boolean(options.withAccessOptions)
+    const busAllowed = isPolicyProfile(request.profile) ? PROFILE_POLICIES[request.profile].bus !== "never" : true
+    const [patternResults, graphResults, accessResults] = await Promise.all([
       Promise.all([
         tryWalkMetroWalk(ctx, origin, destination),
         tryWalkBusWalk(ctx, origin, destination),
@@ -1927,12 +1994,8 @@ export const multimodalService = {
         tryWalkBusMetroWalk(ctx, origin, destination),
       ]),
       searchGraphCandidates(ctx, origin, destination),
+      needsAccessCandidates ? generateAccessCandidates(ctx, origin, destination, busAllowed) : [],
     ])
-    // Autos for the first/last mile and a door-to-door auto: for accessibility profiles up front,
-    // for everyone else only if nothing else is found (below).
-    const needsAccessCandidates = isPolicyProfile(request.profile) || Boolean(options.badWeather) || Boolean(options.withAccessOptions)
-    const busAllowed = isPolicyProfile(request.profile) ? PROFILE_POLICIES[request.profile].bus !== "never" : true
-    const accessResults = needsAccessCandidates ? await generateAccessCandidates(ctx, origin, destination, busAllowed) : []
     const generated: Array<RouteSegment[] | null> = [...patternResults, ...graphResults, ...accessResults]
 
     // Phase 4 fix (B12) — drop degenerate near-zero walking segments (e.g. an
@@ -1952,6 +2015,11 @@ export const multimodalService = {
     // the real clock).
     if (departureDate) {
       uniqueCandidates = uniqueCandidates.filter((segments) => busServiceAvailable(segments, departureDate))
+    }
+
+    // Nor is a closed metro. (A pool keeps it: an accessibility profile's own rules exclude it there, and say why.)
+    if (departureDate && !options.pool) {
+      uniqueCandidates = uniqueCandidates.filter((segments) => metroServiceAvailable(segments, departureDate))
     }
 
     if (options.pool) {
@@ -1978,7 +2046,7 @@ export const multimodalService = {
     }
     let paretoOptimalCandidates = best(uniqueCandidates)
     // Legs that are still estimates are asked for once more, and the options compared again on the real distances.
-    const again = createRoadContext(excluded, REFINE_BUDGET_MS, ctx.departAt, true)
+    const again = { ...createRoadContext(excluded, REFINE_BUDGET_MS, ctx.departAt, true), needPaths: Boolean(options.flood) }
     for (let round = 0; round < REFINE_MAX_ROUNDS; round++) {
       const learnt = await learnLegs(again, paretoOptimalCandidates)
       if (learnt.size === 0) break
@@ -2003,15 +2071,32 @@ export const multimodalService = {
    * For candidates from a pool: asks once more for the estimated legs of the chosen ones, and puts each real leg into every
    * candidate that uses it. Returns the same array when nothing new was learnt. `until` is when to stop waiting.
    */
-  async refinePool(routes: MultimodalRoute[], chosenIds: ReadonlySet<string>, departureTime: string | undefined, until: number): Promise<MultimodalRoute[]> {
+  async refinePool(routes: MultimodalRoute[], chosenIds: ReadonlySet<string>, departureTime: string | undefined, until: number, needPaths = false): Promise<MultimodalRoute[]> {
     const departureDate = parseLocalDateTime(departureTime)
-    const ctx = createRoadContext(new Set(), until - Date.now(), departureDate ?? new Date(), true)
+    const ctx = { ...createRoadContext(new Set(), until - Date.now(), departureDate ?? new Date(), true), needPaths }
     const learnt = await learnLegs(ctx, routes.filter((route) => chosenIds.has(route.id)).map((route) => route.segments))
     if (learnt.size === 0) return routes
     return routes.map((route) => {
       const segments = withLearntLegs(route.segments, learnt)
       return segments === route.segments ? route : { ...attachBoardingEstimates(buildRoute(segments, "BALANCED"), departureDate), id: route.id }
     })
+  },
+
+  /** Gives the legs of routes about to be shown their real path and directions. Times, distances and fares stay as they are. */
+  async drawRoutes<T extends MultimodalRoute>(routes: T[]): Promise<T[]> {
+    if (!routes.some((route) => route.segments.some((segment) => segment.undrawn))) return routes
+    const ctx = createRoadContext(new Set(), REFINE_BUDGET_MS, new Date(), true)
+    return Promise.all(routes.map(async (route) => ({
+      ...route,
+      segments: await Promise.all(route.segments.map(async (segment) => {
+        if (!segment.undrawn) return segment
+        const { from, to } = segment
+        const leg = await roadLeg(ctx, segment.mode === "walking" ? "walking" : "driving", from.latitude, from.longitude, to.latitude, to.longitude)
+        if (!leg || leg.estimated || leg.noFootpathFound) return segment
+        const { undrawn: _undrawn, ...drawn } = segment
+        return { ...drawn, geometry: leg.geometry, ...(leg.steps ? { steps: leg.steps } : {}) }
+      })),
+    })))
   },
 
   /** Recomputes boarding/arrival estimates after a route's timings changed (e.g. the profile's walking pace). */

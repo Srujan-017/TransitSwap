@@ -1,6 +1,6 @@
 import { Router } from "express"
 import { body, query } from "express-validator"
-import { calculateMultimodalRoute, calculateSwap, compareMultimodalProfiles, getNearbyTransit } from "../controllers/multimodalController"
+import { calculateFailSafe, calculateMultimodalRoute, calculateSwap, compareMultimodalProfiles, getNearbyTransit } from "../controllers/multimodalController"
 import { SWAP_REASONS } from "../services/swapService"
 import { optionalAuth } from "../middleware/auth"
 import { validate } from "../middleware/validate"
@@ -81,6 +81,35 @@ router.post(
   ],
   validate,
   calculateSwap,
+)
+
+// POST /api/routes/fail-safe — Fail-Safe Routes (upgrade plan, task 10): what happens to a planned route if the bus does not
+// come, a needed lift is out or heavy rain starts, with a Plan B for each. Open to guests; stores nothing.
+const point = (field: string) => [
+  body(`${field}.name`).isString().isLength({ min: 1, max: 200 }),
+  body(`${field}.latitude`).isFloat({ min: -90, max: 90 }),
+  body(`${field}.longitude`).isFloat({ min: -180, max: 180 }),
+]
+router.post(
+  "/fail-safe",
+  optionalAuth,
+  [
+    ...multimodalValidation,
+    body("departureTime").optional().isString().isLength({ max: 40 }),
+    body("legs").isArray({ min: 1, max: 12 }).withMessage("legs must be the 1 to 12 legs of a planned route"),
+    body("legs.*.mode").isIn(["walking", "metro", "bus", "auto"]),
+    ...point("legs.*.from"),
+    ...point("legs.*.to"),
+    body("legs.*.durationSeconds").isFloat({ min: 0, max: 86_400 }),
+    body("legs.*.estimatedFare").isFloat({ min: 0, max: 100_000 }),
+    body("legs.*.routeId").optional().isString().isLength({ max: 60 }),
+    body("legs.*.routeNumber").optional().isString().isLength({ max: 60 }),
+    body("legs.*.boardingAtIso").optional().isISO8601({ strict: true }),
+    body("legs.*.headwayMinutes").optional().isFloat({ min: 0, max: 1440 }),
+    body("legs.*.vehicle").optional().isIn(["auto", "cab", "accessible_cab"]),
+  ],
+  validate,
+  calculateFailSafe,
 )
 
 // GET /api/routes/nearby — Problem 11 nearby transit discovery. Open like the sibling /multimodal endpoint above.

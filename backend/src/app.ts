@@ -61,10 +61,17 @@ app.use("/api", limiter)
 const guestPlanningLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 80,
-  skip: (req) => req.method !== "POST" || hasValidToken(req),
+  skip: (req) => req.method !== "POST" || req.path === "/fail-safe" || hasValidToken(req),
   message: { success: false, message: "Too many trip searches from this network. Sign in, or try again in a few minutes." },
 })
 app.use("/api/routes", guestPlanningLimiter)
+// Fail-Safe Routes checks what a guest has already planned, on its own limit, so it never uses up their trip searches.
+app.use("/api/routes/fail-safe", rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 80,
+  skip: hasValidToken,
+  message: { success: false, message: "Too many route checks from this network. Try again in a few minutes." },
+}))
 
 // API routes
 app.use("/api", router)
