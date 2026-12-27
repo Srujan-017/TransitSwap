@@ -12,6 +12,7 @@ import evaluationRouter from "./evaluation.routes"
 import adminRouter from "./admin.routes"
 import demoRouter from "./demo.routes"
 import floodRouter from "./flood.routes"
+import fieldRouter from "./field.routes"
 
 const router = Router()
 
@@ -30,6 +31,7 @@ router.use("/admin", adminRouter)
 // Demo Lab experiments (judge-demo plan): coverage and the in-memory learning lab.
 router.use("/demo", demoRouter)
 router.use("/flood", floodRouter)
+router.use("/field", fieldRouter)
 
 export default router
 
