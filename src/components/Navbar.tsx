@@ -49,7 +49,7 @@ export default function Navbar() {
         { to: "/plan", label: t("nav.plan") },
         { to: "/saved-routes", label: t("nav.saved") },
         { to: "/history", label: t("nav.history") },
-        ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
+        ...(user?.role === "admin" ? [{ to: "/admin", label: "Admin", lgOnly: true }] : []),
       ]
     : // A visitor without an account can plan trips and try the Demo Lab.
       [
@@ -100,7 +100,7 @@ export default function Navbar() {
                   key={l.to}
                   to={l.to}
                   className={({ isActive }) =>
-                    `whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-4 ${
+                    `whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-4 ${"lgOnly" in l ? "max-lg:hidden" : ""} ${
                       isActive ? "bg-white text-navy-900 shadow-card" : "text-navy-600 hover:text-navy-900"
                     }`
                   }
@@ -156,7 +156,7 @@ export default function Navbar() {
                 className="flex min-h-11 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 transition-colors hover:bg-navy-100"
               >
                 <Avatar name={user?.name ?? "?"} size="sm" />
-                <span className="hidden text-sm font-medium text-navy-700 sm:inline">{firstName}</span>
+                <span className="hidden text-sm font-medium text-navy-700 lg:inline">{firstName}</span>
                 <ChevronDown className={`h-3.5 w-3.5 text-navy-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
               {open && (
@@ -173,7 +173,7 @@ export default function Navbar() {
                     <Link to="/research" className={`${menuLink} md:hidden`}><FlaskConical className="h-4 w-4" aria-hidden="true" /> Research</Link>
                     <Link to="/demo-lab" className={`${menuLink} md:hidden`}><FlaskConical className="h-4 w-4" aria-hidden="true" /> Demo Lab</Link>
                     {user?.role === "admin" && (
-                      <Link to="/admin" className={`${menuLink} md:hidden`}><Shield className="h-4 w-4" aria-hidden="true" /> Admin</Link>
+                      <Link to="/admin" className={`${menuLink} lg:hidden`}><Shield className="h-4 w-4" aria-hidden="true" /> Admin</Link>
                     )}
                     <hr className="my-1 border-navy-100" />
                     <button

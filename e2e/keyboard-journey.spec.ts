@@ -95,7 +95,7 @@ test("sign up, plan, save and review a journey using only the keyboard", async (
 
   await tabTo(page, "Find Routes")
   await page.keyboard.press("Enter")
-  await expect(page.getByText("Route 1", { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole("region", { name: "Best for you" })).toBeVisible({ timeout: 30_000 })
   await tabTo(page, "Save Journey", 120)
   await page.keyboard.press("Enter")
   await expect(page.getByText("Journey saved to your history.")).toBeVisible({ timeout: 10_000 })

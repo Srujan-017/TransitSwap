@@ -39,7 +39,7 @@ test("every demo trip plans a real route with one tap", async ({ page }) => {
     await expect(page.getByRole("combobox", { name: "Destination" })).toHaveValue(trip.destination)
     await expect(group).toBeHidden() // the chips step aside once a trip is chosen
     await page.getByRole("button", { name: "Find Routes" }).click()
-    await expect(page.getByText("Route 1", { exact: true }), `${trip.chip} gave no route`).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole("region", { name: "Best for you" }), `${trip.chip} gave no route`).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole("button", { name: "Start Journey" })).toBeVisible()
   }
   expect(geocoded, "the demo trips must not need the place-search service").toBe(0)
@@ -57,8 +57,10 @@ test("the Hoodi to MG Road trip tells the wheelchair story: a route is still rec
 
   await page.goto("/plan")
   await page.getByRole("group", { name: "Demo trips" }).getByRole("button", { name: /Hoodi → MG Road/ }).click()
-  await page.getByRole("button", { name: "Wheelchair" }).click()
+  await page.getByRole("button", { name: "Wheelchair", exact: true }).click()
   await page.getByRole("button", { name: "Find Routes" }).click()
   await expect(page.getByRole("button", { name: "Start Journey" })).toBeVisible({ timeout: 30_000 })
+  // The answer comes first; the reasons (and the routes ruled out) sit behind "Why this route?".
+  await page.locator("summary", { hasText: "Why this route?" }).click()
   await expect(page.getByText(/excluded for your Wheelchair profile/)).toBeVisible()
 })

@@ -42,6 +42,12 @@ const STATIONS = {
 type Finding = { screen: string; viewport: string; violations: Array<{ id: string; impact: string | null; nodes: number; targets?: string[]; detail?: string }>; overflowX: boolean; mapShare?: number; error?: string }
 const results: Finding[] = []
 
+// Open every accordion on the page (the results screen keeps its explanations behind a tap).
+async function openAllDetails(page: Page) {
+  await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true }))
+  await page.waitForTimeout(200)
+}
+
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {})
   await page.evaluate(() => document.fonts?.ready).catch(() => {})
@@ -169,6 +175,19 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await page.goto("/")
     await capture(page, vp.name, "landing-revealed", true)
 
+    // ── Kannada, as a guest: the landing page, the planner and a real result, so the Kannada text is scanned too ──
+    await page.evaluate(() => localStorage.setItem("ts_lang", "kn"))
+    await page.goto("/")
+    await capture(page, vp.name, "kn-landing", true)
+    await page.goto("/plan")
+    await capture(page, vp.name, "kn-plan-empty")
+    await page.getByRole("group", { name: "Demo trips" }).getByRole("button").first().click()
+    await page.locator('form button[type="submit"]').first().click()
+    await expect(page.locator("article").first()).toBeVisible({ timeout: 45_000 })
+    await openAllDetails(page)
+    await capture(page, vp.name, "kn-plan-results")
+    await page.evaluate(() => localStorage.setItem("ts_lang", "en"))
+
     // ── Signed in as the test user ──
     await signInWith(page, userToken!)
     await page.goto("/dashboard")
@@ -223,17 +242,19 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await page.getByLabel("Date").fill("2026-11-17")
     await page.getByLabel("Time").fill("14:30")
     await page.getByRole("button", { name: "Find Routes" }).click()
-    await expect(page.getByText("Route 1", { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole("region", { name: "Best for you" })).toBeVisible({ timeout: 30_000 })
+    await openAllDetails(page)
     await page.getByRole("button", { name: /Step-by-step journey/ }).click()
     await capture(page, vp.name, "plan-results-bus", false, true)
 
-    await page.getByRole("button", { name: "Wheelchair" }).click()
+    await page.getByRole("button", { name: "Wheelchair", exact: true }).click()
     await page.getByRole("button", { name: /Demo options/ }).click()
     await page.getByRole("button", { name: "Rain", exact: true }).click()
     await page.getByRole("button", { name: "Find Routes" }).click()
-    await expect(page.getByRole("region", { name: "Why this route suits you" })).toBeVisible({ timeout: 30_000 })
-    const others = page.getByText(/Show other suitable options/)
-    if (await others.count()) await others.click()
+    await expect(page.getByRole("region", { name: "Best for you" })).toBeVisible({ timeout: 30_000 })
+    // The explanations sit in "Why this route?" and "Timing, crowding and reports": open them so they are scanned too.
+    await openAllDetails(page)
+    await expect(page.getByRole("region", { name: "Why this route suits you" })).toBeVisible({ timeout: 10_000 })
     await page.getByRole("button", { name: /Step-by-step journey/ }).click()
     await capture(page, vp.name, "plan-results-wheelchair-rain", false, true)
 

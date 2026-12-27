@@ -122,11 +122,15 @@ describe("account menu", () => {
     auth.value.user.role = "admin"
     renderBar()
     await user.click(screen.getByRole("button", { name: "Account menu" }))
-    for (const name of ["Research", "Admin"]) {
+    // Research moves into the "For judges" menu from tablet width up; Admin stays in this menu until a laptop, because the
+    // main bar has no room for it at 768 px (it scrolled sideways there).
+    for (const [name, hiddenFrom] of [["Research", "md:hidden"], ["Admin", "lg:hidden"]] as const) {
       const links = screen.getAllByRole("link", { name })
-      const inMenu = links.find((l) => l.className.includes("md:hidden"))
+      const inMenu = links.find((l) => l.className.includes(hiddenFrom))
       expect(inMenu, name).toBeDefined()
     }
+    const inBar = screen.getAllByRole("link", { name: "Admin" }).find((l) => l.className.includes("max-lg:hidden"))
+    expect(inBar, "the main-bar Admin link is hidden below a laptop").toBeDefined()
   })
 
   it("signs out and goes home", async () => {

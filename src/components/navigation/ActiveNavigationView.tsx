@@ -102,7 +102,8 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
             ? "Finding your location…"
             : "GPS is not available here. Use Next step or Simulate journey."
 
-  // A phone stacks banner, map and card. On a laptop the banner and card form a side panel and the map takes the rest of
+  // A phone stacks banner, map and card; the map always keeps half the screen (a long street name or a wrapped instruction
+  // takes space from the card, which scrolls, never from the map). On a laptop the banner and card form a side panel and the map takes the rest of
   // the screen, so it stays large however short the window is.
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-navy-50 lg:grid lg:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]" role="dialog" aria-label="Live navigation">
@@ -139,7 +140,7 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
       <p role="status" className="sr-only">{announcement}</p>
 
       {/* Map */}
-      <div className={`relative min-h-[200px] flex-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-0 ${simulation.running && !state.done ? "nav-tray-up" : ""}`}>
+      <div className={`relative min-h-[50%] flex-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-0 ${simulation.running && !state.done ? "nav-tray-up" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-navy-100 text-sm text-navy-600">Loading map…</div>}>
           <LiveNavMap legs={session.legs} state={state} fix={fix} follow={follow} onUserMove={() => setFollow(false)} />
         </Suspense>
@@ -224,7 +225,7 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
       )}
 
       {/* Journey card */}
-      <section aria-label="Journey progress" className="space-y-2.5 rounded-t-sheet bg-white px-4 pt-3 shadow-pop pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-start-1 lg:row-start-2 lg:space-y-4 lg:overflow-y-auto lg:rounded-none lg:px-5 lg:pt-5 lg:shadow-none">
+      <section aria-label="Journey progress" className="min-h-0 space-y-2.5 overflow-y-auto rounded-t-sheet bg-white px-4 pt-3 shadow-pop pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-start-1 lg:row-start-2 lg:space-y-4 lg:overflow-y-auto lg:rounded-none lg:px-5 lg:pt-5 lg:shadow-none">
         {state.done ? (
           <div className="space-y-3 text-center">
             <p className="font-display text-xl font-bold text-navy-900">You have arrived at {destination.name}</p>

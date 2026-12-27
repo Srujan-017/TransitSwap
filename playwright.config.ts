@@ -29,7 +29,8 @@ export default defineConfig({
       command: "node scripts/e2e-launch.js",
       cwd: "./backend",
       port: 5000,
-      timeout: 60_000,
+      // ts-node type-checks the whole backend on start; with the full metro network and the flood and Kannada data that takes over a minute.
+      timeout: 120_000,
       reuseExistingServer: false,
       stdout: "pipe",
       stderr: "pipe",
