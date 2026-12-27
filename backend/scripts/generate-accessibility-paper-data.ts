@@ -13,8 +13,11 @@
 // a seeded OD sample, and a pinned clock (crowd demo data is time-of-day
 // dependent, see crowdService.nearestSlot()).
 //
-// Run with: npx ts-node --transpile-only scripts/generate-accessibility-paper-data.ts
-// Output:   docs/paper/ieee/data/accessibility-paper-data.json
+// Run with: npx ts-node --transpile-only scripts/generate-accessibility-paper-data.ts --out <file.json> [--skip-lifts]
+//
+// The paper's own file, docs/paper/ieee/data/accessibility-paper-data.json, was measured on the earlier network (41 stations,
+// 24 stops). Today's network is larger, so running this again gives different numbers: it refuses to write into docs/paper
+// unless --paper is given too. --skip-lifts leaves out the lift-outage analysis (the slowest part).
 
 // Offline and repeatable: fixed clear weather, no weather-service call.
 process.env.WEATHER_SOURCE = process.env.WEATHER_SOURCE || "clear"
@@ -36,11 +39,11 @@ import { METRO_STATIONS, BUS_STOPS, METRO_LINES, BUS_ROUTES } from "../src/data/
 import { DEMO_ACCESSIBILITY_DATA } from "../src/data/accessibilityData"
 import { DEMO_CROWD_DATA } from "../src/data/crowdData"
 import { createSeededRandom } from "../src/services/ml/seededRandom"
-import type { AccessibilityEvaluation, EnrichedRoute } from "../src/types/intelligence"
+import type { AccessibilityEvaluation, AccessibilityRecord, EnrichedRoute } from "../src/types/intelligence"
 import type { MultimodalRoute } from "../src/types/multimodal"
 
 // ── Deterministic offline road legs (identical to generate-paper-data.ts) ──
-const offlineProvider: RoadLegProvider = {
+export const offlineProvider: RoadLegProvider = {
   async getRoute({ origin, destination, mode }) {
     const distanceMeters = haversine(origin.latitude, origin.longitude, destination.latitude, destination.longitude) * 1.2
     const speedMps = mode === "walking" ? 1.3 : mode === "cycling" ? 4 : 8
@@ -59,7 +62,6 @@ const offlineProvider: RoadLegProvider = {
     ]
   },
 }
-setMultimodalRoadLegProviderForTesting(offlineProvider)
 
 function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000
@@ -131,14 +133,16 @@ type Profile = (typeof PROFILES)[number]
 const CROWD_HARD_BLOCK_PROFILES = new Set<string>(["pregnant", "senior", "stroller", "luggage", "wheelchair"])
 
 // ── OD sets ────────────────────────────────────────────────────────────────
-type OD = {
+export type OD = {
   id: string
   set: "curated" | "random"
   origin: { name: string; latitude: number; longitude: number }
   destination: { name: string; latitude: number; longitude: number }
 }
 
-function buildOdSets(randomCount: number, seed: number): OD[] {
+export const RANDOM_OD_COUNT = 500
+export const OD_SEED = 20261028
+export function buildOdSets(randomCount: number, seed: number): OD[] {
   const curated: OD[] = EVALUATION_SCENARIOS.map((s, i) => ({ id: `E${i + 1}`, set: "curated", origin: s.origin, destination: s.destination }))
 
   const nodes = [
@@ -319,6 +323,25 @@ function wilson(num: number, den: number) {
 
 type Served = { od: OD; candidates: MultimodalRoute[] }
 
+// ── Which data makes a fastest route unusable ──────────────────────────────
+// A record labelled "synthetic_demo" holds values we made up. A route counts against real data first: a station OpenStreetMap
+// describes, then the walking limit on real distances. Only what is left is blocked by made-up records alone.
+type Causes = { stationData: number; walkingDistance: number; madeUpMetroData: number; madeUpStopData: number }
+const unknownRecord = (record: AccessibilityRecord): AccessibilityRecord => ({
+  ...record, status: "unknown", hasLift: null, hasRamp: null, hasEscalator: null, stairCount: null, tactilePaving: null,
+  accessibleToilet: null, wheelchairAccessible: null, stepFreeEntrance: null, stepFreePlatform: null,
+})
+const isMadeUp = (record: AccessibilityRecord) => record.verificationSource === "synthetic_demo"
+const REAL_RECORDS_ONLY = DEMO_ACCESSIBILITY_DATA.map((r) => (isMadeUp(r) ? unknownRecord(r) : r))
+const NO_MADE_UP_STOPS = DEMO_ACCESSIBILITY_DATA.map((r) => (isMadeUp(r) && r.transportMode === "bus" ? unknownRecord(r) : r))
+
+async function causeOf(route: MultimodalRoute, profile: Profile): Promise<keyof Causes | null> {
+  const real = await accessibilityService.evaluateRoute(route, profile, REAL_RECORDS_ONLY)
+  if (real.blocked) return real.blockedReasonType === "station" ? "stationData" : "walkingDistance"
+  if ((await accessibilityService.evaluateRoute(route, profile, NO_MADE_UP_STOPS)).blocked) return "madeUpMetroData"
+  return (await accessibilityService.evaluateRoute(route, profile)).blocked ? "madeUpStopData" : null
+}
+
 // One (clock, profile, constraint-variant) evaluation over every served OD.
 async function evaluateVariant(served: Served[], profile: Profile, includeCrowd: boolean, softTops: Map<string, EnrichedRoute | null>) {
   const n = served.length
@@ -336,6 +359,7 @@ async function evaluateVariant(served: Served[], profile: Profile, includeCrowd:
   const time = { violations: 0, avoidable: 0, silent: 0 }
   const soft = { violations: 0, avoidable: 0, silent: 0 }
   let tsViolations = 0
+  const causes: Causes = { stationData: 0, walkingDistance: 0, madeUpMetroData: 0, madeUpStopData: 0 }
   const deltaMin: number[] = []
   const positiveDetours: number[] = []
   const deltaWalkM: number[] = []
@@ -370,6 +394,8 @@ async function evaluateVariant(served: Served[], profile: Profile, includeCrowd:
     const hasFeasible = ts.feasible.length > 0
     if (timeViolates) {
       time.violations++
+      const cause = await causeOf(timeTop, profile)
+      if (cause) causes[cause]++
       if (hasFeasible) time.avoidable++
       else time.silent++
     }
@@ -408,7 +434,7 @@ async function evaluateVariant(served: Served[], profile: Profile, includeCrowd:
     noFeasiblePercent: pct(odNoFeasible, n),
     noFeasibleCi95: wilson(odNoFeasible, n),
     violation: {
-      shortestTime: { ...time, percent: pct(time.violations, n), ci95: wilson(time.violations, n), avoidablePercentOfFeasibleOd: pct(time.avoidable, odWithFeasible) },
+      shortestTime: { ...time, causes, percent: pct(time.violations, n), ci95: wilson(time.violations, n), avoidablePercentOfFeasibleOd: pct(time.avoidable, odWithFeasible) },
       softScoring: { ...soft, percent: pct(soft.violations, n), ci95: wilson(soft.violations, n), avoidablePercentOfFeasibleOd: pct(soft.avoidable, odWithFeasible) },
       transitSwap: { violations: tsViolations, percent: pct(tsViolations, n) },
     },
@@ -433,9 +459,23 @@ async function evaluateVariant(served: Served[], profile: Profile, includeCrowd:
 }
 
 // ── Experiment ─────────────────────────────────────────────────────────────
+/** Where to write, or a message saying what is missing. */
+function outputFile(args: string[]): string {
+  const at = args.indexOf("--out")
+  const given = at >= 0 ? args[at + 1] : undefined
+  if (!given || given.startsWith("--")) throw new Error("say where to write the results: --out <file.json>")
+  const file = path.resolve(given)
+  const inPaper = path.relative(path.join(__dirname, "../../docs/paper"), file)
+  if (!inPaper.startsWith("..") && !path.isAbsolute(inPaper) && !args.includes("--paper")) {
+    throw new Error("that is the paper's folder, and the paper's numbers belong to the earlier network. Add --paper to replace them on purpose")
+  }
+  return file
+}
+
 async function main() {
-  const RANDOM_OD_COUNT = 500
-  const OD_SEED = 20261028
+  const outPath = outputFile(process.argv.slice(2))
+  const skipLifts = process.argv.includes("--skip-lifts")
+  setMultimodalRoadLegProviderForTesting(offlineProvider)
   const ods = buildOdSets(RANDOM_OD_COUNT, OD_SEED)
 
   // 1. Candidate generation once per OD (profile-independent: generateRoutes never reads the profile).
@@ -488,7 +528,7 @@ async function main() {
   type BaselineEntry = { feasible: number; topSig: string | null; topMin: number | null }
   const baseline = new Map<string, BaselineEntry>() // key: variant|profile|odId
   const endpointNames = new Map<string, Set<string>>()
-  for (const g of served) {
+  for (const g of skipLifts ? [] : served) {
     const names = new Set<string>()
     for (const c of g.candidates) for (const n of transitEndpointNames(c)) names.add(n)
     endpointNames.set(g.od.id, names)
@@ -505,7 +545,7 @@ async function main() {
     }
   }
 
-  const liftStations = DEMO_ACCESSIBILITY_DATA.filter((r) => r.hasLift === true)
+  const liftStations = skipLifts ? [] : DEMO_ACCESSIBILITY_DATA.filter((r) => r.hasLift === true)
   const criticality: Array<Record<string, unknown>> = []
   for (const station of liftStations) {
     const original = { hasLift: station.hasLift, wheelchairAccessible: station.wheelchairAccessible, status: station.status }
@@ -603,6 +643,9 @@ async function main() {
   }
 
   const genMs = served.map((g) => (generation.find((x) => x.od.id === g.od.id) ?? { ms: 0 }).ms)
+  // How often each stop or station is used by the fastest routes: which bus stops to survey first (rank-survey-stops.ts).
+  const fastestRouteStops: Record<string, number> = {}
+  for (const g of served) for (const name of transitEndpointNames(fastest(g.candidates)!)) fastestRouteStops[name] = (fastestRouteStops[name] ?? 0) + 1
   const output = {
     generatedAt: new RealDate().toISOString(),
     method: {
@@ -633,6 +676,8 @@ async function main() {
       randomWithCandidates: served.filter((g) => g.od.set === "random").length,
     },
     perClock,
+    fastestRouteStops,
+    servedIds: served.map((g) => g.od.id),
     liftCriticality: criticality,
     standardBenchmark: {
       totalScenarios: benchmark.totalScenariosEvaluated,
@@ -649,14 +694,12 @@ async function main() {
     },
   }
 
-  // Written straight into the paper folder, where docs/paper/ieee/scripts/make_figures.py reads it.
-  const outPath = path.join(__dirname, "..", "..", "docs", "paper", "ieee", "data", "accessibility-paper-data.json")
   fs.mkdirSync(path.dirname(outPath), { recursive: true })
   fs.writeFileSync(outPath, JSON.stringify(output, null, 2))
   console.log(`\nWrote ${outPath}`)
 }
 
-main().catch((err) => {
+if (require.main === module) main().catch((err) => {
   restoreClock()
   console.error("generate-accessibility-paper-data.ts failed:", err)
   process.exit(1)

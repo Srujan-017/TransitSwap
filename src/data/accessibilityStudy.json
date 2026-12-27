@@ -1,0 +1,41 @@
+{
+  "note": "Written by backend/scripts/measure-current-planner.ts. Wheelchair user, weekday 08:30, sampled trips, simulated roads.",
+  "measuredOn": "2026-12-27",
+  "paper": {
+    "metroStations": 41,
+    "busStops": 24,
+    "trips": 520,
+    "unusable": 185,
+    "unusablePercent": 35.6,
+    "ci95": {
+      "low": 31.6,
+      "high": 39.8
+    }
+  },
+  "today": {
+    "metroStations": 88,
+    "busStops": 217,
+    "trips": 522,
+    "unusable": 192,
+    "unusablePercent": 36.8,
+    "ci95": {
+      "low": 32.8,
+      "high": 41
+    },
+    "causes": {
+      "stationData": 0,
+      "walkingDistance": 83,
+      "madeUpMetroData": 30,
+      "madeUpStopData": 79
+    },
+    "realDataPercent": 15.9
+  },
+  "planner": {
+    "trips": 522,
+    "answered": 522,
+    "noRoute": 0,
+    "cabAllTheWay": 270,
+    "extraMinutesMedian": 26.5,
+    "extraMinutesP90": 46.2
+  }
+}

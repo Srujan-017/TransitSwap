@@ -460,6 +460,11 @@ export function withOsmFacts(record: AccessibilityRecord): AccessibilityRecord {
   else if (osm.wheelchair === "yes") { next.hasLift = true; facts.push("lift implied by wheelchair=yes (not individually mapped)") }
   if (osm.escalators > 0) { next.hasEscalator = true; facts.push(`${osm.escalators} escalator${osm.escalators === 1 ? "" : "s"} mapped`) }
   if (osm.accessibleToilets > 0) { next.accessibleToilet = true; facts.push("wheelchair toilet mapped") }
+  // OpenStreetMap says nothing about this station: every value is still ours, so the record keeps its made-up label.
+  if (facts.length === 0) {
+    next.verificationSource = record.verificationSource
+    next.lastVerified = record.lastVerified
+  }
   const source = facts.length > 0 ? `OpenStreetMap: ${facts.join(", ")}.` : "OpenStreetMap has no accessibility tags for this station yet."
   const rest = osm.escalators > 0 && osm.accessibleToilets > 0 ? "" : " Other details are from the synthetic demo dataset."
   next.notes = `${record.stationName} — ${source}${rest}${ESCALATOR_GAPS[record.stationId] ? " " + ESCALATOR_GAPS[record.stationId] : ""}`

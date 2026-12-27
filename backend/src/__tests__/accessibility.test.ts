@@ -81,8 +81,8 @@ async function runAccessibilityTests() {
     assert(record.transportMode === "metro" || record.transportMode === "bus", `transportMode is valid for ${record.stationId}`)
     assert(typeof record.latitude === "number" || record.latitude === null, `latitude is valid for ${record.stationId}`)
     assert(typeof record.longitude === "number" || record.longitude === null, `longitude is valid for ${record.stationId}`)
-    // Metro stations carry OpenStreetMap facts (external_dataset); bus stops are still synthetic.
-    const expectedSource = record.transportMode === "metro" ? "external_dataset" : "synthetic_demo"
+    // Metro stations OpenStreetMap describes carry its facts (external_dataset); the rest, and every bus stop, are synthetic.
+    const expectedSource = record.transportMode === "metro" && !record.notes?.includes("OpenStreetMap has no accessibility tags") ? "external_dataset" : "synthetic_demo"
     assert(record.verificationSource === expectedSource, `verificationSource is ${expectedSource} for ${record.stationId}`)
     assert(typeof record.notes === "string", `notes is present for ${record.stationId}`)
     assert(["accessible", "partially_accessible", "not_accessible", "unknown"].includes(record.status), `status is valid enum for ${record.stationId}`)

@@ -6,6 +6,8 @@ import PageHeader from "../components/ui/PageHeader"
 import StatTile from "../components/ui/StatTile"
 import Skeleton from "../components/ui/Skeleton"
 import benchmarkSnapshot from "../data/benchmarkSnapshot.json"
+import accessibilityStudy from "../data/accessibilityStudy.json"
+import AccessibilityStudyCard from "../components/research/AccessibilityStudyCard"
 import BenchmarkSummary from "../components/research/BenchmarkSummary"
 import {
   intelligenceService,
@@ -34,6 +36,7 @@ export default function ResearchPage() {
       />
 
       <MLStatusCard />
+      <AccessibilityStudyCard data={accessibilityStudy} />
       <RouteBenchmarkCard />
       <MLBenchmarkCard />
       <ReliabilityCoverageCard />

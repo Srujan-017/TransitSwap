@@ -17,7 +17,7 @@ The share of the 22 benchmark scenarios where TransitSwap's top route is the *sa
 No. Station names are real Namma Metro / BMTC names, but coordinates are approximate and every accessibility, crowd, fare and timetable attribute is **synthetic**; no station was surveyed. This is stated in the UI, README, report and paper. The system is built so a real GTFS feed and surveyed accessibility data can replace the demo data without changing the engine.
 
 **5. "Where do the numbers in the README and paper come from?"**
-From commands in this repository. The paper's results: `cd backend && npx ts-node --transpile-only scripts/generate-accessibility-paper-data.ts` writes `docs/paper/ieee/data/accessibility-paper-data.json`; `scripts/print-worked-example.ts` prints the worked example; `docs/paper/ieee/scripts/make_figures.py` draws the figures. Only timings vary between runs (seeded sample, pinned clock, offline road legs). The README benchmark table comes from `evaluationService.runEvaluation()`.
+From commands in this repository. The paper's results: in a copy of commit 3b3f971 (the earlier network, 41 stations), `cd backend && npx ts-node --transpile-only scripts/generate-accessibility-paper-data.ts` writes `docs/paper/ieee/data/accessibility-paper-data.json`; `scripts/print-worked-example.ts` prints the worked example; `docs/paper/ieee/scripts/make_figures.py` draws the figures. Only timings vary between runs (seeded sample, pinned clock, offline road legs). The README benchmark table comes from `evaluationService.runEvaluation()`.
 
 ## Headline results (simulated network, 520 origin–destination pairs)
 

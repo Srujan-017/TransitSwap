@@ -1,0 +1,5846 @@
+{
+  "generatedAt": "2026-12-27T08:15:09.209Z",
+  "method": {
+    "odSeed": 20261028,
+    "randomOdCount": 500,
+    "curatedOdCount": 22,
+    "randomOdRule": "ordered pairs of distinct stations/stops >= 2 km apart, uniform sample without replacement, each endpoint offset 150-400 m at a random bearing",
+    "roadLegs": "offline deterministic provider (haversine x 1.2; walking 1.3 m/s)",
+    "database": "none (demo mode: accessibility, crowd and weather from the seeded demo datasets)",
+    "crowdHardBlockProfiles": [
+      "pregnant",
+      "senior",
+      "stroller",
+      "luggage",
+      "wheelchair"
+    ],
+    "variants": {
+      "infrastructure": "station rules + walking/rolling cap (crowd rule off)",
+      "deployed": "infrastructure + crowd rule, exactly as multimodalController.ts"
+    },
+    "liftOutageTransform": "hasLift=false, wheelchairAccessible=false, status=not_accessible (adminService.updateAccessibility, hasLift:false branch)",
+    "softPolicy": "same ranker (mlPreferenceService.rankRoutes, profile weights) over ALL candidates; a blocked route keeps accessibilityScore=0 but remains eligible",
+    "timePolicy": "minimum totalDurationSeconds over all candidates"
+  },
+  "dataset": {
+    "metroLines": 4,
+    "metroStations": 88,
+    "busRoutes": 250,
+    "busStops": 217,
+    "accessibilityRecords": 305,
+    "accessibilityStatus": {
+      "accessible": 119,
+      "partially_accessible": 132,
+      "not_accessible": 27,
+      "unknown": 27
+    },
+    "hasLift": {
+      "true": 122,
+      "null": 183
+    },
+    "hasRamp": {
+      "true": 251,
+      "false": 27,
+      "null": 27
+    },
+    "wheelchairAccessible": {
+      "true": 248,
+      "false": 30,
+      "null": 27
+    },
+    "stepFreeEntrance": {
+      "true": 251,
+      "false": 27,
+      "null": 27
+    },
+    "stepFreePlatform": {
+      "true": 122,
+      "null": 183
+    },
+    "restrictiveStationsPerProfile": {
+      "standard": 0,
+      "wheelchair": 30,
+      "senior": 0,
+      "pregnant": 0,
+      "stroller": 27,
+      "luggage": 0,
+      "reduced_mobility": 27
+    },
+    "crowdRecords": 14640,
+    "crowdStations": 305,
+    "crowdLevels": {
+      "LOW": 10071,
+      "MEDIUM": 4135,
+      "HIGH": 434
+    }
+  },
+  "generation": {
+    "odTotal": 522,
+    "odWithCandidates": 522,
+    "odWithoutCandidates": 0,
+    "errors": 0,
+    "candidatesPerOd": {
+      "n": 522,
+      "mean": 4.98,
+      "median": 5,
+      "p25": 3,
+      "p75": 7,
+      "p90": 8,
+      "max": 10
+    },
+    "generationMs": {
+      "n": 522,
+      "mean": 44.54,
+      "median": 36.47,
+      "p25": 28.34,
+      "p75": 46.01,
+      "p90": 59.73,
+      "max": 2309.59
+    },
+    "curatedWithCandidates": 22,
+    "randomWithCandidates": 500
+  },
+  "perClock": {
+    "weekdayAmPeak": {
+      "clock": "Wed Oct 28 2026 08:30:00 GMT+0530 (India Standard Time)",
+      "profiles": {
+        "standard": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 789.53,
+                "median": 631,
+                "p25": 405,
+                "p75": 1039,
+                "p90": 1653.8,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 9.8
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.18,
+              "median": 0.15,
+              "p25": 0.09,
+              "p75": 0.23,
+              "p90": 0.33,
+              "max": 1.72
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 789.53,
+                "median": 631,
+                "p25": 405,
+                "p75": 1039,
+                "p90": 1653.8,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 9.8
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.2,
+              "median": 0.16,
+              "p25": 0.1,
+              "p75": 0.24,
+              "p90": 0.34,
+              "max": 2.05
+            }
+          }
+        },
+        "wheelchair": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 796,
+              "walkingDistance": 623,
+              "crowd": 0,
+              "total": 1419
+            },
+            "blockedPercentOfCandidates": 54.6,
+            "odWithFeasible": 426,
+            "odNoFeasible": 96,
+            "noFeasiblePercent": 18.4,
+            "noFeasibleCi95": {
+              "low": 15.3,
+              "high": 21.9
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 192,
+                "avoidable": 96,
+                "silent": 96,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 30,
+                  "madeUpStopData": 79
+                },
+                "percent": 36.8,
+                "ci95": {
+                  "low": 32.8,
+                  "high": 41
+                },
+                "avoidablePercentOfFeasibleOd": 22.5
+              },
+              "softScoring": {
+                "violations": 96,
+                "avoidable": 0,
+                "silent": 96,
+                "percent": 18.4,
+                "ci95": {
+                  "low": 15.3,
+                  "high": 21.9
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.26,
+              "median": 2,
+              "p25": 1,
+              "p75": 3,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 426,
+                "mean": 2.71,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 9.08,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 21.1,
+              "positiveDetourMinutes": {
+                "n": 90,
+                "mean": 12.81,
+                "median": 7.7,
+                "p25": 2.67,
+                "p75": 18.86,
+                "p90": 37.01,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.3,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.13,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.05,
+                3.22,
+                3.25,
+                3.5,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                4.93,
+                5.4,
+                5.43,
+                5.47,
+                5.63,
+                5.78,
+                5.78,
+                7.43,
+                7.97,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.47,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.45,
+                20.68,
+                20.78,
+                21.27,
+                25.57,
+                25.88,
+                27.65,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                37.8,
+                38.52,
+                38.83,
+                41.73,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 426,
+                "mean": -96.41,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 426,
+                "mean": 3.98,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 15,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 426,
+                "mean": 0.08,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 426,
+                "mean": 465.05,
+                "median": 425,
+                "p25": 311.5,
+                "p75": 615.5,
+                "p90": 852.5,
+                "max": 1198
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 41.5
+            },
+            "explanations": {
+              "reasonsTotal": 1419,
+              "reasonsWithText": 1419,
+              "reasonsTyped": 1419,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.25,
+              "median": 0.2,
+              "p25": 0.11,
+              "p75": 0.32,
+              "p90": 0.44,
+              "max": 3.07
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 796,
+              "walkingDistance": 623,
+              "crowd": 594,
+              "total": 2013
+            },
+            "blockedPercentOfCandidates": 77.4,
+            "odWithFeasible": 288,
+            "odNoFeasible": 234,
+            "noFeasiblePercent": 44.8,
+            "noFeasibleCi95": {
+              "low": 40.6,
+              "high": 49.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 274,
+                "avoidable": 40,
+                "silent": 234,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 30,
+                  "madeUpStopData": 79
+                },
+                "percent": 52.5,
+                "ci95": {
+                  "low": 48.2,
+                  "high": 56.7
+                },
+                "avoidablePercentOfFeasibleOd": 13.9
+              },
+              "softScoring": {
+                "violations": 251,
+                "avoidable": 17,
+                "silent": 234,
+                "percent": 48.1,
+                "ci95": {
+                  "low": 43.8,
+                  "high": 52.4
+                },
+                "avoidablePercentOfFeasibleOd": 5.9
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 1.13,
+              "median": 1,
+              "p25": 0,
+              "p75": 2,
+              "p90": 3,
+              "max": 7
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 288,
+                "mean": 1.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 2.17,
+                "max": 111.9
+              },
+              "odWithPositiveDetourPercent": 12.8,
+              "positiveDetourMinutes": {
+                "n": 37,
+                "mean": 10.5,
+                "median": 5.42,
+                "p25": 2.3,
+                "p75": 9.47,
+                "p90": 19.74,
+                "max": 111.9
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.95,
+                1.12,
+                1.17,
+                1.23,
+                1.35,
+                1.95,
+                2.13,
+                2.25,
+                2.3,
+                2.38,
+                2.97,
+                3.03,
+                3.22,
+                3.5,
+                3.85,
+                3.9,
+                4.38,
+                5.42,
+                5.47,
+                5.63,
+                5.78,
+                5.83,
+                5.88,
+                6.08,
+                7.25,
+                7.88,
+                9.47,
+                10.23,
+                14.73,
+                14.8,
+                15.13,
+                18.97,
+                20.9,
+                34.13,
+                40.38,
+                111.9
+              ],
+              "deltaWalkingMeters": {
+                "n": 288,
+                "mean": -38.98,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 548
+              },
+              "deltaFareRupees": {
+                "n": 288,
+                "mean": 5.28,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 288,
+                "mean": 0.01,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 1
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 288,
+                "mean": 430.96,
+                "median": 396,
+                "p25": 247.75,
+                "p75": 589.5,
+                "p90": 849.5,
+                "max": 1194
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 12.5
+            },
+            "explanations": {
+              "reasonsTotal": 2013,
+              "reasonsWithText": 2013,
+              "reasonsTyped": 2013,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.19,
+              "median": 0.16,
+              "p25": 0.09,
+              "p75": 0.26,
+              "p90": 0.37,
+              "max": 2.63
+            }
+          }
+        },
+        "senior": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 676.69,
+                "median": 529.5,
+                "p25": 359.25,
+                "p75": 836.5,
+                "p90": 1410.7,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 10.3
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.23,
+              "median": 0.19,
+              "p25": 0.12,
+              "p75": 0.29,
+              "p90": 0.41,
+              "max": 1.89
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 1516,
+              "total": 1516
+            },
+            "blockedPercentOfCandidates": 58.3,
+            "odWithFeasible": 376,
+            "odNoFeasible": 146,
+            "noFeasiblePercent": 28,
+            "noFeasibleCi95": {
+              "low": 24.3,
+              "high": 32
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 187,
+                "avoidable": 41,
+                "silent": 146,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 35.8,
+                "ci95": {
+                  "low": 31.8,
+                  "high": 40
+                },
+                "avoidablePercentOfFeasibleOd": 10.9
+              },
+              "softScoring": {
+                "violations": 186,
+                "avoidable": 40,
+                "silent": 146,
+                "percent": 35.6,
+                "ci95": {
+                  "low": 31.6,
+                  "high": 39.8
+                },
+                "avoidablePercentOfFeasibleOd": 10.6
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.08,
+              "median": 2,
+              "p25": 0,
+              "p75": 3,
+              "p90": 5,
+              "max": 9
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 376,
+                "mean": 1.31,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0.88,
+                "max": 111.9
+              },
+              "odWithPositiveDetourPercent": 10.4,
+              "positiveDetourMinutes": {
+                "n": 39,
+                "mean": 12.6,
+                "median": 5.42,
+                "p25": 2.26,
+                "p75": 14.77,
+                "p90": 22,
+                "max": 111.9
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.95,
+                1.07,
+                1.12,
+                1.17,
+                1.2,
+                1.5,
+                1.95,
+                2.05,
+                2.23,
+                2.3,
+                2.6,
+                3.22,
+                3.32,
+                3.48,
+                3.9,
+                4.02,
+                4.38,
+                4.83,
+                5.42,
+                5.83,
+                5.88,
+                6,
+                7.25,
+                8.35,
+                8.97,
+                9.4,
+                13.92,
+                14.73,
+                14.8,
+                15.3,
+                15.5,
+                15.95,
+                17.23,
+                18.97,
+                34.13,
+                40.38,
+                75.32,
+                111.9
+              ],
+              "deltaWalkingMeters": {
+                "n": 376,
+                "mean": 35.34,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 2372
+              },
+              "deltaFareRupees": {
+                "n": 376,
+                "mean": 1.05,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 132
+              },
+              "deltaTransfers": {
+                "n": 376,
+                "mean": -0.04,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 1
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 376,
+                "mean": 742.58,
+                "median": 524,
+                "p25": 326.75,
+                "p75": 985.25,
+                "p90": 1663.5,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 2.7
+            },
+            "explanations": {
+              "reasonsTotal": 1516,
+              "reasonsWithText": 1516,
+              "reasonsTyped": 1516,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.2,
+              "median": 0.18,
+              "p25": 0.1,
+              "p75": 0.27,
+              "p90": 0.38,
+              "max": 1.3
+            }
+          }
+        },
+        "pregnant": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 654.26,
+                "median": 502,
+                "p25": 341.25,
+                "p75": 788,
+                "p90": 1327.7,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 10.9
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.23,
+              "median": 0.19,
+              "p25": 0.11,
+              "p75": 0.28,
+              "p90": 0.4,
+              "max": 1.68
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 1516,
+              "total": 1516
+            },
+            "blockedPercentOfCandidates": 58.3,
+            "odWithFeasible": 376,
+            "odNoFeasible": 146,
+            "noFeasiblePercent": 28,
+            "noFeasibleCi95": {
+              "low": 24.3,
+              "high": 32
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 187,
+                "avoidable": 41,
+                "silent": 146,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 35.8,
+                "ci95": {
+                  "low": 31.8,
+                  "high": 40
+                },
+                "avoidablePercentOfFeasibleOd": 10.9
+              },
+              "softScoring": {
+                "violations": 187,
+                "avoidable": 41,
+                "silent": 146,
+                "percent": 35.8,
+                "ci95": {
+                  "low": 31.8,
+                  "high": 40
+                },
+                "avoidablePercentOfFeasibleOd": 10.9
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.08,
+              "median": 2,
+              "p25": 0,
+              "p75": 3,
+              "p90": 5,
+              "max": 9
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 376,
+                "mean": 1.31,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0.88,
+                "max": 111.9
+              },
+              "odWithPositiveDetourPercent": 10.4,
+              "positiveDetourMinutes": {
+                "n": 39,
+                "mean": 12.6,
+                "median": 5.42,
+                "p25": 2.26,
+                "p75": 14.77,
+                "p90": 22,
+                "max": 111.9
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.95,
+                1.07,
+                1.12,
+                1.17,
+                1.2,
+                1.5,
+                1.95,
+                2.05,
+                2.23,
+                2.3,
+                2.6,
+                3.22,
+                3.32,
+                3.48,
+                3.9,
+                4.02,
+                4.38,
+                4.83,
+                5.42,
+                5.83,
+                5.88,
+                6,
+                7.25,
+                8.35,
+                8.97,
+                9.4,
+                13.92,
+                14.73,
+                14.8,
+                15.3,
+                15.5,
+                15.95,
+                17.23,
+                18.97,
+                34.13,
+                40.38,
+                75.32,
+                111.9
+              ],
+              "deltaWalkingMeters": {
+                "n": 376,
+                "mean": 35.34,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 2372
+              },
+              "deltaFareRupees": {
+                "n": 376,
+                "mean": 1.05,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 132
+              },
+              "deltaTransfers": {
+                "n": 376,
+                "mean": -0.04,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 1
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 376,
+                "mean": 720.63,
+                "median": 494,
+                "p25": 310.5,
+                "p75": 971,
+                "p90": 1619,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 2.7
+            },
+            "explanations": {
+              "reasonsTotal": 1516,
+              "reasonsWithText": 1516,
+              "reasonsTyped": 1516,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.19,
+              "median": 0.15,
+              "p25": 0.09,
+              "p75": 0.24,
+              "p90": 0.36,
+              "max": 2.43
+            }
+          }
+        },
+        "stroller": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 0,
+              "total": 1323
+            },
+            "blockedPercentOfCandidates": 50.9,
+            "odWithFeasible": 440,
+            "odNoFeasible": 82,
+            "noFeasiblePercent": 15.7,
+            "noFeasibleCi95": {
+              "low": 12.8,
+              "high": 19.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 167,
+                "avoidable": 85,
+                "silent": 82,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32,
+                "ci95": {
+                  "low": 28.1,
+                  "high": 36.1
+                },
+                "avoidablePercentOfFeasibleOd": 19.3
+              },
+              "softScoring": {
+                "violations": 83,
+                "avoidable": 1,
+                "silent": 82,
+                "percent": 15.9,
+                "ci95": {
+                  "low": 13,
+                  "high": 19.3
+                },
+                "avoidablePercentOfFeasibleOd": 0.2
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.45,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 440,
+                "mean": 2.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 18.2,
+              "positiveDetourMinutes": {
+                "n": 80,
+                "mean": 12.92,
+                "median": 9.08,
+                "p25": 2.63,
+                "p75": 18.73,
+                "p90": 34.42,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 440,
+                "mean": -96.49,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 440,
+                "mean": 3.53,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 440,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 440,
+                "mean": 474.12,
+                "median": 436,
+                "p25": 312.5,
+                "p75": 631.5,
+                "p90": 874.6,
+                "max": 1194
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13
+            },
+            "explanations": {
+              "reasonsTotal": 1323,
+              "reasonsWithText": 1323,
+              "reasonsTyped": 1323,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.2,
+              "median": 0.16,
+              "p25": 0.1,
+              "p75": 0.26,
+              "p90": 0.37,
+              "max": 1.92
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 635,
+              "total": 1958
+            },
+            "blockedPercentOfCandidates": 75.3,
+            "odWithFeasible": 306,
+            "odNoFeasible": 216,
+            "noFeasiblePercent": 41.4,
+            "noFeasibleCi95": {
+              "low": 37.2,
+              "high": 45.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 256,
+                "avoidable": 40,
+                "silent": 216,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 49,
+                "ci95": {
+                  "low": 44.8,
+                  "high": 53.3
+                },
+                "avoidablePercentOfFeasibleOd": 13.1
+              },
+              "softScoring": {
+                "violations": 232,
+                "avoidable": 16,
+                "silent": 216,
+                "percent": 44.4,
+                "ci95": {
+                  "low": 40.2,
+                  "high": 48.7
+                },
+                "avoidablePercentOfFeasibleOd": 5.2
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 1.23,
+              "median": 1,
+              "p25": 0,
+              "p75": 2,
+              "p90": 3,
+              "max": 7
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 306,
+                "mean": 1.29,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1.29,
+                "max": 111.9
+              },
+              "odWithPositiveDetourPercent": 12.1,
+              "positiveDetourMinutes": {
+                "n": 37,
+                "mean": 10.69,
+                "median": 4.38,
+                "p25": 2.25,
+                "p75": 10.23,
+                "p90": 22.45,
+                "max": 111.9
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.95,
+                1.07,
+                1.12,
+                1.17,
+                1.23,
+                1.35,
+                1.5,
+                1.95,
+                2.25,
+                2.3,
+                2.38,
+                2.97,
+                3.03,
+                3.22,
+                3.48,
+                3.85,
+                3.9,
+                4.38,
+                5.42,
+                5.47,
+                5.83,
+                5.88,
+                6,
+                7.25,
+                7.88,
+                9.47,
+                10.23,
+                11.47,
+                14.73,
+                14.8,
+                15.13,
+                18.97,
+                27.67,
+                34.13,
+                40.38,
+                111.9
+              ],
+              "deltaWalkingMeters": {
+                "n": 306,
+                "mean": -40.07,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 609
+              },
+              "deltaFareRupees": {
+                "n": 306,
+                "mean": 5.52,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 306,
+                "mean": 0.04,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 1
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 306,
+                "mean": 448.21,
+                "median": 408,
+                "p25": 264.75,
+                "p75": 631,
+                "p90": 854.5,
+                "max": 1198
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 3.3
+            },
+            "explanations": {
+              "reasonsTotal": 1958,
+              "reasonsWithText": 1958,
+              "reasonsTyped": 1958,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.15,
+              "median": 0.13,
+              "p25": 0.07,
+              "p75": 0.2,
+              "p90": 0.29,
+              "max": 1.21
+            }
+          }
+        },
+        "luggage": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 684.6,
+                "median": 507,
+                "p25": 352,
+                "p75": 865,
+                "p90": 1485.9,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 10.7
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.19,
+              "median": 0.15,
+              "p25": 0.09,
+              "p75": 0.24,
+              "p90": 0.34,
+              "max": 1.65
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 1516,
+              "total": 1516
+            },
+            "blockedPercentOfCandidates": 58.3,
+            "odWithFeasible": 376,
+            "odNoFeasible": 146,
+            "noFeasiblePercent": 28,
+            "noFeasibleCi95": {
+              "low": 24.3,
+              "high": 32
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 187,
+                "avoidable": 41,
+                "silent": 146,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 35.8,
+                "ci95": {
+                  "low": 31.8,
+                  "high": 40
+                },
+                "avoidablePercentOfFeasibleOd": 10.9
+              },
+              "softScoring": {
+                "violations": 184,
+                "avoidable": 38,
+                "silent": 146,
+                "percent": 35.2,
+                "ci95": {
+                  "low": 31.3,
+                  "high": 39.4
+                },
+                "avoidablePercentOfFeasibleOd": 10.1
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.08,
+              "median": 2,
+              "p25": 0,
+              "p75": 3,
+              "p90": 5,
+              "max": 9
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 376,
+                "mean": 1.31,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0.88,
+                "max": 111.9
+              },
+              "odWithPositiveDetourPercent": 10.4,
+              "positiveDetourMinutes": {
+                "n": 39,
+                "mean": 12.6,
+                "median": 5.42,
+                "p25": 2.26,
+                "p75": 14.77,
+                "p90": 22,
+                "max": 111.9
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.95,
+                1.07,
+                1.12,
+                1.17,
+                1.2,
+                1.5,
+                1.95,
+                2.05,
+                2.23,
+                2.3,
+                2.6,
+                3.22,
+                3.32,
+                3.48,
+                3.9,
+                4.02,
+                4.38,
+                4.83,
+                5.42,
+                5.83,
+                5.88,
+                6,
+                7.25,
+                8.35,
+                8.97,
+                9.4,
+                13.92,
+                14.73,
+                14.8,
+                15.3,
+                15.5,
+                15.95,
+                17.23,
+                18.97,
+                34.13,
+                40.38,
+                75.32,
+                111.9
+              ],
+              "deltaWalkingMeters": {
+                "n": 376,
+                "mean": 35.34,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 2372
+              },
+              "deltaFareRupees": {
+                "n": 376,
+                "mean": 1.05,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 132
+              },
+              "deltaTransfers": {
+                "n": 376,
+                "mean": -0.04,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 1
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 376,
+                "mean": 739.16,
+                "median": 516.5,
+                "p25": 325,
+                "p75": 1003.25,
+                "p90": 1657,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 2.7
+            },
+            "explanations": {
+              "reasonsTotal": 1516,
+              "reasonsWithText": 1516,
+              "reasonsTyped": 1516,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.15,
+              "median": 0.13,
+              "p25": 0.07,
+              "p75": 0.2,
+              "p90": 0.28,
+              "max": 1.34
+            }
+          }
+        },
+        "reduced_mobility": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 0,
+              "total": 1323
+            },
+            "blockedPercentOfCandidates": 50.9,
+            "odWithFeasible": 440,
+            "odNoFeasible": 82,
+            "noFeasiblePercent": 15.7,
+            "noFeasibleCi95": {
+              "low": 12.8,
+              "high": 19.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 167,
+                "avoidable": 85,
+                "silent": 82,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32,
+                "ci95": {
+                  "low": 28.1,
+                  "high": 36.1
+                },
+                "avoidablePercentOfFeasibleOd": 19.3
+              },
+              "softScoring": {
+                "violations": 85,
+                "avoidable": 3,
+                "silent": 82,
+                "percent": 16.3,
+                "ci95": {
+                  "low": 13.4,
+                  "high": 19.7
+                },
+                "avoidablePercentOfFeasibleOd": 0.7
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.45,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 440,
+                "mean": 2.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 18.2,
+              "positiveDetourMinutes": {
+                "n": 80,
+                "mean": 12.92,
+                "median": 9.08,
+                "p25": 2.63,
+                "p75": 18.73,
+                "p90": 34.42,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 440,
+                "mean": -96.49,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 440,
+                "mean": 3.53,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 440,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 440,
+                "mean": 474.82,
+                "median": 433,
+                "p25": 311,
+                "p75": 628,
+                "p90": 880.4,
+                "max": 1194
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13.4
+            },
+            "explanations": {
+              "reasonsTotal": 1323,
+              "reasonsWithText": 1323,
+              "reasonsTyped": 1323,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.16,
+              "median": 0.13,
+              "p25": 0.07,
+              "p75": 0.22,
+              "p90": 0.31,
+              "max": 1.23
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 0,
+              "total": 1323
+            },
+            "blockedPercentOfCandidates": 50.9,
+            "odWithFeasible": 440,
+            "odNoFeasible": 82,
+            "noFeasiblePercent": 15.7,
+            "noFeasibleCi95": {
+              "low": 12.8,
+              "high": 19.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 167,
+                "avoidable": 85,
+                "silent": 82,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32,
+                "ci95": {
+                  "low": 28.1,
+                  "high": 36.1
+                },
+                "avoidablePercentOfFeasibleOd": 19.3
+              },
+              "softScoring": {
+                "violations": 85,
+                "avoidable": 3,
+                "silent": 82,
+                "percent": 16.3,
+                "ci95": {
+                  "low": 13.4,
+                  "high": 19.7
+                },
+                "avoidablePercentOfFeasibleOd": 0.7
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.45,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 440,
+                "mean": 2.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 18.2,
+              "positiveDetourMinutes": {
+                "n": 80,
+                "mean": 12.92,
+                "median": 9.08,
+                "p25": 2.63,
+                "p75": 18.73,
+                "p90": 34.42,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 440,
+                "mean": -96.49,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 440,
+                "mean": 3.53,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 440,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 440,
+                "mean": 474.82,
+                "median": 433,
+                "p25": 311,
+                "p75": 628,
+                "p90": 880.4,
+                "max": 1194
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13.4
+            },
+            "explanations": {
+              "reasonsTotal": 1323,
+              "reasonsWithText": 1323,
+              "reasonsTyped": 1323,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.17,
+              "median": 0.13,
+              "p25": 0.08,
+              "p75": 0.22,
+              "p90": 0.32,
+              "max": 1.57
+            }
+          }
+        }
+      }
+    },
+    "weekdayOffPeak": {
+      "clock": "Wed Oct 28 2026 14:30:00 GMT+0530 (India Standard Time)",
+      "profiles": {
+        "standard": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 791.74,
+                "median": 638,
+                "p25": 403.5,
+                "p75": 1032.5,
+                "p90": 1659.4,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 10.3
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.24,
+              "median": 0.2,
+              "p25": 0.12,
+              "p75": 0.3,
+              "p90": 0.42,
+              "max": 1.39
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 791.74,
+                "median": 638,
+                "p25": 403.5,
+                "p75": 1032.5,
+                "p90": 1659.4,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 10.3
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.27,
+              "median": 0.21,
+              "p25": 0.13,
+              "p75": 0.34,
+              "p90": 0.47,
+              "max": 3.37
+            }
+          }
+        },
+        "wheelchair": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 796,
+              "walkingDistance": 623,
+              "crowd": 0,
+              "total": 1419
+            },
+            "blockedPercentOfCandidates": 54.6,
+            "odWithFeasible": 426,
+            "odNoFeasible": 96,
+            "noFeasiblePercent": 18.4,
+            "noFeasibleCi95": {
+              "low": 15.3,
+              "high": 21.9
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 192,
+                "avoidable": 96,
+                "silent": 96,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 30,
+                  "madeUpStopData": 79
+                },
+                "percent": 36.8,
+                "ci95": {
+                  "low": 32.8,
+                  "high": 41
+                },
+                "avoidablePercentOfFeasibleOd": 22.5
+              },
+              "softScoring": {
+                "violations": 96,
+                "avoidable": 0,
+                "silent": 96,
+                "percent": 18.4,
+                "ci95": {
+                  "low": 15.3,
+                  "high": 21.9
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.26,
+              "median": 2,
+              "p25": 1,
+              "p75": 3,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 426,
+                "mean": 2.71,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 9.08,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 21.1,
+              "positiveDetourMinutes": {
+                "n": 90,
+                "mean": 12.81,
+                "median": 7.7,
+                "p25": 2.67,
+                "p75": 18.86,
+                "p90": 37.01,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.3,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.13,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.05,
+                3.22,
+                3.25,
+                3.5,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                4.93,
+                5.4,
+                5.43,
+                5.47,
+                5.63,
+                5.78,
+                5.78,
+                7.43,
+                7.97,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.47,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.45,
+                20.68,
+                20.78,
+                21.27,
+                25.57,
+                25.88,
+                27.65,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                37.8,
+                38.52,
+                38.83,
+                41.73,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 426,
+                "mean": -96.41,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 426,
+                "mean": 3.98,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 15,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 426,
+                "mean": 0.08,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 426,
+                "mean": 461.6,
+                "median": 423.5,
+                "p25": 311,
+                "p75": 604.5,
+                "p90": 843.5,
+                "max": 1194
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 41.8
+            },
+            "explanations": {
+              "reasonsTotal": 1419,
+              "reasonsWithText": 1419,
+              "reasonsTyped": 1419,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.28,
+              "median": 0.19,
+              "p25": 0.11,
+              "p75": 0.31,
+              "p90": 0.44,
+              "max": 6.49
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 796,
+              "walkingDistance": 623,
+              "crowd": 26,
+              "total": 1445
+            },
+            "blockedPercentOfCandidates": 55.6,
+            "odWithFeasible": 421,
+            "odNoFeasible": 101,
+            "noFeasiblePercent": 19.3,
+            "noFeasibleCi95": {
+              "low": 16.2,
+              "high": 23
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 195,
+                "avoidable": 94,
+                "silent": 101,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 30,
+                  "madeUpStopData": 79
+                },
+                "percent": 37.4,
+                "ci95": {
+                  "low": 33.3,
+                  "high": 41.6
+                },
+                "avoidablePercentOfFeasibleOd": 22.3
+              },
+              "softScoring": {
+                "violations": 102,
+                "avoidable": 1,
+                "silent": 101,
+                "percent": 19.5,
+                "ci95": {
+                  "low": 16.4,
+                  "high": 23.2
+                },
+                "avoidablePercentOfFeasibleOd": 0.2
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.21,
+              "median": 2,
+              "p25": 1,
+              "p75": 3,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 421,
+                "mean": 2.72,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 8.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 20.7,
+              "positiveDetourMinutes": {
+                "n": 87,
+                "mean": 13.16,
+                "median": 7.97,
+                "p25": 2.72,
+                "p75": 18.95,
+                "p90": 37.04,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.3,
+                1.35,
+                1.77,
+                1.78,
+                1.9,
+                2.13,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3.03,
+                3.05,
+                3.22,
+                3.25,
+                3.5,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                4.93,
+                5.4,
+                5.43,
+                5.47,
+                5.63,
+                5.78,
+                5.78,
+                7.43,
+                7.97,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.58,
+                10.2,
+                10.48,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.47,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                17.95,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.45,
+                20.68,
+                20.78,
+                21.27,
+                25.57,
+                25.88,
+                27.65,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                37.8,
+                38.52,
+                38.83,
+                41.73,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 421,
+                "mean": -96.26,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 827
+              },
+              "deltaFareRupees": {
+                "n": 421,
+                "mean": 3.87,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 15,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 421,
+                "mean": 0.07,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 421,
+                "mean": 462.11,
+                "median": 425,
+                "p25": 311,
+                "p75": 605,
+                "p90": 841,
+                "max": 1194
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 41.1
+            },
+            "explanations": {
+              "reasonsTotal": 1445,
+              "reasonsWithText": 1445,
+              "reasonsTyped": 1445,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.33,
+              "median": 0.2,
+              "p25": 0.11,
+              "p75": 0.34,
+              "p90": 0.54,
+              "max": 19.09
+            }
+          }
+        },
+        "senior": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 666.81,
+                "median": 518.5,
+                "p25": 359.25,
+                "p75": 825.75,
+                "p90": 1324.6,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 10.9
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.33,
+              "median": 0.2,
+              "p25": 0.13,
+              "p75": 0.34,
+              "p90": 0.5,
+              "max": 11.88
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 104,
+              "total": 104
+            },
+            "blockedPercentOfCandidates": 4,
+            "odWithFeasible": 513,
+            "odNoFeasible": 9,
+            "noFeasiblePercent": 1.7,
+            "noFeasibleCi95": {
+              "low": 0.9,
+              "high": 3.2
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 16,
+                "avoidable": 7,
+                "silent": 9,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 3.1,
+                "ci95": {
+                  "low": 1.9,
+                  "high": 4.9
+                },
+                "avoidablePercentOfFeasibleOd": 1.4
+              },
+              "softScoring": {
+                "violations": 14,
+                "avoidable": 5,
+                "silent": 9,
+                "percent": 2.7,
+                "ci95": {
+                  "low": 1.6,
+                  "high": 4.5
+                },
+                "avoidablePercentOfFeasibleOd": 1
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.78,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 513,
+                "mean": 0.1,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 17.95
+              },
+              "odWithPositiveDetourPercent": 1.2,
+              "positiveDetourMinutes": {
+                "n": 6,
+                "mean": 8.22,
+                "median": 5.87,
+                "p25": 2.93,
+                "p75": 14.11,
+                "p90": 17.05,
+                "max": 17.95
+              },
+              "positiveDetourValues": [
+                0.82,
+                2.65,
+                3.77,
+                7.97,
+                16.15,
+                17.95
+              ],
+              "deltaWalkingMeters": {
+                "n": 513,
+                "mean": 8.47,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 2506
+              },
+              "deltaFareRupees": {
+                "n": 513,
+                "mean": 0.26,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 122
+              },
+              "deltaTransfers": {
+                "n": 513,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 513,
+                "mean": 675.72,
+                "median": 524,
+                "p25": 358,
+                "p75": 838,
+                "p90": 1337.6,
+                "max": 3528
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 11.1
+            },
+            "explanations": {
+              "reasonsTotal": 104,
+              "reasonsWithText": 104,
+              "reasonsTyped": 104,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.33,
+              "median": 0.21,
+              "p25": 0.13,
+              "p75": 0.34,
+              "p90": 0.49,
+              "max": 12.41
+            }
+          }
+        },
+        "pregnant": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 619.21,
+                "median": 496,
+                "p25": 352.25,
+                "p75": 753.5,
+                "p90": 1183.3,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 12.6
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.24,
+              "median": 0.2,
+              "p25": 0.12,
+              "p75": 0.3,
+              "p90": 0.41,
+              "max": 2.62
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 104,
+              "total": 104
+            },
+            "blockedPercentOfCandidates": 4,
+            "odWithFeasible": 513,
+            "odNoFeasible": 9,
+            "noFeasiblePercent": 1.7,
+            "noFeasibleCi95": {
+              "low": 0.9,
+              "high": 3.2
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 16,
+                "avoidable": 7,
+                "silent": 9,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 3.1,
+                "ci95": {
+                  "low": 1.9,
+                  "high": 4.9
+                },
+                "avoidablePercentOfFeasibleOd": 1.4
+              },
+              "softScoring": {
+                "violations": 13,
+                "avoidable": 4,
+                "silent": 9,
+                "percent": 2.5,
+                "ci95": {
+                  "low": 1.5,
+                  "high": 4.2
+                },
+                "avoidablePercentOfFeasibleOd": 0.8
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.78,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 513,
+                "mean": 0.1,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 17.95
+              },
+              "odWithPositiveDetourPercent": 1.2,
+              "positiveDetourMinutes": {
+                "n": 6,
+                "mean": 8.22,
+                "median": 5.87,
+                "p25": 2.93,
+                "p75": 14.11,
+                "p90": 17.05,
+                "max": 17.95
+              },
+              "positiveDetourValues": [
+                0.82,
+                2.65,
+                3.77,
+                7.97,
+                16.15,
+                17.95
+              ],
+              "deltaWalkingMeters": {
+                "n": 513,
+                "mean": 8.47,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 2506
+              },
+              "deltaFareRupees": {
+                "n": 513,
+                "mean": 0.26,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 122
+              },
+              "deltaTransfers": {
+                "n": 513,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 513,
+                "mean": 627.38,
+                "median": 496,
+                "p25": 348,
+                "p75": 762,
+                "p90": 1208.8,
+                "max": 3528
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 12.9
+            },
+            "explanations": {
+              "reasonsTotal": 104,
+              "reasonsWithText": 104,
+              "reasonsTyped": 104,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.27,
+              "median": 0.2,
+              "p25": 0.13,
+              "p75": 0.32,
+              "p90": 0.45,
+              "max": 4.59
+            }
+          }
+        },
+        "stroller": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 0,
+              "total": 1323
+            },
+            "blockedPercentOfCandidates": 50.9,
+            "odWithFeasible": 440,
+            "odNoFeasible": 82,
+            "noFeasiblePercent": 15.7,
+            "noFeasibleCi95": {
+              "low": 12.8,
+              "high": 19.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 167,
+                "avoidable": 85,
+                "silent": 82,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32,
+                "ci95": {
+                  "low": 28.1,
+                  "high": 36.1
+                },
+                "avoidablePercentOfFeasibleOd": 19.3
+              },
+              "softScoring": {
+                "violations": 83,
+                "avoidable": 1,
+                "silent": 82,
+                "percent": 15.9,
+                "ci95": {
+                  "low": 13,
+                  "high": 19.3
+                },
+                "avoidablePercentOfFeasibleOd": 0.2
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.45,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 440,
+                "mean": 2.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 18.2,
+              "positiveDetourMinutes": {
+                "n": 80,
+                "mean": 12.92,
+                "median": 9.08,
+                "p25": 2.63,
+                "p75": 18.73,
+                "p90": 34.42,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 440,
+                "mean": -96.49,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 440,
+                "mean": 3.53,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 440,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 440,
+                "mean": 468.11,
+                "median": 427,
+                "p25": 311,
+                "p75": 621.5,
+                "p90": 847.3,
+                "max": 1186
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13
+            },
+            "explanations": {
+              "reasonsTotal": 1323,
+              "reasonsWithText": 1323,
+              "reasonsTyped": 1323,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.26,
+              "median": 0.2,
+              "p25": 0.11,
+              "p75": 0.31,
+              "p90": 0.47,
+              "max": 3.36
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 26,
+              "total": 1349
+            },
+            "blockedPercentOfCandidates": 51.9,
+            "odWithFeasible": 435,
+            "odNoFeasible": 87,
+            "noFeasiblePercent": 16.7,
+            "noFeasibleCi95": {
+              "low": 13.7,
+              "high": 20.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 170,
+                "avoidable": 83,
+                "silent": 87,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32.6,
+                "ci95": {
+                  "low": 28.7,
+                  "high": 36.7
+                },
+                "avoidablePercentOfFeasibleOd": 19.1
+              },
+              "softScoring": {
+                "violations": 89,
+                "avoidable": 2,
+                "silent": 87,
+                "percent": 17,
+                "ci95": {
+                  "low": 14.1,
+                  "high": 20.5
+                },
+                "avoidablePercentOfFeasibleOd": 0.5
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.4,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 435,
+                "mean": 2.36,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.66,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 17.7,
+              "positiveDetourMinutes": {
+                "n": 77,
+                "mean": 13.32,
+                "median": 9.18,
+                "p25": 2.63,
+                "p75": 18.92,
+                "p90": 35.28,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                17.95,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 435,
+                "mean": -96.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 827
+              },
+              "deltaFareRupees": {
+                "n": 435,
+                "mean": 3.41,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 435,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 435,
+                "mean": 469.51,
+                "median": 429,
+                "p25": 311,
+                "p75": 623.5,
+                "p90": 853.8,
+                "max": 1186
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13.1
+            },
+            "explanations": {
+              "reasonsTotal": 1349,
+              "reasonsWithText": 1349,
+              "reasonsTyped": 1349,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.22,
+              "median": 0.18,
+              "p25": 0.11,
+              "p75": 0.28,
+              "p90": 0.4,
+              "max": 3.83
+            }
+          }
+        },
+        "luggage": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 0,
+              "total": 0
+            },
+            "blockedPercentOfCandidates": 0,
+            "odWithFeasible": 522,
+            "odNoFeasible": 0,
+            "noFeasiblePercent": 0,
+            "noFeasibleCi95": {
+              "low": 0,
+              "high": 0.7
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "softScoring": {
+                "violations": 0,
+                "avoidable": 0,
+                "silent": 0,
+                "percent": 0,
+                "ci95": {
+                  "low": 0,
+                  "high": 0.7
+                },
+                "avoidablePercentOfFeasibleOd": 0
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.98,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "odWithPositiveDetourPercent": 0,
+              "positiveDetourMinutes": {
+                "n": 0,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "positiveDetourValues": [],
+              "deltaWalkingMeters": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaFareRupees": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              },
+              "deltaTransfers": {
+                "n": 522,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 522,
+                "mean": 654.11,
+                "median": 497,
+                "p25": 352.25,
+                "p75": 816,
+                "p90": 1279.5,
+                "max": 3424
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 11.7
+            },
+            "explanations": {
+              "reasonsTotal": 0,
+              "reasonsWithText": 0,
+              "reasonsTyped": 0,
+              "completenessPercent": 0
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.25,
+              "median": 0.2,
+              "p25": 0.13,
+              "p75": 0.31,
+              "p90": 0.43,
+              "max": 4.59
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 0,
+              "walkingDistance": 0,
+              "crowd": 104,
+              "total": 104
+            },
+            "blockedPercentOfCandidates": 4,
+            "odWithFeasible": 513,
+            "odNoFeasible": 9,
+            "noFeasiblePercent": 1.7,
+            "noFeasibleCi95": {
+              "low": 0.9,
+              "high": 3.2
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 16,
+                "avoidable": 7,
+                "silent": 9,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 0,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 0
+                },
+                "percent": 3.1,
+                "ci95": {
+                  "low": 1.9,
+                  "high": 4.9
+                },
+                "avoidablePercentOfFeasibleOd": 1.4
+              },
+              "softScoring": {
+                "violations": 15,
+                "avoidable": 6,
+                "silent": 9,
+                "percent": 2.9,
+                "ci95": {
+                  "low": 1.7,
+                  "high": 4.7
+                },
+                "avoidablePercentOfFeasibleOd": 1.2
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 4.78,
+              "median": 5,
+              "p25": 3,
+              "p75": 7,
+              "p90": 8,
+              "max": 10
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 513,
+                "mean": 0.1,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 17.95
+              },
+              "odWithPositiveDetourPercent": 1.2,
+              "positiveDetourMinutes": {
+                "n": 6,
+                "mean": 8.22,
+                "median": 5.87,
+                "p25": 2.93,
+                "p75": 14.11,
+                "p90": 17.05,
+                "max": 17.95
+              },
+              "positiveDetourValues": [
+                0.82,
+                2.65,
+                3.77,
+                7.97,
+                16.15,
+                17.95
+              ],
+              "deltaWalkingMeters": {
+                "n": 513,
+                "mean": 8.47,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 2506
+              },
+              "deltaFareRupees": {
+                "n": 513,
+                "mean": 0.26,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 122
+              },
+              "deltaTransfers": {
+                "n": 513,
+                "mean": 0,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 0
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 513,
+                "mean": 664.24,
+                "median": 503,
+                "p25": 353,
+                "p75": 826,
+                "p90": 1327.4,
+                "max": 3528
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 11.9
+            },
+            "explanations": {
+              "reasonsTotal": 104,
+              "reasonsWithText": 104,
+              "reasonsTyped": 104,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.22,
+              "median": 0.18,
+              "p25": 0.12,
+              "p75": 0.28,
+              "p90": 0.4,
+              "max": 2.67
+            }
+          }
+        },
+        "reduced_mobility": {
+          "infrastructure": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 0,
+              "total": 1323
+            },
+            "blockedPercentOfCandidates": 50.9,
+            "odWithFeasible": 440,
+            "odNoFeasible": 82,
+            "noFeasiblePercent": 15.7,
+            "noFeasibleCi95": {
+              "low": 12.8,
+              "high": 19.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 167,
+                "avoidable": 85,
+                "silent": 82,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32,
+                "ci95": {
+                  "low": 28.1,
+                  "high": 36.1
+                },
+                "avoidablePercentOfFeasibleOd": 19.3
+              },
+              "softScoring": {
+                "violations": 85,
+                "avoidable": 3,
+                "silent": 82,
+                "percent": 16.3,
+                "ci95": {
+                  "low": 13.4,
+                  "high": 19.7
+                },
+                "avoidablePercentOfFeasibleOd": 0.7
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.45,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 440,
+                "mean": 2.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 18.2,
+              "positiveDetourMinutes": {
+                "n": 80,
+                "mean": 12.92,
+                "median": 9.08,
+                "p25": 2.63,
+                "p75": 18.73,
+                "p90": 34.42,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 440,
+                "mean": -96.49,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 440,
+                "mean": 3.53,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 440,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 440,
+                "mean": 472.31,
+                "median": 428,
+                "p25": 311,
+                "p75": 624.75,
+                "p90": 863.2,
+                "max": 1186
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13.4
+            },
+            "explanations": {
+              "reasonsTotal": 1323,
+              "reasonsWithText": 1323,
+              "reasonsTyped": 1323,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.21,
+              "median": 0.15,
+              "p25": 0.09,
+              "p75": 0.26,
+              "p90": 0.37,
+              "max": 7.04
+            }
+          },
+          "deployed": {
+            "odPairs": 522,
+            "candidatesEvaluated": 2601,
+            "blocked": {
+              "station": 670,
+              "walkingDistance": 653,
+              "crowd": 0,
+              "total": 1323
+            },
+            "blockedPercentOfCandidates": 50.9,
+            "odWithFeasible": 440,
+            "odNoFeasible": 82,
+            "noFeasiblePercent": 15.7,
+            "noFeasibleCi95": {
+              "low": 12.8,
+              "high": 19.1
+            },
+            "violation": {
+              "shortestTime": {
+                "violations": 167,
+                "avoidable": 85,
+                "silent": 82,
+                "causes": {
+                  "stationData": 0,
+                  "walkingDistance": 83,
+                  "madeUpMetroData": 0,
+                  "madeUpStopData": 84
+                },
+                "percent": 32,
+                "ci95": {
+                  "low": 28.1,
+                  "high": 36.1
+                },
+                "avoidablePercentOfFeasibleOd": 19.3
+              },
+              "softScoring": {
+                "violations": 85,
+                "avoidable": 3,
+                "silent": 82,
+                "percent": 16.3,
+                "ci95": {
+                  "low": 13.4,
+                  "high": 19.7
+                },
+                "avoidablePercentOfFeasibleOd": 0.7
+              },
+              "transitSwap": {
+                "violations": 0,
+                "percent": 0
+              }
+            },
+            "feasibleCandidatesPerOd": {
+              "n": 522,
+              "mean": 2.45,
+              "median": 2,
+              "p25": 1,
+              "p75": 4,
+              "p90": 5,
+              "max": 8
+            },
+            "priceOfAccessibility": {
+              "deltaMinutes": {
+                "n": 440,
+                "mean": 2.35,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 5.98,
+                "max": 51.1
+              },
+              "odWithPositiveDetourPercent": 18.2,
+              "positiveDetourMinutes": {
+                "n": 80,
+                "mean": 12.92,
+                "median": 9.08,
+                "p25": 2.63,
+                "p75": 18.73,
+                "p90": 34.42,
+                "max": 51.1
+              },
+              "positiveDetourValues": [
+                0.82,
+                0.85,
+                1.23,
+                1.35,
+                1.77,
+                1.77,
+                1.78,
+                1.9,
+                2.2,
+                2.2,
+                2.25,
+                2.27,
+                2.38,
+                2.43,
+                2.43,
+                2.43,
+                2.48,
+                2.48,
+                2.48,
+                2.62,
+                2.63,
+                2.8,
+                2.85,
+                2.97,
+                3,
+                3.03,
+                3.08,
+                3.22,
+                3.85,
+                4.12,
+                4.3,
+                4.32,
+                4.87,
+                5.4,
+                5.47,
+                5.78,
+                7.77,
+                7.97,
+                8.77,
+                8.98,
+                9.18,
+                9.3,
+                9.47,
+                9.5,
+                9.58,
+                10.2,
+                10.48,
+                11.47,
+                11.93,
+                12.1,
+                12.28,
+                12.73,
+                13.2,
+                13.77,
+                14.28,
+                14.8,
+                14.8,
+                15.47,
+                17.7,
+                18.67,
+                18.92,
+                18.97,
+                19.8,
+                20.68,
+                20.78,
+                25.57,
+                25.88,
+                27.65,
+                27.67,
+                29.55,
+                33.03,
+                34.13,
+                37,
+                37.1,
+                38.52,
+                38.83,
+                46.07,
+                47.47,
+                48.77,
+                51.1
+              ],
+              "deltaWalkingMeters": {
+                "n": 440,
+                "mean": -96.49,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 0,
+                "max": 532
+              },
+              "deltaFareRupees": {
+                "n": 440,
+                "mean": 3.53,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 10,
+                "max": 170
+              },
+              "deltaTransfers": {
+                "n": 440,
+                "mean": 0.09,
+                "median": 0,
+                "p25": 0,
+                "p75": 0,
+                "p90": 1,
+                "max": 3
+              }
+            },
+            "recommendation": {
+              "walkingMeters": {
+                "n": 440,
+                "mean": 472.31,
+                "median": 428,
+                "p25": 311,
+                "p75": 624.75,
+                "p90": 863.2,
+                "max": 1186
+              },
+              "walkOnlyPercent": 0,
+              "unverifiedWarningPercent": 13.4
+            },
+            "explanations": {
+              "reasonsTotal": 1323,
+              "reasonsWithText": 1323,
+              "reasonsTyped": 1323,
+              "completenessPercent": 100
+            },
+            "accessibilityEvalMs": {
+              "n": 522,
+              "mean": 0.17,
+              "median": 0.14,
+              "p25": 0.09,
+              "p75": 0.23,
+              "p90": 0.31,
+              "max": 1.33
+            }
+          }
+        }
+      }
+    }
+  },
+  "fastestRouteStops": {
+    "Whitefield Metro": 11,
+    "Baiyappanahalli Metro": 18,
+    "Indiranagar Metro": 24,
+    "Majestic Metro": 66,
+    "Madavara Metro": 4,
+    "Peenya Industry Metro": 10,
+    "Srirampura Metro": 5,
+    "Jayanagar Metro": 18,
+    "Silk Board Metro": 19,
+    "Electronic City Metro": 10,
+    "East End Jayanagara": 3,
+    "BTM Layout Water Tank": 13,
+    "MG Road Metro": 25,
+    "Bommasandra Metro": 10,
+    "Vidhana Soudha Metro": 11,
+    "Kathriguppe": 4,
+    "Banashankari Bus Station": 14,
+    "Jnanabharathi Metro": 6,
+    "Kadugodi Tree Park Metro": 10,
+    "Koramangala Canara Bank": 3,
+    "Halasuru": 7,
+    "Halasuru Metro": 12,
+    "Hongasandra Metro": 9,
+    "Domlur": 2,
+    "Trinity Metro Station (Halasuru)": 11,
+    "Trinity Metro": 14,
+    "Bommanahalli Metro": 14,
+    "Dasarahalli Metro": 11,
+    "Beratena Agrahara Metro": 7,
+    "Steel Factory Banasawadi (Banaswadi)": 6,
+    "Ramamurthy Nagara Church": 1,
+    "Konanakunte Cross Metro": 14,
+    "Nayandahalli Metro": 4,
+    "Kengeri Bus Terminal Metro": 23,
+    "Singayyanapalya Metro": 4,
+    "Challaghatta Metro": 16,
+    "Yeshwanthpur Metro": 21,
+    "Thalaghattapura Metro": 3,
+    "Venkateshwara Layout (Herohalli)": 2,
+    "Bengaluru University Ladies Hostel (Nagadevanahalli)": 2,
+    "Mysore Road Metro Station (Nayandahalli)": 9,
+    "Bellanduru City Light Appartment": 6,
+    "Tin Factory": 17,
+    "Benniganahalli Metro": 21,
+    "HAL Main Gate (Murugeshpalya)": 3,
+    "Maharani College (Vidhana Soudha)": 19,
+    "Sir M Visvesvaraya Station Metro": 11,
+    "Mantri Square Sampige Road Metro": 18,
+    "Vijayanagara": 5,
+    "1st Block Rajajinagara": 12,
+    "Mahalakshmi Metro": 12,
+    "Bannerughatta National Park (Bannerghatta)": 4,
+    "Corporation (Sampangiramnagar)": 2,
+    "Doddakallasandra Metro": 6,
+    "RV Road Metro": 33,
+    "KR Market": 2,
+    "RV College (Pattanagere)": 2,
+    "Pattanagere Metro": 9,
+    "Horamavu(Kalkere)": 3,
+    "Shivajinagara Bus Station": 10,
+    "Neelagiri Thopu (Sunkadakatte)": 3,
+    "Vijayanagar Metro": 5,
+    "KR Puram Metro": 32,
+    "Cubbon Park Metro": 13,
+    "Arakere Gate (Arekere)": 5,
+    "Kundalahalli Metro": 3,
+    "Jayanagara 38th Cross": 1,
+    "Mysuru Road Metro": 19,
+    "Amruthahalli": 4,
+    "Coles Park (Benson Town)": 7,
+    "Ashwath Nagara Thanisandra": 1,
+    "Rajarajeshwari Nagar Metro": 13,
+    "Kaggalipura": 3,
+    "Indian Express (Cubbon Park)": 8,
+    "Bettahalasuru Village": 1,
+    "Kempegowda Bus Station(Majestic/KBS)": 23,
+    "Yelachenahalli Metro": 7,
+    "Kambipura": 1,
+    "RR Medical College (Kumbalagodu)": 4,
+    "Magadi Road Metro": 7,
+    "Kalena Agrahara Metro": 5,
+    "Hosa Road Metro": 13,
+    "Silk Institute Metro": 10,
+    "Kengeri Metro": 7,
+    "Abbigere Dinne": 2,
+    "T Dasarahalli": 6,
+    "80 feet Road Kalyananagara": 2,
+    "Nanda Talkies (Jayanagar)": 2,
+    "Immadihalli": 2,
+    "Hope Farm": 3,
+    "Hopefarm Channasandra Metro": 4,
+    "KR Pura (KR Puram)": 4,
+    "Mahadevapura Ring Road": 2,
+    "Kadugodi Bus Stand": 7,
+    "Rajajinagar Metro": 15,
+    "Attiguppe Metro": 3,
+    "Huskur Road Metro": 5,
+    "Mattahalli Cross (Mathahalli)": 3,
+    "SRS Peenya": 4,
+    "Devarabisanahalli Ring Road (Bellandur)": 1,
+    "Veerasandra Hosur Road (Electronic City)": 4,
+    "Hosa Road Metro Station (Basapura)": 2,
+    "Adugodi Police Station": 3,
+    "Kudlu Gate Metro": 3,
+    "Attibele": 1,
+    "Konappana Agarhara (Electronic City)": 4,
+    "Kalamandira Marathahalli Bridge": 7,
+    "Pattandur Agrahara Gate (ITPL)": 5,
+    "Panathuru": 2,
+    "Pattandur Agrahara Metro": 4,
+    "Rayan Circle (Chamarajpet)": 3,
+    "Mahakavi Kuvempu Road Metro": 4,
+    "Kumaraswamy Layout": 1,
+    "Vasanth Nagara": 5,
+    "Rajajinagara 1st Block Canara Bank": 10,
+    "Nagasandra Metro": 7,
+    "Sattva Anugraha Apartment (Kamakshipalya)": 4,
+    "IIM Bangalore (Bilekahalli) Metro": 3,
+    "Jayadeva Hospital Metro": 8,
+    "Kammagondahalli Bridge (Jalahalli West)": 3,
+    "NTTF Peenya": 7,
+    "Bengaluru University Gate (Rajarajeshwari Nagar)": 3,
+    "Goraguntepalya Metro": 5,
+    "Hulimavu Metro": 3,
+    "Mathikere Yashawanthapura": 5,
+    "South End Circle Metro": 2,
+    "National College Metro": 6,
+    "Magadi Road Metro Station (Rajajinagar)": 1,
+    "Laggere New Bus Stand": 3,
+    "Vajarahalli Metro": 8,
+    "Garudacharpalya Metro": 4,
+    "Old Police Station Rajajinagara": 2,
+    "BTM Layout Metro": 4,
+    "Madivala (Madiwala)": 8,
+    "Madivala (Silk Board)": 2,
+    "Roopena Agrahara (Bommanahalli)": 2,
+    "Bayyappanahalli Metro Station (CV Raman Nagar)": 3,
+    "KR Market Metro": 6,
+    "Sandal Soap Factory Metro": 3,
+    "Konanakunte": 5,
+    "Gottigere": 4,
+    "Jalahalli Bakery": 1,
+    "Kannamangala Seegehalli": 1,
+    "Hoodi Metro Station": 1,
+    "Hoodi Metro": 6,
+    "Peenya Metro": 6,
+    "Lalbagh Metro": 6,
+    "Banashankari Metro": 3,
+    "JP Nagar Metro": 4,
+    "Lakkasandra": 3,
+    "White Field Post Office": 5,
+    "Gunjuru": 3,
+    "Chikkallasandra Bank Colony (Chikkalasandra)": 3,
+    "Jayanagara Bus Stand": 1,
+    "Kumbalagodu": 5,
+    "Seetharampalya Metro": 4,
+    "Jalahalli Metro": 7,
+    "Jalahalli Cross (Jalahalli Metro Station) (Dasarahalli)": 3,
+    "TVS Cross Peenya": 4,
+    "Bettahalli Layout (Attur)": 3,
+    "Sharavathi Hotel Yelahanka": 5,
+    "Kengeri Bus Stand (opposite side)": 19,
+    "RMC Yard (Yeshwanthpur)": 4,
+    "City Railway Station Metro": 2,
+    "Deepanjali Nagar Metro": 5,
+    "Thammenahalli": 2,
+    "Vidhana Soudha Karnataka High Court": 4,
+    "RR Temple (Kenchanahalli)": 1,
+    "Rajarajeshwari Gate (Nayandahalli)": 2,
+    "Hebbagodi Metro": 6,
+    "Ejipura": 2,
+    "Swami Vivekananda Road Metro": 2,
+    "Konanakunte Cross": 1,
+    "Sulikere Cross": 3,
+    "Kempegowda International Airport": 2,
+    "Canara Bank Hebbala": 2,
+    "Nagarabhavi 1st Stage 3rd Block (Nagarbhavi)": 2,
+    "Income Tax Layout (Attiguppe)": 1,
+    "Hemmigepura (Hemigepura)": 2,
+    "Sri Banashankari Layout (Rajanukunte)": 3,
+    "Singanayakanahalli Gate": 5,
+    "Vidyaranyapura Echalamara": 3,
+    "Yelahanka Old Town": 6,
+    "Muslim Colony (Bagalur)": 2,
+    "Philips Millenium Halasuru": 2,
+    "Beguru Lake": 1,
+    "Oxford College (Hongasandra)": 2,
+    "Singasandra Metro": 8,
+    "Gollahalli chikka gubbi": 3,
+    "Nandini Layout": 1,
+    "AECS Layout Kundalahalli": 2,
+    "Ullala Lake": 4,
+    "Chandapura": 1,
+    "Babusabpalya (Babusapalya)": 3,
+    "Kasavanahalli": 3,
+    "Hosahalli Metro": 1,
+    "Jigani Bus Stand": 5,
+    "Hennuru Junction": 6,
+    "Silk Institute Metro Station (Talaghattapura)": 2,
+    "Mayohall (Richmond Town)": 1,
+    "Nagadevanahalli": 1,
+    "Nagaland Circle (Doddabommasandra)": 1,
+    "Hunasamaranahalli (Bettahalasur)": 2,
+    "Chickpete Metro": 6,
+    "Bheemanakuppe": 3,
+    "MN Krishna Rao Park (Basavanagudi)": 1,
+    "B Nagasandra (Challaghatta)": 1,
+    "Jakkuru": 1,
+    "KR Market (Chickpet)": 3,
+    "Chikkabidarakallu Metro": 4,
+    "Golf Club HAL (Manjunath Nagar)": 2,
+    "JBN Petrol Bunk (Jeevanbhima Nagar)": 1,
+    "Soladevanahalli Police Station": 2,
+    "Sarjapura Circle": 2,
+    "Mekhri Circle (Sadashivanagar)": 2,
+    "Devaiah Park (Malleshwaram)": 2,
+    "Geddalahalli (AECS Layout)": 2,
+    "Puttenahalli": 1,
+    "Sri Sathya Sai Hospital Metro": 4,
+    "Nallurahalli Metro": 3,
+    "Bagalagunte": 1,
+    "Kengeri Bus Stand": 1,
+    "Varthuru Govt College": 1,
+    "Dodda Nekkundi Bridge (Doddanekundi)": 2,
+    "Lingarajapura Bridge (Lingarajapuram)": 4,
+    "Veeranapalya (HBR Layout)": 1,
+    "Konappana Agrahara Metro": 2,
+    "Kothanuru": 2,
+    "Anekal": 1,
+    "Kommaghatta": 1,
+    "Hosakerehalli Petrol Bunk": 1,
+    "Indiranagara 12th Main": 1,
+    "Manjunathanagara Metro": 1,
+    "Bidarahalli School": 1,
+    "Sadaramangala (Belathur)": 1,
+    "Thubarahalli White Field": 1,
+    "SG Palya (Suddaguntepalya) Metro": 3,
+    "Patel Public School Kalyananagara": 1,
+    "Turahalli Cross (Subramanyapura)": 1,
+    "Indo Americal Hybrid farm (Srinivaspura)": 1,
+    "Vasanthapura": 1
+  },
+  "servedIds": [
+    "E1",
+    "E2",
+    "E3",
+    "E4",
+    "E5",
+    "E6",
+    "E7",
+    "E8",
+    "E9",
+    "E10",
+    "E11",
+    "E12",
+    "E13",
+    "E14",
+    "E15",
+    "E16",
+    "E17",
+    "E18",
+    "E19",
+    "E20",
+    "E21",
+    "E22",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20",
+    "R21",
+    "R22",
+    "R23",
+    "R24",
+    "R25",
+    "R26",
+    "R27",
+    "R28",
+    "R29",
+    "R30",
+    "R31",
+    "R32",
+    "R33",
+    "R34",
+    "R35",
+    "R36",
+    "R37",
+    "R38",
+    "R39",
+    "R40",
+    "R41",
+    "R42",
+    "R43",
+    "R44",
+    "R45",
+    "R46",
+    "R47",
+    "R48",
+    "R49",
+    "R50",
+    "R51",
+    "R52",
+    "R53",
+    "R54",
+    "R55",
+    "R56",
+    "R57",
+    "R58",
+    "R59",
+    "R60",
+    "R61",
+    "R62",
+    "R63",
+    "R64",
+    "R65",
+    "R66",
+    "R67",
+    "R68",
+    "R69",
+    "R70",
+    "R71",
+    "R72",
+    "R73",
+    "R74",
+    "R75",
+    "R76",
+    "R77",
+    "R78",
+    "R79",
+    "R80",
+    "R81",
+    "R82",
+    "R83",
+    "R84",
+    "R85",
+    "R86",
+    "R87",
+    "R88",
+    "R89",
+    "R90",
+    "R91",
+    "R92",
+    "R93",
+    "R94",
+    "R95",
+    "R96",
+    "R97",
+    "R98",
+    "R99",
+    "R100",
+    "R101",
+    "R102",
+    "R103",
+    "R104",
+    "R105",
+    "R106",
+    "R107",
+    "R108",
+    "R109",
+    "R110",
+    "R111",
+    "R112",
+    "R113",
+    "R114",
+    "R115",
+    "R116",
+    "R117",
+    "R118",
+    "R119",
+    "R120",
+    "R121",
+    "R122",
+    "R123",
+    "R124",
+    "R125",
+    "R126",
+    "R127",
+    "R128",
+    "R129",
+    "R130",
+    "R131",
+    "R132",
+    "R133",
+    "R134",
+    "R135",
+    "R136",
+    "R137",
+    "R138",
+    "R139",
+    "R140",
+    "R141",
+    "R142",
+    "R143",
+    "R144",
+    "R145",
+    "R146",
+    "R147",
+    "R148",
+    "R149",
+    "R150",
+    "R151",
+    "R152",
+    "R153",
+    "R154",
+    "R155",
+    "R156",
+    "R157",
+    "R158",
+    "R159",
+    "R160",
+    "R161",
+    "R162",
+    "R163",
+    "R164",
+    "R165",
+    "R166",
+    "R167",
+    "R168",
+    "R169",
+    "R170",
+    "R171",
+    "R172",
+    "R173",
+    "R174",
+    "R175",
+    "R176",
+    "R177",
+    "R178",
+    "R179",
+    "R180",
+    "R181",
+    "R182",
+    "R183",
+    "R184",
+    "R185",
+    "R186",
+    "R187",
+    "R188",
+    "R189",
+    "R190",
+    "R191",
+    "R192",
+    "R193",
+    "R194",
+    "R195",
+    "R196",
+    "R197",
+    "R198",
+    "R199",
+    "R200",
+    "R201",
+    "R202",
+    "R203",
+    "R204",
+    "R205",
+    "R206",
+    "R207",
+    "R208",
+    "R209",
+    "R210",
+    "R211",
+    "R212",
+    "R213",
+    "R214",
+    "R215",
+    "R216",
+    "R217",
+    "R218",
+    "R219",
+    "R220",
+    "R221",
+    "R222",
+    "R223",
+    "R224",
+    "R225",
+    "R226",
+    "R227",
+    "R228",
+    "R229",
+    "R230",
+    "R231",
+    "R232",
+    "R233",
+    "R234",
+    "R235",
+    "R236",
+    "R237",
+    "R238",
+    "R239",
+    "R240",
+    "R241",
+    "R242",
+    "R243",
+    "R244",
+    "R245",
+    "R246",
+    "R247",
+    "R248",
+    "R249",
+    "R250",
+    "R251",
+    "R252",
+    "R253",
+    "R254",
+    "R255",
+    "R256",
+    "R257",
+    "R258",
+    "R259",
+    "R260",
+    "R261",
+    "R262",
+    "R263",
+    "R264",
+    "R265",
+    "R266",
+    "R267",
+    "R268",
+    "R269",
+    "R270",
+    "R271",
+    "R272",
+    "R273",
+    "R274",
+    "R275",
+    "R276",
+    "R277",
+    "R278",
+    "R279",
+    "R280",
+    "R281",
+    "R282",
+    "R283",
+    "R284",
+    "R285",
+    "R286",
+    "R287",
+    "R288",
+    "R289",
+    "R290",
+    "R291",
+    "R292",
+    "R293",
+    "R294",
+    "R295",
+    "R296",
+    "R297",
+    "R298",
+    "R299",
+    "R300",
+    "R301",
+    "R302",
+    "R303",
+    "R304",
+    "R305",
+    "R306",
+    "R307",
+    "R308",
+    "R309",
+    "R310",
+    "R311",
+    "R312",
+    "R313",
+    "R314",
+    "R315",
+    "R316",
+    "R317",
+    "R318",
+    "R319",
+    "R320",
+    "R321",
+    "R322",
+    "R323",
+    "R324",
+    "R325",
+    "R326",
+    "R327",
+    "R328",
+    "R329",
+    "R330",
+    "R331",
+    "R332",
+    "R333",
+    "R334",
+    "R335",
+    "R336",
+    "R337",
+    "R338",
+    "R339",
+    "R340",
+    "R341",
+    "R342",
+    "R343",
+    "R344",
+    "R345",
+    "R346",
+    "R347",
+    "R348",
+    "R349",
+    "R350",
+    "R351",
+    "R352",
+    "R353",
+    "R354",
+    "R355",
+    "R356",
+    "R357",
+    "R358",
+    "R359",
+    "R360",
+    "R361",
+    "R362",
+    "R363",
+    "R364",
+    "R365",
+    "R366",
+    "R367",
+    "R368",
+    "R369",
+    "R370",
+    "R371",
+    "R372",
+    "R373",
+    "R374",
+    "R375",
+    "R376",
+    "R377",
+    "R378",
+    "R379",
+    "R380",
+    "R381",
+    "R382",
+    "R383",
+    "R384",
+    "R385",
+    "R386",
+    "R387",
+    "R388",
+    "R389",
+    "R390",
+    "R391",
+    "R392",
+    "R393",
+    "R394",
+    "R395",
+    "R396",
+    "R397",
+    "R398",
+    "R399",
+    "R400",
+    "R401",
+    "R402",
+    "R403",
+    "R404",
+    "R405",
+    "R406",
+    "R407",
+    "R408",
+    "R409",
+    "R410",
+    "R411",
+    "R412",
+    "R413",
+    "R414",
+    "R415",
+    "R416",
+    "R417",
+    "R418",
+    "R419",
+    "R420",
+    "R421",
+    "R422",
+    "R423",
+    "R424",
+    "R425",
+    "R426",
+    "R427",
+    "R428",
+    "R429",
+    "R430",
+    "R431",
+    "R432",
+    "R433",
+    "R434",
+    "R435",
+    "R436",
+    "R437",
+    "R438",
+    "R439",
+    "R440",
+    "R441",
+    "R442",
+    "R443",
+    "R444",
+    "R445",
+    "R446",
+    "R447",
+    "R448",
+    "R449",
+    "R450",
+    "R451",
+    "R452",
+    "R453",
+    "R454",
+    "R455",
+    "R456",
+    "R457",
+    "R458",
+    "R459",
+    "R460",
+    "R461",
+    "R462",
+    "R463",
+    "R464",
+    "R465",
+    "R466",
+    "R467",
+    "R468",
+    "R469",
+    "R470",
+    "R471",
+    "R472",
+    "R473",
+    "R474",
+    "R475",
+    "R476",
+    "R477",
+    "R478",
+    "R479",
+    "R480",
+    "R481",
+    "R482",
+    "R483",
+    "R484",
+    "R485",
+    "R486",
+    "R487",
+    "R488",
+    "R489",
+    "R490",
+    "R491",
+    "R492",
+    "R493",
+    "R494",
+    "R495",
+    "R496",
+    "R497",
+    "R498",
+    "R499",
+    "R500"
+  ],
+  "liftCriticality": [],
+  "standardBenchmark": {
+    "totalScenarios": 22,
+    "baselineAgreement": {
+      "shortestTime": 73,
+      "cheapest": 32,
+      "leastWalking": 36,
+      "fewestTransfers": 59,
+      "random": 27
+    },
+    "ablationDecisionChangeRatePercent": {
+      "reliability": 23,
+      "accessibility": 9,
+      "crowd": 9,
+      "weather": 9,
+      "connectionRisk": 14,
+      "transfers": 9
+    },
+    "latencyP50Ms": 36,
+    "latencyP95Ms": 45
+  }
+}

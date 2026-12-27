@@ -29,6 +29,8 @@ For an A4 conference, change the first line to `\documentclass[conference,a4pape
 ```
 cd backend
 npm ci
+# The paper was measured on the earlier network (41 stations, 24 stops): run this in a copy of commit 3b3f971.
+# Newer code has 88 stations and gives different numbers, so there the script asks for --out and leaves this folder alone.
 npx ts-node --transpile-only scripts/generate-accessibility-paper-data.ts   # writes data/accessibility-paper-data.json (~15 s)
 npx ts-node --transpile-only scripts/print-worked-example.ts               # prints Table II
 cd ../docs/paper/ieee
