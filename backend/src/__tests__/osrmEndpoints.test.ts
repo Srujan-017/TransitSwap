@@ -101,7 +101,7 @@ async function run() {
     assert(walks.every((s) => s.geometry.coordinates.length >= 3), "every walking leg keeps the road's own geometry, not a 2-point straight line")
     assert(walks.every((s) => s.distanceMeters / s.durationSeconds <= 2.5), "and a walking speed")
     assert(calls.some((c) => c.url.includes("routed-foot")), "the foot server was asked")
-    assert(calls.filter((c) => c.url.includes("routed-foot")).every((c) => c.url.includes("/route/v1/foot/")), "with the foot profile")
+    assert(calls.filter((c) => c.url.includes("routed-foot")).every((c) => /\/(route|table)\/v1\/foot\//.test(c.url)), "with the foot profile, for one leg and for all legs measured together")
   } finally {
     restoreAxios()
     setMultimodalRoadLegProviderForTesting(null)
