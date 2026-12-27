@@ -60,6 +60,8 @@ const ALL_ENTRIES = [
   "src/__tests__/profilePolicy.test.ts",
   "src/__tests__/busNetwork.test.ts",
   "src/__tests__/weatherRules.test.ts",
+  "src/__tests__/raptor.test.ts",
+  "src/__tests__/fullNetwork.test.ts",
   "src/__tests__/navigationData.test.ts",
   "src/__tests__/osrmEndpoints.test.ts",
   "src/__tests__/ml.test.ts",

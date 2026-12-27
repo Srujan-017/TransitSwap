@@ -1,4 +1,5 @@
 import api from "./api"
+import { weatherFields } from "./riderWeather"
 import type { GeoLocation } from "../types/map"
 import type { ExcludedRoute, FailSafeReport, GroupInfo, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, ProfileComparison, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
 
@@ -38,8 +39,8 @@ export const multimodalService = {
         destination: { name: destination.name, latitude: destination.latitude, longitude: destination.longitude },
         profile,
         departureTime,
-        // Only the demo conditions are sent; "live" (the default) is what the server does anyway.
-        ...(weather && weather !== "live" ? { weather } : {}),
+        // The demo condition the rider chose, or else the weather this browser sees (the server uses it if it cannot get its own).
+        ...(await weatherFields(weather, departureTime)),
         // Travel Together: everyone in the group (the rider included); sent only when someone comes along.
         ...(travellers && travellers.length > 0 ? { travellers } : {}),
       },
@@ -80,7 +81,7 @@ export const multimodalService = {
         departureTime,
         reason,
         context,
-        ...(weather && weather !== "live" ? { weather } : {}),
+        ...(await weatherFields(weather, departureTime)),
         ...(travellers && travellers.length > 0 ? { travellers } : {}),
       },
       { timeout: 45000 },
@@ -98,7 +99,7 @@ export const multimodalService = {
         destination: place(trip.destination),
         profile: trip.profile,
         departureTime: trip.departureTime,
-        ...(trip.weather && trip.weather !== "live" ? { weather: trip.weather } : {}),
+        ...(await weatherFields(trip.weather, trip.departureTime)),
         ...(trip.travellers && trip.travellers.length > 0 ? { travellers: trip.travellers } : {}),
         legs: route.segments.map((s) => ({
           mode: s.mode,
@@ -125,7 +126,7 @@ export const multimodalService = {
         origin:      { name: origin.name,      latitude: origin.latitude,      longitude: origin.longitude      },
         destination: { name: destination.name, latitude: destination.latitude, longitude: destination.longitude },
         departureTime,
-        ...(weather && weather !== "live" ? { weather } : {}),
+        ...(await weatherFields(weather, departureTime)),
       },
       { timeout: 60000 },
     )

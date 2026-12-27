@@ -112,6 +112,18 @@ async function run() {
     const down = await weatherService.getCurrent(13.5, 77.9)
     assert(down === null, "no answer from the weather service -> null, no invented weather")
 
+    // The free host is often over Open-Meteo's limit: then the reading the rider's own browser sent is used.
+    const seen = { temperature_2m: 23.6, apparent_temperature: 24.2, precipitation: 6.2, weather_code: 65, wind_speed_10m: 12, relative_humidity_2m: 90, forecastFor: "2026-11-16T18:00" }
+    const fromRider = await weatherService.getCurrent(13.5, 77.9, { seen })
+    assert(fromRider?.rainMm === 6.2 && fromRider.source === "Open-Meteo (read by your browser)" && !fromRider.isDemoData && assessWeather(fromRider).kind === "heavy_rain" && fromRider.forecastFor === seen.forecastFor, "the server cannot get it: the reading from the rider's browser, and it says so")
+    setOpenMeteoFetcherForTesting(async () => cannedOpenMeteo())
+    assert((await weatherService.getCurrent(12.97, 77.6, { seen }))?.source === "Open-Meteo", "the server's own answer always comes first")
+    setOpenMeteoFetcherForTesting(async () => { throw new Error("offline") })
+    for (const bad of [{ ...seen, precipitation: Number.NaN }, { ...seen, temperature_2m: 400 }, { ...seen, weather_code: "65" }, {}, null, "rain"]) {
+      assert((await weatherService.getCurrent(13.5, 77.9, { seen: bad as never })) === null, `a reading that makes no sense is ignored (${JSON.stringify(bad)})`)
+    }
+    assert(!(await weatherService.getCurrent(13.5, 77.9, { seen: { ...seen, forecastFor: "<b>now</b>" } }))?.forecastFor, "a time that is not a time is dropped")
+
     process.env.WEATHER_SOURCE = "clear"
     assert((await weatherService.getCurrent(12.97, 77.6))?.condition === "Clear sky", "WEATHER_SOURCE=clear gives fixed clear weather")
     process.env.WEATHER_SOURCE = "off"
@@ -175,6 +187,8 @@ async function run() {
     const unavailable = await planTrip({ origin: P("Origin B", 12.9172, 77.6232), destination: t.to, profile: "standard", departureTime: "2026-11-16T14:30" })
     assert(unavailable.rankedRoutes.length >= 1 && !unavailable.weather.available && /unavailable/.test(unavailable.weather.headline), "weather service down: routes still returned, and the rider is told weather is unavailable")
     assert(unavailable.rankedRoutes.every((r) => r.weatherImpact?.available === false), "...each route's weather impact says unavailable (nothing invented)")
+    const helped = await planTrip({ origin: P("Origin B", 12.9172, 77.6232), destination: t.to, profile: "standard", departureTime: "2026-11-16T14:30", weatherSeen: { temperature_2m: 23, apparent_temperature: 24, precipitation: 6, weather_code: 65, wind_speed_10m: 12, relative_humidity_2m: 90, forecastFor: "2026-11-16T14:00" } })
+    assert(helped.weather.available && helped.weather.kind === "heavy_rain" && longestWalk(helped.rankedRoutes) <= BAD_WEATHER_MAX_WALK_M, "...unless the rider's browser sent its reading: then the rain rules apply")
     console.log("   ✅ forecast and fallback\n")
   } finally {
     setMultimodalRoadLegProviderForTesting(null)

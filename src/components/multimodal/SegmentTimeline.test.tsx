@@ -53,6 +53,18 @@ describe("SegmentTimeline crowd", () => {
   })
 })
 
+describe("SegmentTimeline with the whole BMTC network", () => {
+  it("names the other buses that make the same ride, and says when the fare is an estimate", async () => {
+    const segments = ROUTE.segments.map((s) => (s.id === "s2" ? { ...s, transitDetails: { ...s.transitDetails!, alsoBuses: ["290-E", "293"], fareEstimated: true as const } } : s))
+    const { rerender } = render(<SegmentTimeline route={{ ...ROUTE, segments } as MultimodalRoute} />)
+    await userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))
+    expect(screen.getByText("Any of these also take you there: 290-E, 293")).toBeInTheDocument()
+    expect(screen.getByText(/the fare is an estimate/)).toBeInTheDocument()
+    rerender(<SegmentTimeline route={ROUTE} />)
+    expect(screen.queryByText(/also take you there|fare is an estimate/)).toBeNull()
+  })
+})
+
 describe("SegmentTimeline estimates", () => {
   const withWalk = (extra: object) => ({ ...ROUTE, segments: ROUTE.segments.map((s, i) => (i === 0 ? { ...s, ...extra } : s)) }) as MultimodalRoute
   const open = () => userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))

@@ -53,3 +53,7 @@ if (!window.ResizeObserver) {
 }
 
 Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => {})
+
+// No test may reach the real weather service; a test that needs an answer puts its own fetch in place.
+const realFetch = globalThis.fetch
+globalThis.fetch = ((input, init) => (String(input).includes("open-meteo.com") ? Promise.reject(new Error("no network in tests")) : realFetch(input, init))) as typeof fetch

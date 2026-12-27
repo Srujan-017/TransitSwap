@@ -1,13 +1,16 @@
 import axios from "axios"
 import { env } from "../config/env"
 import type { WeatherData, WeatherImpact, WeatherImpactLevel } from "../types/intelligence"
+import type { WeatherSeen } from "../types/multimodal"
 
 /**
  * Weather for route planning.
  *
  * Source: Open-Meteo (https://open-meteo.com — free, no API key). When a departure time is chosen the
  * hourly FORECAST for that hour is used; otherwise the current conditions. If Open-Meteo cannot be
- * reached, OpenWeatherMap is tried when a key is configured; if that fails too, weather is simply
+ * reached, OpenWeatherMap is tried when a key is configured, then the reading the rider's own browser sent
+ * with the search (a free host shares its address with many sites and is often over Open-Meteo's daily limit).
+ * If there is none of these, weather is simply
  * unavailable (null) and the app says so — it no longer invents "demo rain" from the coordinates.
  *
  * WEATHER_SOURCE (environment): "live" (default) | "clear" (fixed clear weather, no network — used by
@@ -137,6 +140,20 @@ export function pickOpenMeteo(payload: OpenMeteoResponse, when?: Date): WeatherD
     return fromOpenMeteoBlock(payload.current, new Date().toISOString())
   }
   return null
+}
+
+const SENSIBLE: Record<keyof OpenMeteoBlock, [number, number]> = {
+  temperature_2m: [-20, 60], apparent_temperature: [-30, 75], precipitation: [0, 300], weather_code: [0, 99], wind_speed_10m: [0, 300], relative_humidity_2m: [0, 100],
+}
+/** The reading a rider's browser sent, if every number makes sense. It affects that rider's own search only and is never kept. */
+function fromRider(seen: WeatherSeen | undefined): WeatherData | null {
+  if (!seen || typeof seen !== "object") return null
+  for (const [field, [low, high]] of Object.entries(SENSIBLE)) {
+    const value = seen[field as keyof OpenMeteoBlock]
+    if (typeof value !== "number" || !(value >= low && value <= high)) return null
+  }
+  const hour = typeof seen.forecastFor === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(seen.forecastFor) ? seen.forecastFor : undefined
+  return { ...fromOpenMeteoBlock(seen, new Date().toISOString(), hour), source: "Open-Meteo (read by your browser)" }
 }
 
 // ── OpenWeatherMap (only if a key is configured) ──────────────────────────────
@@ -301,7 +318,7 @@ export const weatherService = {
    * Weather for a place and (optionally) a time. `mode` is the rider's demo choice; `when` is the chosen
    * departure time — without it, current conditions are used. Returns null when no weather can be had.
    */
-  async getCurrent(latitude: number, longitude: number, options: { when?: Date; mode?: WeatherMode } = {}): Promise<WeatherData | null> {
+  async getCurrent(latitude: number, longitude: number, options: { when?: Date; mode?: WeatherMode; seen?: WeatherSeen } = {}): Promise<WeatherData | null> {
     const mode = options.mode ?? "live"
     if (mode !== "live") return demoWeather(mode, "selected")
 
@@ -334,9 +351,9 @@ export const weatherService = {
         openWeatherCache.set(key, { data: normalized, expiresAt: Date.now() + CACHE_MS })
         return normalized
       } catch {
-        return null
+        // fall through to the rider's own reading
       }
     }
-    return null
+    return fromRider(options.seen)
   },
 }

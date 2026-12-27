@@ -447,7 +447,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     const chosenTime = parseLocalDateTime(body.departureTime)
     const travelTime = chosenTime ?? new Date()
     // Weather where the trip starts, at the chosen departure hour (forecast) or now (current conditions).
-    const weather = await weatherService.getCurrent(body.origin.latitude, body.origin.longitude, { when: chosenTime ?? undefined, mode: body.weather })
+    const weather = await weatherService.getCurrent(body.origin.latitude, body.origin.longitude, { when: chosenTime ?? undefined, mode: body.weather, seen: body.weatherSeen })
     const weatherAssessment = assessWeather(weather)
 
     // Accessibility profiles: candidates are chosen by the profile's own rules (profilePolicy.ts) and

@@ -140,6 +140,8 @@ export const kn: Record<TextKey, string> = {
   "step.stops": "{n} ನಿಲ್ದಾಣಗಳು",
   "step.towards": "{place} ಕಡೆಗೆ",
   "step.arrives": "~{time} ಕ್ಕೆ ತಲುಪುತ್ತದೆ",
+  "step.alsoBuses": "ಈ ಬಸ್‌ಗಳೂ ಅಲ್ಲಿಗೆ ಹೋಗುತ್ತವೆ: {buses}",
+  "step.fareEstimated": "ಈ ಪ್ರಯಾಣಕ್ಕೆ BMTC ಮಾಹಿತಿಯಲ್ಲಿ ದರ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಇದು ಅಂದಾಜು ದರ.",
   "step.estimated": "ಅಂದಾಜು ದೂರ ಮತ್ತು ಸಮಯ",
   "step.estimatedWhy": "ರಸ್ತೆ ಸೇವೆ ಉತ್ತರಿಸಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಇದನ್ನು ನೇರ ದೂರದಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ.",
 

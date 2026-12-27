@@ -3,6 +3,7 @@ import type { MultimodalMode, MultimodalRequest, MultimodalRoute, RouteSegment, 
 import { parseLocalDateTime } from "../utils/dateTime"
 import { accessibilityService } from "./accessibilityService"
 import { nextBuses } from "./busTimetable"
+import { isFullBus, nextFullBuses } from "./fullBus"
 import { groupFare, mergePolicies, normaliseTravellers } from "./groupPolicy"
 import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
 import { multimodalService } from "./multimodalService"
@@ -91,6 +92,7 @@ export function clockOf(legs: FailSafeLeg[], start: number) {
 }
 
 export function busesFrom(leg: FailSafeLeg, notBefore: number) {
+  if (isFullBus(leg.routeId)) return nextFullBuses(leg.routeId!, leg.from, leg.to, new Date(notBefore), 1)
   const from = idForName(leg.from.name), to = idForName(leg.to.name)
   return leg.routeId && from && to ? nextBuses(leg.routeId, from, to, new Date(notBefore), 1) : []
 }
@@ -187,7 +189,7 @@ async function checkWithin(request: FailSafeRequest, options: { userId?: string 
     }
   }
 
-  const now = assessWeather(await weatherService.getCurrent(trip.origin.latitude, trip.origin.longitude, { when: parseLocalDateTime(trip.departureTime) ?? undefined, mode: trip.weather })).kind
+  const now = assessWeather(await weatherService.getCurrent(trip.origin.latitude, trip.origin.longitude, { when: parseLocalDateTime(trip.departureTime) ?? undefined, mode: trip.weather, seen: trip.weatherSeen })).kind
   const wetAlready = now === "rain" || now === "heavy_rain" || now === "thunderstorm"
   // Rain keeps its place however many buses and lifts there are.
   checks.splice(wetAlready ? MAX_CHECKS : MAX_CHECKS - 1)

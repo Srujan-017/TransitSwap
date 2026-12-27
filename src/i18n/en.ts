@@ -135,6 +135,8 @@ export const en = {
   "step.stops": "{n} stops",
   "step.towards": "Towards {place}",
   "step.arrives": "arrives ~{time}",
+  "step.alsoBuses": "Any of these also take you there: {buses}",
+  "step.fareEstimated": "BMTC's data has no fare for this ride, so the fare is an estimate.",
   "step.estimated": "Estimated distance and time",
   "step.estimatedWhy": "The road service did not answer, so this is worked out from the straight-line distance.",
 

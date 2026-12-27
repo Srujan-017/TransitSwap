@@ -41,6 +41,7 @@ const multimodalValidation = [
     .isString()
     .isLength({ max: 40 })
     .withMessage("Profile must be a string"),
+  body("weatherSeen").optional().isObject(),
   body("weather")
     .optional()
     .isIn([...WEATHER_MODES])

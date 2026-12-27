@@ -20,6 +20,7 @@ import { routingService, type MeasuredLeg } from "./routingService"
 import { accessibilityService } from "./accessibilityService"
 import { isPolicyProfile, METRO_FIRST_MINUTE, METRO_LAST_MINUTE, PROFILE_POLICIES } from "./profilePolicy"
 import { BUS_SPEED_MPS, BUS_DISTANCE_FACTOR, headwayAt, nextBuses } from "./busTimetable"
+import { fullBusCandidates, fullHeadway, fullNetworkOn, isFullBus, isRealFullLeg, nextFullBuses } from "./fullBus"
 import { BAD_WEATHER_MAX_WALK_M } from "./weatherService"
 import { roadSpeedMps, trafficAdjustedSeconds } from "./roadTraffic"
 import { parseLocalDateTime, formatClockTime } from "../utils/dateTime"
@@ -130,6 +131,8 @@ function line(lat1: number, lng1: number, lat2: number, lng2: number): RouteSegm
 // are worked out in metroSegment()/busSegment()), and runs only on the few routes about to be shown. If the router does not
 // answer, the stop-to-stop line stays.
 function joinsOnlyItsStops(segment: RouteSegment): boolean {
+  // A leg of the full timetable stays a line through all its stops: the router's quickest road is often not the bus's.
+  if (isFullBus(segment.transitDetails?.routeId)) return false
   const stops = segment.transitDetails?.stopPoints ?? []
   const points = segment.geometry.coordinates
   return points.length === stops.length && points.every(([lng, lat], i) => lng === stops[i].longitude && lat === stops[i].latitude)
@@ -785,6 +788,7 @@ function transitStopsMatchDataset(segment: RouteSegment): boolean {
   }
 
   if (segment.mode === "bus") {
+    if (isFullBus(details.routeId)) return fullNetworkOn() && isRealFullLeg(segment)
     const stops = details.stops.map(stopByName)
     if (stops.some((stop) => !stop)) return false
     if (stops[0]?.name !== segment.from.name || stops[stops.length - 1]?.name !== segment.to.name) return false
@@ -1024,6 +1028,14 @@ const UPCOMING_DEPARTURES_SHOWN = 2
 // the conservative one-headway wait, so the clock arrival can be a little earlier than the total implies.)
 // When no departure time was supplied, every segment is left without these fields rather than inventing
 // one from "now" — the same honesty rule reliabilityService's calculateSmartDeparture follows.
+function busesForLeg(segment: RouteSegment, notBefore: Date, count: number) {
+  const routeId = segment.transitDetails!.routeId!
+  if (isFullBus(routeId)) return nextFullBuses(routeId, segment.from, segment.to, notBefore, count)
+  const from = stopByName(segment.from.name)
+  const to = stopByName(segment.to.name)
+  return from && to ? nextBuses(routeId, from.id, to.id, notBefore, count) : []
+}
+
 function attachBoardingEstimates(route: MultimodalRoute, departureDate: Date | null): MultimodalRoute {
   if (!departureDate) return route
 
@@ -1032,9 +1044,7 @@ function attachBoardingEstimates(route: MultimodalRoute, departureDate: Date | n
   for (const segment of route.segments) {
     const details = segment.transitDetails
     if (details && segment.mode === "bus" && details.routeId) {
-      const from = stopByName(segment.from.name)
-      const to = stopByName(segment.to.name)
-      const buses = from && to ? nextBuses(details.routeId, from.id, to.id, new Date(cursorMs), UPCOMING_DEPARTURES_SHOWN + 1) : []
+      const buses = busesForLeg(segment, new Date(cursorMs), UPCOMING_DEPARTURES_SHOWN + 1)
       if (buses.length > 0) {
         details.estimatedBoardingTime = formatClockTime(buses[0].board)
         details.upcomingBoardingTimes = buses.slice(1).map((bus) => formatClockTime(bus.board))
@@ -1043,6 +1053,7 @@ function attachBoardingEstimates(route: MultimodalRoute, departureDate: Date | n
         details.arrivalAtIso = buses[0].arrive.toISOString()
         const busRoute = BUS_ROUTES.find((r) => r.id === details.routeId)
         if (busRoute) details.headwayMinutes = headwayAt(busRoute, buses[0].board)
+        else if (isFullBus(details.routeId)) details.headwayMinutes = fullHeadway(details.routeId, segment.from, segment.to, buses[0].board)
         cursorMs = buses[0].arrive.getTime()
         continue
       }
@@ -1075,9 +1086,7 @@ function busServiceAvailable(segments: RouteSegment[], departureDate: Date): boo
   for (const segment of segments) {
     const details = segment.transitDetails
     if (segment.mode === "bus" && details?.routeId) {
-      const from = stopByName(segment.from.name)
-      const to = stopByName(segment.to.name)
-      const buses = from && to ? nextBuses(details.routeId, from.id, to.id, new Date(cursorMs), 1) : []
+      const buses = busesForLeg(segment, new Date(cursorMs), 1)
       if (buses.length === 0) return false
       if (buses[0].board.getTime() - cursorMs > MAX_BUS_WAIT_MS) return false
       cursorMs = buses[0].arrive.getTime()
@@ -1123,6 +1132,27 @@ async function tryWalkMetroWalk(
   ])
 
   return [accessWalk, metro, egressWalk]
+}
+
+/** Extra options from BMTC's whole timetable (BUS_NETWORK=full). If anything goes wrong there, today's options stand alone. */
+async function wholeTimetableCandidates(ctx: RoadContext, origin: SegmentLocation, destination: SegmentLocation): Promise<RouteSegment[][]> {
+  try {
+    const journeys = fullBusCandidates(origin, destination, ctx.departAt, {
+      avoided: (number) => isAvoidedBusRoute({ id: number, number }),
+      excluded: ctx.excludeIds,
+    })
+    const walk = (from: SegmentLocation, to: SegmentLocation) => walkSegment(ctx, from.name, from.latitude, from.longitude, to.name, to.latitude, to.longitude)
+    return await Promise.all(journeys.map(async (buses) => {
+      const parts = await Promise.all(buses.map(async (bus, i) => {
+        const before = i === 0 ? origin : buses[i - 1].to
+        return sameSpot(before, bus.from) ? [bus] : [await walk(before, bus.from), bus]
+      }))
+      return [...parts.flat(), await walk(buses[buses.length - 1].to, destination)]
+    }))
+  } catch (error) {
+    console.error("Full bus network:", error)
+    return []
+  }
 }
 
 async function tryWalkBusWalk(
@@ -1986,7 +2016,7 @@ export const multimodalService = {
     // for everyone else only if nothing else is found (below).
     const needsAccessCandidates = isPolicyProfile(request.profile) || Boolean(options.badWeather) || Boolean(options.withAccessOptions)
     const busAllowed = isPolicyProfile(request.profile) ? PROFILE_POLICIES[request.profile].bus !== "never" : true
-    const [patternResults, graphResults, accessResults] = await Promise.all([
+    const [patternResults, graphResults, accessResults, fullResults] = await Promise.all([
       Promise.all([
         tryWalkMetroWalk(ctx, origin, destination),
         tryWalkBusWalk(ctx, origin, destination),
@@ -1995,8 +2025,9 @@ export const multimodalService = {
       ]),
       searchGraphCandidates(ctx, origin, destination),
       needsAccessCandidates ? generateAccessCandidates(ctx, origin, destination, busAllowed) : [],
+      busAllowed && fullNetworkOn() ? wholeTimetableCandidates(ctx, origin, destination) : [],
     ])
-    const generated: Array<RouteSegment[] | null> = [...patternResults, ...graphResults, ...accessResults]
+    const generated: Array<RouteSegment[] | null> = [...patternResults, ...graphResults, ...accessResults, ...fullResults]
 
     // Phase 4 fix (B12) — drop degenerate near-zero walking segments (e.g. an
     // access walk of 0m when the origin IS the station) before validation,

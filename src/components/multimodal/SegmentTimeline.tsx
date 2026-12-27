@@ -127,6 +127,8 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
             {d.estimatedArrivalTime ? <> · {t("step.arrives", { time: d.estimatedArrivalTime })}</> : null}
           </p>
         )}
+        {d.alsoBuses && d.alsoBuses.length > 0 && <p className="text-xs text-navy-600">{t("step.alsoBuses", { buses: d.alsoBuses.join(", ") })}</p>}
+        {d.fareEstimated && <p className="text-xs text-navy-600">{t("step.fareEstimated")}</p>}
         <StopsList seg={seg} />
       </div>
     )

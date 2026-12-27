@@ -31,6 +31,9 @@ export interface TransitDetails {
   // what to look for on the bus's own headboard.
   towards?: string
   routeId?: string
+  /** Whole BMTC timetable only: other bus numbers that make this same ride, and whether BMTC gave no fare for it. */
+  alsoBuses?: string[]
+  fareEstimated?: true
   // Buses only: when the same bus reaches the stop where the rider gets off, and the headway at the time.
   estimatedArrivalTime?: string
   headwayMinutes?: number
@@ -228,7 +231,7 @@ export interface WeatherReport {
   temperatureC?: number
   feelsLikeC?: number
   rainMm?: number
-  source?: "Open-Meteo" | "OpenWeatherMap" | "Demo (selected by you)" | "Demo Weather Data"
+  source?: "Open-Meteo" | "OpenWeatherMap" | "Open-Meteo (read by your browser)" | "Demo (selected by you)" | "Demo Weather Data"
   isDemo?: boolean
   forecastFor?: string // "2026-11-16T18:00" when this is the forecast for the chosen departure hour
   bad: boolean

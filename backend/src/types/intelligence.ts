@@ -29,7 +29,7 @@ export interface WeatherData {
   windKph: number
   humidity: number
   observedAt: string
-  source: "Open-Meteo" | "OpenWeatherMap" | "Demo (selected by you)" | "Demo Weather Data"
+  source: "Open-Meteo" | "OpenWeatherMap" | "Open-Meteo (read by your browser)" | "Demo (selected by you)" | "Demo Weather Data"
   isDemoData: boolean
   // WMO weather code (Open-Meteo / demo conditions).
   weatherCode?: number

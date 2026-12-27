@@ -27,6 +27,7 @@ import ActiveNavigationView from "../components/navigation/ActiveNavigationView"
 import SwapSheet, { type SwapOutcome } from "../components/multimodal/SwapSheet"
 import { routingService } from "../services/routingService"
 import { multimodalService, type PlannedTrip } from "../services/multimodalService"
+import { loadWeather } from "../services/riderWeather"
 import { useFailSafe } from "../hooks/useFailSafe"
 import { tripService } from "../services/tripService"
 import { useGeolocation } from "../hooks/useGeolocation"
@@ -188,6 +189,9 @@ export default function PlanTripPage() {
   const [snap, setSnap] = useState<SheetSnap>("half")
   const scrollRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
+
+  // Read the weather while the rider fills the form, so a search never waits for it.
+  useEffect(() => { void loadWeather() }, [])
 
   // Problem 10 — "Use Route" from Saved Routes navigates here with origin/destination
   // in router state; prefill the search form. Live routing is still recalculated via

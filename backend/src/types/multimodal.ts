@@ -40,6 +40,9 @@ export interface TransitDetails {
   towards?: string
   // Buses only: the route this leg rides (BUS_ROUTES id), so the timetable can be looked up.
   routeId?: string
+  /** Whole BMTC timetable only: other bus numbers that make this same ride, and whether BMTC gave no fare for it. */
+  alsoBuses?: string[]
+  fareEstimated?: true
   // Buses only, set with estimatedBoardingTime: when the same bus reaches the stop where the rider
   // gets off ("9:31 AM"), from the route's timetable.
   estimatedArrivalTime?: string
@@ -132,6 +135,17 @@ export interface SimulatedOutage {
   issue: string
 }
 
+/** One hour of Open-Meteo weather, in its own field names. */
+export interface WeatherSeen {
+  temperature_2m: number
+  apparent_temperature: number
+  precipitation: number
+  weather_code: number
+  wind_speed_10m: number
+  relative_humidity_2m: number
+  forecastFor?: string
+}
+
 export interface MultimodalRequest {
   simulate?: { outages?: SimulatedOutage[] }
   /**
@@ -150,4 +164,6 @@ export interface MultimodalRequest {
   departureTime?: string // e.g. "08:30" – used for confidence interval & smart departure calculation
   // Demo weather chosen by the rider ("live" or absent = the real forecast/current weather).
   weather?: "live" | "clear" | "rain" | "heavy_rain" | "heat"
+  // The weather as the rider's browser read it from Open-Meteo; used only when this server cannot get it (weatherService).
+  weatherSeen?: WeatherSeen
 }
