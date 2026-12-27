@@ -3,10 +3,12 @@ import assert from "assert/strict"
 import {
   multimodalService,
   setMultimodalRoadLegProviderForTesting,
+  WALK_ESTIMATE_FACTOR,
   type RoadLegProvider,
 } from "../services/multimodalService"
+import { planTrip } from "../services/tripPlanner"
 import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
-import { BUS_ROUTES, BUS_STOPS, getStop } from "../data/transitData"
+import { BUS_ROUTES, BUS_STOPS, METRO_STATIONS, getStop } from "../data/transitData"
 
 const offlineProvider: RoadLegProvider = {
   async getRoute() {
@@ -129,6 +131,52 @@ function assertCandidateIntegrity(route: MultimodalRoute) {
   )
   assert.equal(route.totalFare, route.segments.reduce((sum, segment) => sum + segment.estimatedFare, 0))
   assert.equal(route.totalDurationSeconds, route.segments.reduce((sum, segment) => sum + segment.durationSeconds, 0))
+}
+
+const straightLine = (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const h = Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2
+  return 2 * 6371000 * Math.asin(Math.sqrt(h))
+}
+const walksWithin = (metres: number): RoadLegProvider => ({
+  async getRoute(request) {
+    const route = (await osrmLikeProvider.getRoute(request))[0]
+    return request.mode === "walking" ? [{ ...route, distanceMeters: metres, durationSeconds: metres / 1.3 }] : [route]
+  },
+})
+
+/**
+ * Upgrade plan, task 2: a leg the road router did not answer is an estimate and says so. A walk used to count as the
+ * straight line, which is shorter than any real path — for a rider with a 150 m limit that is the unsafe direction.
+ */
+async function assertHonestEstimates() {
+  const trip = { origin: kempegowdaBusStation, destination: farEast }
+  setMultimodalRoadLegProviderForTesting(offlineProvider)
+  const legs = (await multimodalService.generateRoutes(trip, { pool: true, withAccessOptions: true })).flatMap((route) => route.segments)
+  const walks = legs.filter((leg) => leg.mode === "walking"), autos = legs.filter((leg) => leg.mode === "auto")
+  assert.ok(walks.length > 0 && autos.length > 0, "the trip has walks and autos")
+  for (const walk of walks) {
+    assert.equal(walk.distanceMeters, Math.round(straightLine(walk.from, walk.to) * WALK_ESTIMATE_FACTOR), "an unanswered walk is 1.3 x the straight line")
+    assert.equal(walk.estimated, true, "an unanswered walk says it is an estimate")
+  }
+  for (const auto of autos) assert.equal(auto.estimated, true, "an unanswered auto leg says it is an estimate")
+  assert.ok(legs.every((leg) => leg.mode === "walking" || leg.mode === "auto" || leg.estimated === undefined), "metro and bus legs are not marked")
+
+  setMultimodalRoadLegProviderForTesting(osrmLikeProvider)
+  const answered = (await multimodalService.generateRoutes(trip, { pool: true, withAccessOptions: true })).flatMap((route) => route.segments)
+  assert.ok(answered.every((leg) => leg.estimated === undefined), "a leg the router answered is not an estimate")
+
+  // 130 m in a straight line from MG Road station, on the way to Majestic: about 169 m on foot, over a wheelchair's 150 m.
+  const mgRoad = METRO_STATIONS.find((station) => station.name === "MG Road Metro")!
+  const majestic = METRO_STATIONS.find((station) => station.name === "Majestic Metro")!
+  const near = { name: "Near MG Road", latitude: mgRoad.latitude + 130 / 111195, longitude: mgRoad.longitude }
+  assert.equal(Math.round(straightLine(near, mgRoad)), 130)
+  const wheelchairWalks = async () => (await planTrip({ origin: near, destination: { name: "Majestic", latitude: majestic.latitude, longitude: majestic.longitude }, profile: "wheelchair", departureTime: "2026-12-28T11:00" }))
+    .rankedRoutes.flatMap((route) => route.segments).filter((leg) => leg.mode === "walking" && leg.from.name === "Near MG Road")
+  setMultimodalRoadLegProviderForTesting(offlineProvider)
+  assert.equal((await wheelchairWalks()).length, 0, "a walk estimated at 169 m is not offered to a wheelchair user")
+  setMultimodalRoadLegProviderForTesting(walksWithin(140))
+  assert.ok((await wheelchairWalks()).length > 0, "the same walk is offered when the router says it is really 140 m")
 }
 
 function assertLabels(routes: MultimodalRoute[]) {
@@ -279,6 +327,8 @@ async function run() {
     const timeoutFallback = await multimodalService.generateRoutes({ origin: kempegowdaBusStation, destination: shivajinagarBusStand })
     assert.ok(timeoutFallback.length > 0, "OSRM timeout should fall back to deterministic estimates")
     timeoutFallback.forEach(assertCandidateIntegrity)
+
+    await assertHonestEstimates()
   } finally {
     setMultimodalRoadLegProviderForTesting(null)
   }

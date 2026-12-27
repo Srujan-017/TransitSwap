@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import PlanTripPage from "./PlanTripPage"
 import { AuthProvider } from "../context/AuthContext"
+import { multimodalService } from "../services/multimodalService"
 
 /**
  * Phase 10 — component tests for PlanTripPage.
@@ -22,6 +23,12 @@ vi.mock("../services/multimodalService", () => ({
 }))
 vi.mock("../services/routingService", () => ({
   routingService: { getRoute: vi.fn() },
+}))
+// The navigation screen has its own tests. Here it is one button: the rider left the planned route.
+vi.mock("../components/navigation/ActiveNavigationView", () => ({
+  default: ({ onReroute }: { onReroute: (from: { latitude: number; longitude: number }, at: Date) => Promise<boolean> }) => (
+    <button type="button" onClick={() => void onReroute({ latitude: 12.95, longitude: 77.6 }, new Date(2026, 11, 28, 9, 5))}>left the route</button>
+  ),
 }))
 vi.mock("../services/tripService", () => ({
   tripService: {
@@ -93,5 +100,36 @@ describe("PlanTripPage", () => {
     await user.click(submitButton)
 
     expect(await screen.findByText("Please select an origin location.")).toBeInTheDocument()
+  })
+
+  // Found while planning the upgrade: leaving the route planned again for one standard rider, so a group's lift, walking
+  // and crowd rules were silently lost in the middle of the journey.
+  it("plans again for the whole group when they leave the route", async () => {
+    const user = userEvent.setup()
+    const loc = (name: string) => ({ name, latitude: 12.97, longitude: 77.6 })
+    const route = {
+      id: "r1", label: "BALANCED", labelDisplay: "Best for your group", labelColor: "#0f766e", summary: "Auto", isDemoData: true, modes: ["auto"],
+      segments: [{ id: "a", mode: "auto", from: loc("Hoodi Metro Station"), to: loc("MG Road Metro Station"), distanceMeters: 9000, durationSeconds: 1800, estimatedFare: 150,
+        instruction: "Take Auto", geometry: { type: "LineString", coordinates: [[77.71, 12.99], [77.61, 12.98]] } }],
+      totalDistanceMeters: 9000, totalDurationSeconds: 1800, totalFare: 150, totalWalkingMeters: 0, transferCount: 0,
+    }
+    const getRoutes = vi.mocked(multimodalService.getRoutes)
+    getRoutes.mockResolvedValue({ routes: [route], isDemoData: true } as never)
+    vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+    renderPlanTripPage()
+
+    await user.click(screen.getByRole("button", { name: /Hoodi → MG Road/ }))
+    await user.click(screen.getByRole("button", { name: "Add: Senior" }))
+    await user.click(screen.getByRole("button", { name: /Find Routes/i }))
+    await user.click(await screen.findByRole("button", { name: /Start/ }))
+    getRoutes.mockClear()
+    await user.click(await screen.findByRole("button", { name: "left the route" }))
+
+    expect(getRoutes).toHaveBeenCalledTimes(1)
+    const [from, to, , departure, , travellers] = getRoutes.mock.calls[0]
+    expect(from).toMatchObject({ latitude: 12.95, longitude: 77.6 })
+    expect(to).toMatchObject({ name: "MG Road Metro Station" })
+    expect(departure).toBe("2026-12-28T09:05:00")
+    expect(travellers).toEqual([{ profile: "standard", count: 1 }, { profile: "senior", count: 1 }])
   })
 })

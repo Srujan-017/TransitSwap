@@ -135,6 +135,8 @@ export const en = {
   "step.stops": "{n} stops",
   "step.towards": "Towards {place}",
   "step.arrives": "arrives ~{time}",
+  "step.estimated": "Estimated distance and time",
+  "step.estimatedWhy": "The road service did not answer, so this is worked out from the straight-line distance.",
 
   // ── Modes ──
   "mode.walk": "Walk",

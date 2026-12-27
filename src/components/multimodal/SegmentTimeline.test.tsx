@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import SegmentTimeline from "./SegmentTimeline"
+import { I18nProvider } from "../../i18n/I18nProvider"
 import type { MultimodalRoute } from "../../types/multimodal"
 
 /** Feature-upgrade phase 2 — every metro and bus leg shows its crowd level, spelled out. */
@@ -49,5 +50,31 @@ describe("SegmentTimeline crowd", () => {
     render(<SegmentTimeline route={{ ...ROUTE, crowd: undefined } as MultimodalRoute} />)
     await userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))
     expect(screen.queryByText(/^Crowd: /)).toBeNull()
+  })
+})
+
+describe("SegmentTimeline estimates", () => {
+  const withWalk = (extra: object) => ({ ...ROUTE, segments: ROUTE.segments.map((s, i) => (i === 0 ? { ...s, ...extra } : s)) }) as MultimodalRoute
+  const open = () => userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))
+
+  it("says that a leg's distance and time are estimates when the road service did not answer", async () => {
+    render(<SegmentTimeline route={withWalk({ estimated: true })} />)
+    await open()
+    expect(screen.getAllByText("Estimated distance and time")).toHaveLength(1)
+    expect(screen.queryByText("Approximate path")).toBeNull() // one label is enough
+  })
+
+  it("does not call a leg estimated when the road service answered", async () => {
+    render(<SegmentTimeline route={ROUTE} />)
+    await open()
+    expect(screen.queryByText("Estimated distance and time")).toBeNull()
+  })
+
+  it("says it in Kannada too", async () => {
+    window.localStorage.setItem("ts_lang", "kn")
+    render(<I18nProvider><SegmentTimeline route={withWalk({ estimated: true })} /></I18nProvider>)
+    await userEvent.click(screen.getByRole("button", { expanded: false }))
+    expect(screen.getByText("ಅಂದಾಜು ದೂರ ಮತ್ತು ಸಮಯ")).toBeInTheDocument()
+    window.localStorage.clear()
   })
 })

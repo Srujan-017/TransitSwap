@@ -202,6 +202,8 @@ interface RoadLegEstimate {
   geometry: RouteSegment["geometry"]
   // Turn-by-turn steps, when the road router supplied them (absent for the straight-line fallback).
   steps?: TurnStep[]
+  // The router did not answer: distance and time are worked out from the straight line.
+  estimated?: true
   // Walking only: the router's path was an implausible detour, so this leg is a straight-line estimate (see below).
   noFootpathFound?: { routedMeters: number; straightMeters: number }
 }
@@ -329,6 +331,7 @@ function fallbackRoadLeg(
     distanceMeters,
     durationSeconds: Math.round(distanceMeters / speedMps),
     geometry: line(fromLat, fromLng, toLat, toLng),
+    estimated: true,
   }
 }
 
@@ -572,7 +575,9 @@ async function walkSegment(
   toLat: number,
   toLng: number,
 ): Promise<RouteSegment> {
-  const leg = await bestEffortRoadLeg(ctx, "walking", fromLat, fromLng, toLat, toLng, 1, ROUTING_CONSTANTS.WALK_SPEED_MPS)
+  // Without the router a walk is taken as 1.3 x the straight line. It used to be the straight line itself, which is shorter
+  // than any real path: a rider with a 150 m limit could be sent on a longer walk.
+  const leg = await bestEffortRoadLeg(ctx, "walking", fromLat, fromLng, toLat, toLng, WALK_ESTIMATE_FACTOR, ROUTING_CONSTANTS.WALK_SPEED_MPS)
   const dist = leg.distanceMeters
   return {
     id: crypto.randomUUID(),
@@ -584,6 +589,7 @@ async function walkSegment(
     estimatedFare: FARE_CONFIG.walking,
     instruction: `Walk ${dist < 1000 ? dist + " m" : (dist / 1000).toFixed(1) + " km"} to ${toName}`,
     geometry: leg.geometry,
+    ...(leg.estimated ? { estimated: true as const } : {}),
     ...(leg.steps ? { steps: leg.steps } : {}),
     ...(leg.noFootpathFound
       ? {
@@ -728,6 +734,7 @@ async function autoSegment(
     estimatedFare: fare,
     instruction: `Take Auto from ${fromName} to ${toName}`,
     geometry: leg.geometry,
+    ...(leg.estimated ? { estimated: true as const } : {}),
     ...(leg.steps ? { steps: leg.steps } : {}),
   }
 }

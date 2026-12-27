@@ -399,7 +399,7 @@ export default function PlanTripPage() {
   const activeError             = routingMode === "road" ? routeError : multimodalError
 
   // The rider left the route during live navigation: plan again from where they are, leaving now (or at the
-  // simulated time), with the same profile and weather, and carry on with the best new route.
+  // simulated time), with the same profile, companions and weather, and carry on with the best new route.
   const handleReroute = useCallback(
     async (from: { latitude: number; longitude: number }, at: Date): Promise<boolean> => {
       if (!destination) return false
@@ -412,6 +412,7 @@ export default function PlanTripPage() {
           profile,
           departureTime,
           weatherMode,
+          travellers(),
         )
         const next = result.routes[0]
         if (!next) return false
@@ -421,7 +422,8 @@ export default function PlanTripPage() {
         return false
       }
     },
-    [destination, profile, weatherMode],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [destination, profile, weatherMode, companions],
   )
 
   // Swap Now: a Plan B from `from` (the trip's start, or where the rider is during a journey), leaving at `at`.

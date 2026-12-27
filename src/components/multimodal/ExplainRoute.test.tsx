@@ -22,6 +22,13 @@ describe("ExplainRoute", () => {
     expect(screen.getByText(/Majestic Metro: accessible, no working lift/)).toBeInTheDocument()
     expect(screen.getByText(/simulated: lift unavailable/)).toBeInTheDocument()
   })
+  it("does not credit the road service for a leg it did not answer", () => {
+    for (const mode of ["walking", "auto"] as const) {
+      expect(legSource({ id: "w", mode, estimated: true } as never)).toMatch(/road service did not answer/)
+      expect(legSource({ id: "w", mode } as never)).not.toMatch(/did not answer/)
+    }
+    expect(legSource({ id: "c", mode: "auto", vehicle: "accessible_cab", estimated: true } as never)).toMatch(/Wheelchair-accessible cab: assumed fare.*road service did not answer/)
+  })
   it("labels buses as BMTC data with approximate times", () => {
     expect(legSource({ id: "b", mode: "bus", transitDetails: { routeNumber: "226-NA" } } as never)).toMatch(/Bus 226-NA: .*BMTC's data.*approximate/)
   })

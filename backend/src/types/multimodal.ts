@@ -86,6 +86,8 @@ export interface RouteSegment {
   // Walking legs: the map's footpath data had no sensible way here (a flyover, an expressway or a railway in between), so
   // the walk is an estimate from the straight-line distance instead of a mapped path. Explains itself to the rider.
   pathNote?: string
+  // Walking and auto legs: the road router did not answer, so distance and time are worked out from the straight line.
+  estimated?: true
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"

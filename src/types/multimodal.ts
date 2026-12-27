@@ -71,6 +71,8 @@ export interface RouteSegment {
   vehicle?: "auto" | "cab" | "accessible_cab"
   // Walking legs: no mapped footpath here (flyover, expressway), so the walk is an estimate — this says so.
   pathNote?: string
+  // Walking and auto legs: the road service did not answer, so distance and time are worked out from the straight line.
+  estimated?: true
 }
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"
