@@ -22,3 +22,6 @@ blob-report/
 
 # UI redesign — per-phase audit screenshots stay local (the "before" baseline is committed; results.json always is)
 docs/ui-redesign/phase-*/*.png
+
+# The recorded demonstration (npm run demo:record): too large for Git
+docs/demo/video/

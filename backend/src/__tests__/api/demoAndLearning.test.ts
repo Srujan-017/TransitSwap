@@ -2,6 +2,7 @@ import request from "supertest"
 import { app, registerTestUser, authHeader, ensureDbConnected } from "../helpers/testApp"
 import { setMultimodalRoadLegProviderForTesting } from "../../services/multimodalService"
 import { UserPreferenceModel } from "../../models/UserPreferenceModel"
+import { PairwisePreference } from "../../models/PreferencePair"
 import { mlPreferenceService } from "../../services/ml/mlPreferenceService"
 import { planTrip } from "../../services/tripPlanner"
 
@@ -93,6 +94,36 @@ async function run() {
     assert(first?.defaultRank === undefined || first.defaultRank === 1, `no "TransitDNA moved it up" claim for a place the rule gave (defaultRank ${first?.defaultRank})`)
     await UserPreferenceModel.deleteMany({ userId: user.userId })
     console.log("   ✅ honest reasons\n")
+
+    console.log("5️⃣ What was learned is used only when it predicts the rider better than the rules (upgrade plan, task 16)...")
+    const keys = ["time", "cost", "walking", "reliability", "accessibility", "crowd", "weather", "connectionRisk", "transfers"]
+    const features = Object.fromEntries(keys.map((k) => [k, 0.5]))
+    const choose = async (from: number, to: number, delta: (i: number) => number[]) => {
+      for (let i = from; i < to; i++) {
+        await PairwisePreference.insertMany([1, 0].map((label) => ({
+          userId: user.userId, originName: "A", destinationName: "B", chosenRouteId: `route-${i}`, rejectedRouteId: `other-${i}`,
+          chosenFeatures: features, rejectedFeatures: features, deltaX: delta(i).map((v) => (label === 1 ? v : -v)), label, source: "USER_CHOICE",
+        })))
+      }
+      await mlPreferenceService.trainUserModel(user.userId)
+      return mlPreferenceService.getModelStatus(user.userId, "standard")
+    }
+    await PairwisePreference.deleteMany({ userId: user.userId })
+    const like = (i: number) => [0.4, 0.1, 0.2, 0.2, 0, 0, 0, 0, i / 100]          // what the rules would pick too
+    const cheap = (i: number) => [-0.6, 0.5, 0, -0.3, 0, 0, 0, 0, i / 100]         // cheaper but slower: the rules would not
+    const three = await choose(0, 3, like)
+    assert(!three.isPersonalized && three.choicesUntilPersonalized === 2 && /3 route choices so far, 2 more needed/.test(three.statusMessage), `three choices: two more needed (${three.statusMessage})`)
+    const usual = await choose(3, 8, like)
+    assert(!usual.isPersonalized && usual.choicesUntilPersonalized === 0 && /rules still predict your 8 choices/.test(usual.statusMessage), `a rider the rules predict keeps them, and is told why (${usual.statusMessage})`)
+    assert(JSON.stringify(usual.weights) === JSON.stringify(three.weights), "with the rules' own weights")
+    await PairwisePreference.deleteMany({ userId: user.userId })
+    const saver = await choose(0, 12, cheap)
+    assert(saver.isPersonalized && saver.weights.cost > usual.weights.cost, "a cheapest-first rider gets learned weights")
+    const kept = await UserPreferenceModel.findOne({ userId: user.userId }).lean()
+    assert(kept?.choices === 12 && (kept.learnedCorrect ?? 0) > (kept.rulesCorrect ?? 0) && saver.modelMetrics?.testAccuracy === Number(((100 * kept.learnedCorrect!) / 12).toFixed(1)), "and the test that decided it is kept")
+    await PairwisePreference.deleteMany({ userId: user.userId })
+    await UserPreferenceModel.deleteMany({ userId: user.userId })
+    console.log("   ✅ used only when better\n")
   } finally {
     setMultimodalRoadLegProviderForTesting(null)
   }

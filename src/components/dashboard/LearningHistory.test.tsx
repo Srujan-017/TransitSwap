@@ -43,4 +43,18 @@ describe("LearningHistory", () => {
     render(<LearningHistory />)
     expect(await screen.findByText(/3 more samples needed/)).toBeInTheDocument()
   })
+
+  it("counts route choices when the server does, and says why the rules are still used", async () => {
+    vi.mocked(intelligenceService.getMLStatus).mockResolvedValue({
+      isPersonalized: false, sampleCount: 6, statusMessage: "Learning", weights, history: [], samplesUntilPersonalized: 4, choicesUntilPersonalized: 2,
+    } as never)
+    const { unmount } = render(<LearningHistory />)
+    expect(await screen.findByText(/2 more route choices needed/)).toBeInTheDocument()
+    unmount()
+    vi.mocked(intelligenceService.getMLStatus).mockResolvedValue({
+      isPersonalized: false, sampleCount: 24, statusMessage: "The standard rules still predict your 8 choices at least as well as what was learned from them, so they are used.", weights, history: [], samplesUntilPersonalized: 0, choicesUntilPersonalized: 0,
+    } as never)
+    render(<LearningHistory />)
+    expect(await screen.findByText(/rules still predict your 8 choices/)).toBeInTheDocument()
+  })
 })

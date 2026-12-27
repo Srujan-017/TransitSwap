@@ -77,7 +77,11 @@ export default function LearningHistory() {
       ) : (
         <p className="text-xs text-navy-600">
           Choose and save routes to teach TransitDNA — each choice compares the route you took with the ones you skipped.
-          {typeof status.samplesUntilPersonalized === "number" && status.samplesUntilPersonalized > 0 ? ` ${status.samplesUntilPersonalized} more samples needed before it personalises your results.` : ""}
+          {typeof status.choicesUntilPersonalized === "number"
+            ? status.choicesUntilPersonalized > 0
+              ? ` ${status.choicesUntilPersonalized} more route choice${status.choicesUntilPersonalized === 1 ? "" : "s"} needed before it can personalise your results.`
+              : "" // the message above says why the rules are still used
+            : typeof status.samplesUntilPersonalized === "number" && status.samplesUntilPersonalized > 0 ? ` ${status.samplesUntilPersonalized} more samples needed before it personalises your results.` : ""}
         </p>
       )}
     </section>

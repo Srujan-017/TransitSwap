@@ -4,20 +4,13 @@ import { oncePerPlan } from "../../utils/planScope"
 import { PairwisePreference } from "../../models/PreferencePair"
 import { UserPreferenceModel } from "../../models/UserPreferenceModel"
 import { extractRouteFeatures, FEATURE_NAMES, type RouteFeatureVector } from "./featureExtractor"
-import {
-  LogisticModelWeights,
-  PairwiseLogisticRegression,
-  TrainingSample,
-} from "./logisticRegression"
-import { seededShuffle } from "./seededRandom"
+import { chooseWeights, LogisticModelWeights, PairwiseLogisticRegression, type ChoiceSample } from "./logisticRegression"
 import type { EnrichedRoute } from "../../types/intelligence"
 import type { UserPreferences } from "../../types"
 import { getPreferenceAdjustedWeights, calculatePreferenceAdjustment } from "../transitDnaService"
 
-// Phase 8 — fixed seed for the train/test split so re-running training on the
-// same stored samples always reproduces the same split (and therefore the
-// same reported accuracy), rather than a fresh random split every retrain.
-const TRAIN_TEST_SPLIT_SEED = 42
+/** Choices needed before what was learned can be tested against the rules (see chooseWeights). */
+const CHOICES_NEEDED = 5
 
 export interface PairwiseDocInput {
   userId: string
@@ -81,6 +74,8 @@ export interface MLStatusResponse {
   weights: LogisticModelWeights
   /** Pairwise samples still needed before the personal model is used (one route choice gives several). */
   samplesUntilPersonalized?: number
+  /** Route choices still needed before the learned weights can be tested against the rules. */
+  choicesUntilPersonalized?: number
   /** How the learned weights moved, one snapshot per retraining (phase 6). */
   history?: Array<{ at: string; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
   /** The weights learning started from (the profile's defaults with the rider's stated preferences). */
@@ -322,36 +317,17 @@ export const mlPreferenceService = {
         return { retrained: false }
       }
 
-      const samples: TrainingSample[] = samplesDocs.map((doc) => ({
-        deltaX: doc.deltaX,
-        label: doc.label,
-      }))
+      // Oldest first, so the same choices always fall in the same test part. A choice is known by the route that was taken.
+      const samples: ChoiceSample[] = samplesDocs.reverse().map((doc) => ({ deltaX: doc.deltaX, label: doc.label, choiceId: doc.chosenRouteId }))
+      const choices = new Set(samples.map((s) => s.choiceId)).size
 
-      // Phase 8 — shuffle (seeded, so retraining on the same stored samples
-      // always reproduces the same split) before splitting. The samples were
-      // fetched sorted by createdAt, so an unshuffled positional slice would
-      // put the newest choices entirely into one side of the split, and
-      // Phase 8's mirrored {label:1}/{label:0} pair for the same alternative
-      // is always inserted adjacently — an unshuffled split could put both
-      // halves of the same mirrored pair on the same side every time.
-      const shuffled = seededShuffle(samples, TRAIN_TEST_SPLIT_SEED)
-
-      // Train-test split (80/20) if enough samples exist
-      let trainSamples = shuffled
-      let testSamples: TrainingSample[] = []
-      if (shuffled.length >= 10) {
-        const splitIdx = Math.floor(shuffled.length * 0.8)
-        trainSamples = shuffled.slice(0, splitIdx)
-        testSamples = shuffled.slice(splitIdx)
+      // Learning starts from the rules, and is used only when it predicts the rider's own left-out choices better.
+      const { weights, usesLearned, learnedCorrect, rulesCorrect } = chooseWeights(samples)
+      const model = new PairwiseLogisticRegression(weights)
+      const trainResult = {
+        weights: model.getWeightsObject(), pairwiseAccuracy: model.evaluateAccuracy(samples), finalLoss: Number(model.computeLoss(samples).toFixed(4)),
       }
-
-      const model = new PairwiseLogisticRegression()
-      const trainResult = model.train(trainSamples)
-
-      let testAccuracy: number | undefined = undefined
-      if (testSamples.length > 0) {
-        testAccuracy = model.evaluateAccuracy(testSamples)
-      }
+      const testAccuracy = choices >= CHOICES_NEEDED ? Number(((100 * (usesLearned ? learnedCorrect : rulesCorrect)) / choices).toFixed(1)) : undefined
 
       // Persist model in MongoDB, with a history snapshot (last 50) so the rider can see how it learned them.
       const now = new Date()
@@ -365,7 +341,11 @@ export const mlPreferenceService = {
             trainAccuracy: trainResult.pairwiseAccuracy,
             testAccuracy,
             logLoss: trainResult.finalLoss,
-            isPersonalized: true,
+            isPersonalized: usesLearned,
+            choices,
+            learnedCorrect,
+            rulesCorrect,
+            modelVersion: "v2.0-from-rules",
             lastTrainedAt: now,
           },
           $push: {
@@ -493,20 +473,28 @@ export const mlPreferenceService = {
 
     // Not personalised yet: say how far along the rider is.
     let collected = 0
+    let choices = 0
     try {
-      collected = await oncePerPlan(`choices ${userId}`, () => PairwisePreference.countDocuments({ userId }).exec())
+      ;[collected, choices] = await oncePerPlan(`choices ${userId}`, () => Promise.all([
+        PairwisePreference.countDocuments({ userId }).exec(),
+        PairwisePreference.distinct("chosenRouteId", { userId }).exec().then((routes) => routes.length),
+      ]))
     } catch {
       collected = 0
     }
-    const remaining = Math.max(0, 5 - collected)
+    const choicesLeft = Math.max(0, CHOICES_NEEDED - choices)
+    const remaining = choicesLeft === 0 ? 0 : Math.max(1, 2 * choicesLeft) // each choice gives at least two
     return {
       isPersonalized: false,
       sampleCount: collected,
-      statusMessage: collected > 0
-        ? `Learning your preferences: ${collected} pairwise samples so far, ${remaining} more needed (choosing a route gives several).`
+      statusMessage: choices >= CHOICES_NEEDED
+        ? `The ${profile ?? "standard"} rules still predict your ${choices} choices at least as well as what was learned from them, so they are used. This is checked again after every choice.`
+        : collected > 0
+        ? `Learning your preferences: ${choices} route choice${choices === 1 ? "" : "s"} so far, ${choicesLeft} more needed.`
         : `Building your travel preference profile (${profile ?? "standard"} profile baseline active)`,
       weights: profileWeights,
       samplesUntilPersonalized: remaining,
+      choicesUntilPersonalized: choicesLeft,
     }
   },
 }

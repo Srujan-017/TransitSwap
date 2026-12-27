@@ -1,0 +1,419 @@
+{
+ "note": "Simulated riders, not people. Percent of new trips where the rider's own best route is put first. Written by backend/scripts/measure-learning.ts.",
+ "simulatedRiders": 320,
+ "routesPerChoice": 3,
+ "near": [
+  {
+   "choices": 3,
+   "rules": 76,
+   "earlier": 64.6,
+   "anchored": 76
+  },
+  {
+   "choices": 5,
+   "rules": 76,
+   "earlier": 68.4,
+   "anchored": 76.2
+  },
+  {
+   "choices": 8,
+   "rules": 76,
+   "earlier": 71.7,
+   "anchored": 76.7
+  },
+  {
+   "choices": 12,
+   "rules": 76,
+   "earlier": 74.7,
+   "anchored": 77.8
+  },
+  {
+   "choices": 20,
+   "rules": 76,
+   "earlier": 77.5,
+   "anchored": 79.5
+  },
+  {
+   "choices": 40,
+   "rules": 76,
+   "earlier": 81.9,
+   "anchored": 82.6
+  }
+ ],
+ "far": [
+  {
+   "choices": 3,
+   "rules": 59.7,
+   "earlier": 65.1,
+   "anchored": 59.7
+  },
+  {
+   "choices": 5,
+   "rules": 59.7,
+   "earlier": 69.2,
+   "anchored": 62.1
+  },
+  {
+   "choices": 8,
+   "rules": 59.7,
+   "earlier": 73.2,
+   "anchored": 64.5
+  },
+  {
+   "choices": 12,
+   "rules": 59.7,
+   "earlier": 76.7,
+   "anchored": 67.8
+  },
+  {
+   "choices": 20,
+   "rules": 59.7,
+   "earlier": 80.2,
+   "anchored": 74.3
+  },
+  {
+   "choices": 40,
+   "rules": 59.7,
+   "earlier": 83.7,
+   "anchored": 80
+  }
+ ],
+ "riders": [
+  {
+   "name": "Like the rules",
+   "group": "near",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 100,
+     "earlier": 66.8,
+     "anchored": 100
+    },
+    {
+     "choices": 5,
+     "rules": 100,
+     "earlier": 68.4,
+     "anchored": 97.6
+    },
+    {
+     "choices": 8,
+     "rules": 100,
+     "earlier": 71.6,
+     "anchored": 96
+    },
+    {
+     "choices": 12,
+     "rules": 100,
+     "earlier": 75,
+     "anchored": 96.2
+    },
+    {
+     "choices": 20,
+     "rules": 100,
+     "earlier": 78.3,
+     "anchored": 95.7
+    },
+    {
+     "choices": 40,
+     "rules": 100,
+     "earlier": 80.1,
+     "anchored": 94.3
+    }
+   ]
+  },
+  {
+   "name": "Cost first",
+   "group": "near",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 61.5,
+     "earlier": 63.2,
+     "anchored": 61.5
+    },
+    {
+     "choices": 5,
+     "rules": 61.5,
+     "earlier": 69.9,
+     "anchored": 63.5
+    },
+    {
+     "choices": 8,
+     "rules": 61.5,
+     "earlier": 73,
+     "anchored": 66.7
+    },
+    {
+     "choices": 12,
+     "rules": 61.5,
+     "earlier": 76.1,
+     "anchored": 68.6
+    },
+    {
+     "choices": 20,
+     "rules": 61.5,
+     "earlier": 77.6,
+     "anchored": 72
+    },
+    {
+     "choices": 40,
+     "rules": 61.5,
+     "earlier": 82.1,
+     "anchored": 78.1
+    }
+   ]
+  },
+  {
+   "name": "Time first",
+   "group": "near",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 73.1,
+     "earlier": 63.4,
+     "anchored": 73.1
+    },
+    {
+     "choices": 5,
+     "rules": 73.1,
+     "earlier": 68,
+     "anchored": 74
+    },
+    {
+     "choices": 8,
+     "rules": 73.1,
+     "earlier": 71.9,
+     "anchored": 74.4
+    },
+    {
+     "choices": 12,
+     "rules": 73.1,
+     "earlier": 75.3,
+     "anchored": 75.7
+    },
+    {
+     "choices": 20,
+     "rules": 73.1,
+     "earlier": 78.5,
+     "anchored": 77.7
+    },
+    {
+     "choices": 40,
+     "rules": 73.1,
+     "earlier": 84.1,
+     "anchored": 81.4
+    }
+   ]
+  },
+  {
+   "name": "Comfort first",
+   "group": "near",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 69.2,
+     "earlier": 65,
+     "anchored": 69.2
+    },
+    {
+     "choices": 5,
+     "rules": 69.2,
+     "earlier": 67.4,
+     "anchored": 69.6
+    },
+    {
+     "choices": 8,
+     "rules": 69.2,
+     "earlier": 70.1,
+     "anchored": 69.7
+    },
+    {
+     "choices": 12,
+     "rules": 69.2,
+     "earlier": 72.5,
+     "anchored": 70.8
+    },
+    {
+     "choices": 20,
+     "rules": 69.2,
+     "earlier": 75.4,
+     "anchored": 72.7
+    },
+    {
+     "choices": 40,
+     "rules": 69.2,
+     "earlier": 81.2,
+     "anchored": 76.4
+    }
+   ]
+  },
+  {
+   "name": "Only cost matters",
+   "group": "far",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 53.3,
+     "earlier": 67.1,
+     "anchored": 53.3
+    },
+    {
+     "choices": 5,
+     "rules": 53.3,
+     "earlier": 69.3,
+     "anchored": 56.5
+    },
+    {
+     "choices": 8,
+     "rules": 53.3,
+     "earlier": 72.6,
+     "anchored": 59
+    },
+    {
+     "choices": 12,
+     "rules": 53.3,
+     "earlier": 77.1,
+     "anchored": 63.8
+    },
+    {
+     "choices": 20,
+     "rules": 53.3,
+     "earlier": 80.6,
+     "anchored": 72.1
+    },
+    {
+     "choices": 40,
+     "rules": 53.3,
+     "earlier": 83.2,
+     "anchored": 78.7
+    }
+   ]
+  },
+  {
+   "name": "Only time matters",
+   "group": "far",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 65.3,
+     "earlier": 62.5,
+     "anchored": 65.3
+    },
+    {
+     "choices": 5,
+     "rules": 65.3,
+     "earlier": 69.8,
+     "anchored": 67.3
+    },
+    {
+     "choices": 8,
+     "rules": 65.3,
+     "earlier": 75.1,
+     "anchored": 69.2
+    },
+    {
+     "choices": 12,
+     "rules": 65.3,
+     "earlier": 79,
+     "anchored": 72.8
+    },
+    {
+     "choices": 20,
+     "rules": 65.3,
+     "earlier": 82.5,
+     "anchored": 77.4
+    },
+    {
+     "choices": 40,
+     "rules": 65.3,
+     "earlier": 84.6,
+     "anchored": 81.3
+    }
+   ]
+  },
+  {
+   "name": "Only walking and access matter",
+   "group": "far",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 64.2,
+     "earlier": 65.8,
+     "anchored": 64.2
+    },
+    {
+     "choices": 5,
+     "rules": 64.2,
+     "earlier": 70.4,
+     "anchored": 65.9
+    },
+    {
+     "choices": 8,
+     "rules": 64.2,
+     "earlier": 74,
+     "anchored": 67.9
+    },
+    {
+     "choices": 12,
+     "rules": 64.2,
+     "earlier": 75.5,
+     "anchored": 70.7
+    },
+    {
+     "choices": 20,
+     "rules": 64.2,
+     "earlier": 79,
+     "anchored": 75.7
+    },
+    {
+     "choices": 40,
+     "rules": 64.2,
+     "earlier": 84.3,
+     "anchored": 81.6
+    }
+   ]
+  },
+  {
+   "name": "Only crowds and changes matter",
+   "group": "far",
+   "after": [
+    {
+     "choices": 3,
+     "rules": 55.9,
+     "earlier": 65.1,
+     "anchored": 55.9
+    },
+    {
+     "choices": 5,
+     "rules": 55.9,
+     "earlier": 67.5,
+     "anchored": 58.8
+    },
+    {
+     "choices": 8,
+     "rules": 55.9,
+     "earlier": 71.3,
+     "anchored": 61.8
+    },
+    {
+     "choices": 12,
+     "rules": 55.9,
+     "earlier": 74.9,
+     "anchored": 63.8
+    },
+    {
+     "choices": 20,
+     "rules": 55.9,
+     "earlier": 78.9,
+     "anchored": 72.2
+    },
+    {
+     "choices": 40,
+     "rules": 55.9,
+     "earlier": 82.9,
+     "anchored": 78.5
+    }
+   ]
+  }
+ ]
+}

@@ -26,6 +26,14 @@ export interface TrainingSample {
   label: number    // 1 for preferred > rejected
 }
 
+/** One comparison, with the choice it came from: a choice is kept whole when the model is tested. */
+export type ChoiceSample = TrainingSample & { choiceId: string }
+
+/** The rules' weights for a standard rider: time, cost, walking, reliability, accessibility, crowd, weather, connection risk, changes. */
+export const RULE_WEIGHTS: number[] = [0.25, 0.15, 0.20, 0.25, 0.15, 0.10, 0.10, 0.15, 0.10]
+/** How strongly learning is pulled towards the rules: as much as this many samples. A few choices then move them only a little. */
+export const PRIOR_STRENGTH = 20
+
 export interface TrainingResult {
   weights: LogisticModelWeights
   weightsArray: number[]
@@ -40,13 +48,16 @@ export class PairwiseLogisticRegression {
   private learningRate: number
   private maxIterations: number
   private l2Penalty: number
+  private prior?: { weights: number[]; strength: number }
 
   constructor(
-    initialWeights: number[] = [0.25, 0.15, 0.20, 0.25, 0.15, 0.10, 0.10, 0.15, 0.10],
+    initialWeights: number[] = RULE_WEIGHTS,
     learningRate = 0.05,
     maxIterations = 200,
     l2Penalty = 0.01,
+    prior?: { weights: number[]; strength: number },
   ) {
+    this.prior = prior
     this.weights = [...initialWeights]
     this.learningRate = learningRate
     this.maxIterations = maxIterations
@@ -150,7 +161,9 @@ export class PairwiseLogisticRegression {
 
       // Update weights with gradient step & L2 regularization
       for (let j = 0; j < numFeatures; j++) {
-        const grad = gradients[j] / N + this.l2Penalty * this.weights[j]
+        // With a prior the weights are pulled towards it (less and less as choices add up), otherwise towards zero.
+        const pull = this.prior ? (this.prior.strength / N) * (this.weights[j] - (this.prior.weights[j] ?? 0)) : this.l2Penalty * this.weights[j]
+        const grad = gradients[j] / N + pull
         this.weights[j] -= this.learningRate * grad
         // Ensure non-negative feature weight constraint so higher feature values correlate with preference
         this.weights[j] = Math.max(0.01, this.weights[j])
@@ -205,4 +218,40 @@ export class PairwiseLogisticRegression {
       ]
     }
   }
+}
+
+const FOLDS = 5
+/** Fewer choices than this cannot be tested fairly, so the rules stay. */
+const FEWEST_CHOICES = 5
+export const trainFromRules = (samples: TrainingSample[]): PairwiseLogisticRegression => {
+  const model = new PairwiseLogisticRegression(RULE_WEIGHTS, undefined, undefined, undefined, { weights: RULE_WEIGHTS, strength: PRIOR_STRENGTH })
+  model.train(samples)
+  return model
+}
+
+/**
+ * The weights to rank a rider's routes with. Learning starts from the rules, and what it learned is used only when it predicts at
+ * least one more of the rider's own past choices than the rules do. That is tested on choices left out of training, in five parts,
+ * each choice kept whole. A choice counts as predicted when the route taken scores above every route that was skipped.
+ */
+export function chooseWeights(samples: ChoiceSample[]): { weights: number[]; usesLearned: boolean; learnedCorrect: number; rulesCorrect: number } {
+  const byChoice = new Map<string, ChoiceSample[]>()
+  for (const sample of samples) byChoice.set(sample.choiceId, [...(byChoice.get(sample.choiceId) ?? []), sample])
+  const choices = [...byChoice.values()]
+  const rules = { weights: [...RULE_WEIGHTS], usesLearned: false, learnedCorrect: 0, rulesCorrect: 0 }
+  if (choices.length < FEWEST_CHOICES) return rules
+
+  const predicts = (weights: number[], choice: ChoiceSample[]) =>
+    choice.every(({ deltaX, label }) => PairwiseLogisticRegression.dot(weights, deltaX) * (label === 1 ? 1 : -1) > 0)
+  let learnedCorrect = 0
+  let rulesCorrect = 0
+  for (let fold = 0; fold < FOLDS; fold++) {
+    const weights = trainFromRules(choices.filter((_, i) => i % FOLDS !== fold).flat()).getWeightsArray()
+    for (const choice of choices.filter((_, i) => i % FOLDS === fold)) {
+      if (predicts(weights, choice)) learnedCorrect++
+      if (predicts(RULE_WEIGHTS, choice)) rulesCorrect++
+    }
+  }
+  if (learnedCorrect <= rulesCorrect) return { ...rules, learnedCorrect, rulesCorrect }
+  return { weights: trainFromRules(samples).getWeightsArray(), usesLearned: true, learnedCorrect, rulesCorrect }
 }

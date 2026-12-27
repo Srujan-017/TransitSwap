@@ -19,7 +19,12 @@ export interface IUserPreferenceModel extends Document {
   trainAccuracy: number
   testAccuracy?: number
   logLoss?: number
+  /** Whether what was learned is used: only when it predicts the rider's own past choices better than the rules do. */
   isPersonalized: boolean
+  /** How that was tested: past choices predicted by each, on choices left out of training. */
+  choices?: number
+  learnedCorrect?: number
+  rulesCorrect?: number
   modelVersion: string
   lastTrainedAt: Date
   history?: Array<{ at: Date; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
@@ -50,7 +55,10 @@ const userPreferenceModelSchema = new Schema<IUserPreferenceModel>(
     testAccuracy: { type: Number },
     logLoss: { type: Number },
     isPersonalized: { type: Boolean, default: false },
-    modelVersion: { type: String, default: "v1.0-logistic" },
+    choices: { type: Number },
+    learnedCorrect: { type: Number },
+    rulesCorrect: { type: Number },
+    modelVersion: { type: String, default: "v2.0-from-rules" },
     lastTrainedAt: { type: Date, default: Date.now },
     // One snapshot per retraining (last 50): how the learned weights moved as the rider made choices.
     history: [{

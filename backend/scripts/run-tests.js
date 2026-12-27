@@ -68,6 +68,8 @@ const ALL_ENTRIES = [
   "src/__tests__/multimodalRouting.test.ts",
   "src/__tests__/userPreferences.test.ts",
   "src/__tests__/mlValidity.test.ts",
+  "src/__tests__/mlAnchored.test.ts",
+  "src/__tests__/offlineDemo.test.ts",
   "src/__tests__/evaluationHarness.test.ts",
   "src/__tests__/preferenceEndToEnd.test.ts",
   "src/__tests__/authPreferencePersistence.test.ts",

@@ -1,4 +1,4 @@
-import { PairwiseLogisticRegression, type LogisticModelWeights } from "./logisticRegression"
+import { PairwiseLogisticRegression, trainFromRules, type LogisticModelWeights } from "./logisticRegression"
 import { createSeededRandom, seededGaussianNoise, seededShuffle } from "./seededRandom"
 
 export interface MLEvaluationReport {
@@ -9,6 +9,8 @@ export interface MLEvaluationReport {
   mlPairwiseAccuracyPercent: number
   baselineRuleAccuracyPercent: number
   accuracyImprovementPercent: number
+  /** The model used before it started from the rules (upgrade plan, task 16), on the same samples. */
+  previousModelAccuracyPercent: number
   logLoss: number
   learnedWeights: LogisticModelWeights
   disclaimer: string
@@ -48,10 +50,11 @@ export const mlEvaluationService = {
     const { train: trainSamples, test: testSamples } = stratifiedSplit(syntheticSamples, TRAIN_RATIO, BENCHMARK_SEED)
 
     // 1. Train Proposed Pairwise Logistic Regression Model
-    const mlModel = new PairwiseLogisticRegression()
-    const trainResult = mlModel.train(trainSamples)
+    const mlModel = trainFromRules(trainSamples)
+    const previousModel = new PairwiseLogisticRegression()
+    previousModel.train(trainSamples)
     // Phase 8 — accuracy is reported from the held-out test set only;
-    // trainResult.pairwiseAccuracy (computed on the training data itself) is
+    // the accuracy on the training data (computed on the training data itself) is
     // intentionally not surfaced here, since a model's fit to its own
     // training data says nothing about whether it generalizes.
     const mlTestAccuracy = mlModel.evaluateAccuracy(testSamples)
@@ -69,8 +72,9 @@ export const mlEvaluationService = {
       mlPairwiseAccuracyPercent: mlTestAccuracy,
       baselineRuleAccuracyPercent: baselineAccuracy,
       accuracyImprovementPercent: improvement,
-      logLoss: trainResult.finalLoss,
-      learnedWeights: trainResult.weights,
+      previousModelAccuracyPercent: previousModel.evaluateAccuracy(testSamples),
+      logLoss: Number(mlModel.computeLoss(trainSamples).toFixed(4)),
+      learnedWeights: mlModel.getWeightsObject(),
       disclaimer:
         "PROTOTYPE RESEARCH EVALUATION — Evaluated using a stratified 80/20 train/test split on synthetic, noisy, two-class (balanced) commuter choice pairs. Both accuracy figures are measured on the held-out test set only. Demonstrates data-driven Pairwise Logistic Regression learning-to-rank optimization over fixed baseline rules; it is NOT a measurement of real user behavior.",
       evaluatedAt: new Date().toISOString(),

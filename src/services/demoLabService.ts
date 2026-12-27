@@ -22,6 +22,8 @@ export interface LearningLabResult {
   defaultWeights: Record<string, number>
   learnedWeights: Record<string, number>
   probe: { trip: string; before: { legs: string[]; order: string[][] }; after: { legs: string[]; order: string[][] } }
+  reordered?: { trips: number; of: number }
+  check?: { usesLearned: boolean; learnedCorrect: number; rulesCorrect: number; choices: number }
   note: string
 }
 

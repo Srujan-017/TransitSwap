@@ -8,6 +8,8 @@ import { defineConfig, devices } from "@playwright/test"
 // which throw a 503 with no DB — actually work end to end.
 export default defineConfig({
   testDir: "./e2e",
+  // The demonstration video has its own configuration (npm run demo:record).
+  testIgnore: /record-demo/,
   timeout: 45_000,
   fullyParallel: false,
   // One at a time: the specs share one backend and one database, and running three browsers at once starves the dev servers.

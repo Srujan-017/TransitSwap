@@ -242,6 +242,14 @@ export default function DemoLabPage() {
               <div className="rounded-lg bg-navy-50 p-3"><p className="font-semibold">Before learning (default weights)</p><p className="mt-1 text-xs">{learning.data.probe.before.legs.join(" → ")}</p></div>
               <div className="rounded-lg bg-go-50 p-3"><p className="font-semibold">After learning this rider</p><p className="mt-1 text-xs">{learning.data.probe.after.legs.join(" → ")}</p></div>
             </div>
+            {learning.data.reordered && <p>{learning.data.reordered.trips} of the {learning.data.reordered.of} trips planned here are now in another order.</p>}
+            {learning.data.check && (
+              <p>
+                {learning.data.check.usesLearned
+                  ? `Tested on choices left out of training, the learned weights predicted ${learning.data.check.learnedCorrect} of ${learning.data.check.choices} and the rules ${learning.data.check.rulesCorrect}, so a real rider would get them.`
+                  : `Tested on choices left out of training, the rules already predicted ${learning.data.check.rulesCorrect} of ${learning.data.check.choices} and the learned weights ${learning.data.check.learnedCorrect}, so a real rider would keep the rules.`}
+              </p>
+            )}
             <p className="text-xs text-navy-500">Probe trip: {learning.data.probe.trip}. {learning.data.note}</p>
             <details><summary className="cursor-pointer text-xs font-medium text-brand-700">The {learning.data.steps.length} choices</summary>
               <ol className="mt-1 space-y-0.5 text-xs text-navy-600">{learning.data.steps.map((s) => <li key={s.step}>{s.step}. {s.trip}: chose {s.chosen.join(" → ")} (over {s.alternatives} other{s.alternatives === 1 ? "" : "s"})</li>)}</ol>

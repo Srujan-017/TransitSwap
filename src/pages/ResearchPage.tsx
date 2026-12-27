@@ -12,6 +12,8 @@ import userStudy from "../data/userStudy.json"
 import RideAccuracyCard from "../components/research/RideAccuracyCard"
 import UserStudyCard, { type UserStudy } from "../components/research/UserStudyCard"
 import FailSafeCard, { type FailSafeStudy } from "../components/research/FailSafeCard"
+import LearningStudyCard, { type LearningStudy } from "../components/research/LearningStudyCard"
+import learningStudy from "../data/learningStudy.json"
 import AccessibilityStudyCard from "../components/research/AccessibilityStudyCard"
 import BenchmarkSummary from "../components/research/BenchmarkSummary"
 import {
@@ -49,6 +51,7 @@ export default function ResearchPage() {
       <FailSafeCard data={failSafeStudy as FailSafeStudy} />
       <AccessibilityStudyCard data={accessibilityStudy} />
       <RouteBenchmarkCard />
+      <LearningStudyCard data={learningStudy as LearningStudy} />
       <MLBenchmarkCard />
       <ReliabilityCoverageCard />
       <HistoricalStatsCard />
@@ -184,6 +187,7 @@ function MLBenchmarkCard() {
           </div>
           <p className="text-sm text-navy-600">
             {data.trainingSamplesCount} training / {data.testSamplesCount} held-out test samples (of {data.totalSamplesCount} total).
+            {data.previousModelAccuracyPercent !== undefined && ` The earlier model, which did not start from the rules, got ${data.previousModelAccuracyPercent}%.`}
           </p>
           <p className="rounded-control border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{data.disclaimer}</p>
         </div>

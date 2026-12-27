@@ -90,6 +90,8 @@ export interface MLEvaluationReport {
   mlPairwiseAccuracyPercent: number
   baselineRuleAccuracyPercent: number
   accuracyImprovementPercent: number
+  /** The model before it started from the rules, on the same samples. */
+  previousModelAccuracyPercent?: number
   logLoss: number
   learnedWeights: LogisticModelWeights
   disclaimer: string
@@ -102,6 +104,7 @@ export interface MLStatusResponse {
   statusMessage: string
   weights: LogisticModelWeights
   samplesUntilPersonalized?: number
+  choicesUntilPersonalized?: number
   history?: Array<{ at: string; sampleCount: number; weights: Record<string, number>; trainAccuracy?: number; testAccuracy?: number }>
   /** The weights learning started from (the profile's defaults with the rider's stated preferences). */
   startingWeights?: Record<string, number>

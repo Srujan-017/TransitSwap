@@ -1,6 +1,6 @@
 import { planTrip, describeLegs } from "./tripPlanner"
 import { extractRouteFeatures } from "./ml/featureExtractor"
-import { PairwiseLogisticRegression, type TrainingSample } from "./ml/logisticRegression"
+import { chooseWeights, trainFromRules, type ChoiceSample } from "./ml/logisticRegression"
 import { getProfileWeights, scoreCandidates } from "./ml/mlPreferenceService"
 import type { EnrichedRoute } from "../types/intelligence"
 import type { MultimodalRequest } from "../types/multimodal"
@@ -65,6 +65,10 @@ export interface LearningLabResult {
   defaultWeights: Record<string, number>
   learnedWeights: Record<string, number>
   probe: { trip: string; before: { legs: string[]; order: string[][] }; after: { legs: string[]; order: string[][] } }
+  /** How many of the trips planned here are put in another order by the learned weights. */
+  reordered?: { trips: number; of: number }
+  /** The test a real rider's weights must pass before they are used: past choices predicted, on choices left out of training. */
+  check?: { usesLearned: boolean; learnedCorrect: number; rulesCorrect: number; choices: number }
   note: string
 }
 
@@ -95,9 +99,9 @@ const PLANS_AT_ONCE = 4
 
 export async function runLearningLab(persona: PersonaId, steps = 8, day = "2026-12-07"): Promise<LearningLabResult> {
   const who = PERSONAS[persona]
-  const samples: TrainingSample[] = []
+  const samples: ChoiceSample[] = []
   const out: LearningStep[] = []
-  let model = new PairwiseLogisticRegression()
+  let model = trainFromRules([])
   // Every step's trip and the probe trip are planned first; the rider then "chooses" step by step, as before.
   const stepTrips = Array.from({ length: steps }, (_, i) => ({ trip: TRIPS[i % TRIPS.length], departureTime: `${day}T${i % 2 === 0 ? "08:45" : "14:30"}` }))
   const planned = await mapLimit([...stepTrips, { trip: PROBE_TRIP, departureTime: `${day}T08:45` }], PLANS_AT_ONCE, (job) => candidatesFor(job.trip, job.departureTime))
@@ -112,22 +116,26 @@ export async function runLearningLab(persona: PersonaId, steps = 8, day = "2026-
       if (other.id === chosen.id) continue
       const otherVector = extractRouteFeatures(other, routes).featureArray
       // As for a real rider: chosen ≻ skipped (label 1) and its mirror (label 0).
-      samples.push({ deltaX: chosenVector.map((v, k) => v - otherVector[k]), label: 1 })
-      samples.push({ deltaX: otherVector.map((v, k) => v - chosenVector[k]), label: 0 })
+      samples.push({ deltaX: chosenVector.map((v, k) => v - otherVector[k]), label: 1, choiceId: `${i}` })
+      samples.push({ deltaX: otherVector.map((v, k) => v - chosenVector[k]), label: 0, choiceId: `${i}` })
     }
-    model = new PairwiseLogisticRegression()
-    model.train(samples)
+    model = trainFromRules(samples)
     out.push({ step: out.length + 1, trip: trip.label, chosen: describeLegs(chosen), alternatives: routes.length - 1, weights: round(model.getWeightsObject() as unknown as Record<string, number>) })
   }
   const defaults = getProfileWeights("standard") as unknown as Record<string, number>
   const learned = model.getWeightsObject() as unknown as Record<string, number>
-  const order = (weights: Record<string, number>) => scoreCandidates(probeRoutes, weights).sort((a, b) => b.score - a.score).map((s) => describeLegs(s.route))
-  const before = order(defaults)
-  const after = order(learned)
+  const orderOf = (routes: EnrichedRoute[], weights: Record<string, number>) => scoreCandidates(routes, weights).sort((a, b) => b.score - a.score).map((s) => describeLegs(s.route))
+  const before = orderOf(probeRoutes, defaults)
+  const after = orderOf(probeRoutes, learned)
+  const trips = planned.filter((routes) => routes.length > 1)
+  const changed = trips.filter((routes) => JSON.stringify(orderOf(routes, defaults)) !== JSON.stringify(orderOf(routes, learned))).length
+  const { usesLearned, learnedCorrect, rulesCorrect } = chooseWeights(samples)
   return {
     persona, label: who.label, description: who.description, steps: out,
     defaultWeights: round(defaults), learnedWeights: round(learned),
     probe: { trip: PROBE_TRIP.label, before: { legs: before[0] ?? [], order: before }, after: { legs: after[0] ?? [], order: after } },
+    reordered: { trips: changed, of: trips.length },
+    check: { usesLearned, learnedCorrect, rulesCorrect, choices: out.length },
     note: "In-memory demonstration (DEMO_SYNTHETIC_DATA): a simulated rider's choices train TransitDNA exactly as a real rider's would; nothing is stored.",
   }
 }

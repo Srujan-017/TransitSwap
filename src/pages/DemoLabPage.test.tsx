@@ -58,13 +58,16 @@ describe("DemoLabPage", () => {
   it("runs the learning lab and compares the learned weights with the defaults", async () => {
     learning.mockResolvedValue({ persona: "cost_saver", label: "Cost-saver", description: "always takes the cheapest option", steps: [{ step: 1, trip: "Indiranagar → Jayanagar", chosen: ["Walk 300 m", "Metro"], alternatives: 2, weights: {} }],
       defaultWeights: { time: 0.25, cost: 0.15, walking: 0.2, crowd: 0.1, transfers: 0.1, reliability: 0.25 }, learnedWeights: { time: 0.1, cost: 1.71, walking: 0.1, crowd: 0.1, transfers: 0.1, reliability: 0.2 },
-      probe: { trip: "DBIT → Majestic", before: { legs: ["Auto", "Metro"], order: [] }, after: { legs: ["Bus 226-NA"], order: [] } }, note: "In-memory; nothing is stored." })
+      probe: { trip: "DBIT → Majestic", before: { legs: ["Auto", "Metro"], order: [] }, after: { legs: ["Bus 226-NA"], order: [] } }, note: "In-memory; nothing is stored.",
+      reordered: { trips: 2, of: 7 }, check: { usesLearned: false, learnedCorrect: 6, rulesCorrect: 6, choices: 6 } })
     setup()
     fireEvent.click(screen.getByRole("button", { name: "Cost-saver" }))
     await waitFor(() => expect(screen.getByText("1.71")).toBeInTheDocument())
     expect(learning).toHaveBeenCalledWith("cost_saver", 8)
     expect(screen.getByText("Bus 226-NA")).toBeInTheDocument()
     expect(screen.getByText(/In-memory; nothing is stored\./)).toBeInTheDocument()
+    expect(screen.getByText(/2 of the 7 trips planned here are now in another order/)).toBeInTheDocument()
+    expect(screen.getByText(/rules already predicted 6 of 6 .* so a real rider would keep the rules/)).toBeInTheDocument()
   })
 
   it("Swap Now: plans the trip by bus, taps 'my bus didn't come' and shows the Plan B beside it", async () => {
