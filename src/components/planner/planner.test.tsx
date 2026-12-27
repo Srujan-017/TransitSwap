@@ -171,6 +171,26 @@ describe("DepartureControl", () => {
     expect(screen.queryByLabelText("Date")).toBeNull()
   })
 
+  it("Leave now says so while the metro is closed, by Bengaluru's clock, and a chosen time does not", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      const at = (iso: string, time = "") => {
+        vi.setSystemTime(new Date(iso))
+        const { unmount } = render(<DepartureControl date="" time={time} onChange={() => {}} />)
+        const said = screen.queryByText(/metro and most buses are not running/i) !== null
+        unmount()
+        return said
+      }
+      expect(at("2026-12-27T23:30:00+05:30")).toBe(true)
+      expect(at("2026-12-28T04:59:00+05:30")).toBe(true)
+      expect(at("2026-12-28T05:00:00+05:30")).toBe(false)
+      expect(at("2026-12-27T22:59:00+05:30")).toBe(false)
+      expect(at("2026-12-27T23:30:00+05:30", "08:30")).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("changing one field keeps the other", () => {
     const onChange = vi.fn()
     render(<DepartureControl date="2026-11-17" time="08:30" onChange={onChange} />)

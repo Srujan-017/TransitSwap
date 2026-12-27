@@ -382,7 +382,7 @@ export const evaluationService = {
       isSimulatedBenchmark: true,
       benchmarkDisclaimer:
         "SIMULATED PROTOTYPE BENCHMARK — evaluated against 22 scenarios built from real Namma Metro/BMTC " +
-        "station and stop names across all 3 metro lines, both interchanges, bus-only and mixed-mode corridors. " +
+        "station and stop names across three of the four metro lines, both interchanges, bus-only and mixed-mode corridors. " +
         "Not a real-world measurement. Does not claim superiority over live navigation systems. Compares the " +
         "TransitSwap multi-criteria engine against 5 baselines (shortest-time, lowest-cost, least-walking, " +
         "fewest-transfers, seeded-random) and reports a 6-feature ablation's per-feature decision-change rate.",

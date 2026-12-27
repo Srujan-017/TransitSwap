@@ -11,6 +11,12 @@ interface DepartureControlProps {
   onChange: (next: { date: string; time: string }) => void
 }
 
+/** The metro runs from about 5:00 to 23:00, Bengaluru time (UTC+5:30), whatever the phone's own zone. */
+function metroClosed(now: Date): boolean {
+  const minute = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440
+  return minute < 5 * 60 || minute >= 23 * 60
+}
+
 const pad = (n: number) => String(n).padStart(2, "0")
 
 /**
@@ -49,6 +55,10 @@ export default function DepartureControl({ date, time, onChange }: DepartureCont
           { value: "later", label: t("plan.departAt") },
         ]}
       />
+      {/* With no time chosen, opening hours are not checked (the answer would change with the clock), so say it here. */}
+      {mode === "now" && metroClosed(new Date()) && (
+        <p className="rounded-control bg-amber-50 px-3 py-2 text-sm text-amber-900">{t("plan.nightNote")}</p>
+      )}
       {mode === "later" && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">

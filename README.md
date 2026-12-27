@@ -6,7 +6,7 @@ TransitSwap is a full-stack, AI-assisted urban mobility web application built as
 
 **Live demo:** frontend <https://transit-swap.vercel.app> · backend health <https://transitswap-backend.onrender.com/api/health> (the free backend host sleeps when idle; the first request can take ~30 s).
 **Demo material:** step-by-step demo script, presentation slides and viva answers are in [`docs/demo/`](docs/demo/).
-**Status:** CI (GitHub Actions) runs type-checking, the production build, 29 backend test files and 344 frontend tests on every push; four end-to-end tests (real backend, in-memory database) cover sign-up, planning, saving, feedback, a keyboard-only run, and the one-tap demo trips. The redesigned interface (see §21 and [`docs/ui-redesign/`](docs/ui-redesign/)) was scanned with axe-core against WCAG 2.1 A/AA on **87 screens** at phone, tablet and laptop widths with **0 findings**; Lighthouse on the live site gives accessibility 100 and SEO 100, and performance 96–99 on a phone. All transit, accessibility and crowd data are **synthetic demonstration data** (see §16 and §19).
+**Status:** CI (GitHub Actions) runs type-checking, the production build, 70 backend test files and 553 frontend tests on every push; 12 end-to-end tests (real backend, in-memory database) cover sign-up, planning, saving, feedback, a keyboard-only run, the one-tap demo trips and the newest features. 27 trips are recorded for ten profiles in clear weather and heavy rain, and a test fails if any of those answers changes by accident. The redesigned interface (see §21 and [`docs/ui-redesign/`](docs/ui-redesign/)) was scanned with axe-core against WCAG 2.1 A/AA on **123 screens** at phone, tablet and laptop widths with **0 findings**; Lighthouse on the live site gives accessibility 100 and SEO 100, and performance 96–99 on a phone. Metro, bus, fare and train-crowding data are **real public data**; bus-stop accessibility and bus crowding are **synthetic** (see §16 and §19).
 
 ---
 
@@ -98,17 +98,18 @@ The Transit Intelligence Engine runs the following pipeline on every route reque
 
 | Step | Service | Output |
 |------|---------|--------|
-| 1. Candidate generation | `multimodalService` | Up to 4 fixed journey patterns (walk-metro-walk, walk-bus-walk, walk-metro-auto, walk-bus-metro-walk), labelled FASTEST / CHEAPEST / MIN_WALKING / BALANCED — typically 1-2 candidates survive for any given origin/destination in the current seeded dataset |
+| 1. Candidate generation | `multimodalService` | A bounded graph search over metro, bus, auto and walking (6 legs, 3 changes) beside four fixed journey patterns, thinned by a Pareto filter on time, fare, walking, changes and flooding |
 | 2. Accessibility filter | `accessibilityService` | Routes blocked if profile incompatible |
 | 3. Weather enrichment | `weatherService` | Walking penalty %, rain warnings |
 | 4. Crowd enrichment | `crowdService` | Station-level crowd levels (LOW/MED/HIGH) |
 | 5. Reliability analysis | `reliabilityService` | Score 0–100, delay variance |
 | 6. Confidence interval | `reliabilityService` | 90% CI arrival window (e.g. 8:57–9:03 AM) when enough historical observations exist; an honestly-labelled rule-of-thumb estimate otherwise |
-| 7. Monte Carlo risk | `reliabilityService` | 1,000-trial empirical-resampling missed-connection % — computed and displayed, but not currently one of the ranking engine's input features (see §13) |
+| 7. Monte Carlo risk | `reliabilityService` | 1,000-trial empirical-resampling missed-connection % — also one of the nine ranking features |
 | 8. Smart departure | `reliabilityService` | Optimal departure offset suggestion |
 | 9. Last-mile options | `reliabilityService` | Walk / Auto / Bike final-leg choices |
 | 10. TransitDNA scoring | `transitDnaService` / `mlPreferenceService` | Weighted-linear composite score 0–100 over 9 features; weights are either a profile preset or a per-user trained Pairwise Logistic Regression model |
 | 11. Explainability | `transitDnaService` | Human-readable recommendation reasons, each checked against the actual candidate set before being shown |
+| 12. Fail-Safe check | `failSafeService` | After the results are shown: each route tested for a missing bus, a broken lift and heavy rain, with a Plan B |
 
 ---
 
@@ -157,6 +158,14 @@ The Transit Intelligence Engine runs the following pipeline on every route reque
 | 39 | **Travel Together**: one route for a whole group (you + a senior + a baby in a stroller, up to 6 people). The group's rules are the strictest of each member's (a lift at every station for the stroller, the senior's walking pace, no buses...), every rule says who it is for, the route must pass every member's own accessibility rules (tested), and fares are for the whole group: tickets each, an auto shared by 3, a cab by 4 (`groupPolicy.ts`) |
 | 40 | **Monsoon mode**: BBMP's own list of 191 flood-vulnerable places (Storm Water Drain department, 2020-21, 58 severe) is checked in rain (a walk through a severe spot is dropped when another route avoids it; buses and autos through one lose 10 min, an assumption); riders' live flood reports (one rider = warning, two = avoided, 3 hours, "the water has gone") apply whatever the forecast; spots are drawn on the map (`floodHotspots.json`, `build-flood-hotspots.py`, `/api/flood/*`) |
 | 41 | **Kannada + voice search**: an EN / ಕನ್ನಡ switch (remembered, sets `<html lang>`), every rider screen's own words in Kannada from one reviewable file (`src/i18n/kn.ts`, a test fails if a key is missing), Noto Sans Kannada self-hosted, and a microphone beside the place search (the browser's speech recognition, en-IN or kn-IN; hidden where unsupported). Text the server writes (weather line, reasons) stays English; official Kannada names of all 217 BMTC stops and 88 metro stations are in the data |
+| 42 | **Fail-Safe Routes**: every route is tested before the rider leaves (the bus does not come, a lift this rider needs is out, heavy rain starts), each with a Plan B: when to act, what to do, how much later. Cards say "Holds up in 2 of 3 problems"; during navigation a banner and the voice offer the Plan B when the bus is five minutes late (`failSafeService.ts`, `POST /api/routes/fail-safe`) |
+| 43 | **Accessibility map** (`/access-map`, open to everyone): how a wheelchair user reaches Majestic from each of the 221 localities, with time and fare beside a standard rider's, and which station's lift would hurt the most areas if it failed (`build-access-map.ts`) |
+| 44 | **A trip in one sentence**, spoken or typed, in English or Kannada ("Take me to Majestic with my grandmother"): fixed rules in the browser, no AI service; shows what it understood before filling the form (`parseTripRequest.ts`) |
+| 45 | **Family link**: share a trip while travelling; no account needed to follow it. Random 32-byte key, only its hash stored, only the latest position kept, ends an hour after the expected arrival (`/api/share`) |
+| 46 | **Checked against reality**: a ride log (planned against real minutes and fares), a bus-stop survey with photos that an admin approves and routes then use, a user-study kit with a SUS scorer (`docs/user-study/`), and a Kannada review sheet (`docs/kannada-review/`). The Research page shows these results only when they exist |
+| 47 | **Accuracy and speed**: bus and metro lines follow their real road and track; the dry route goes first in rain; TransitDNA starts from the rules and is used only when it predicts that rider better; road legs of common trips are saved in the project; the middle live plan took 1.9 s on 27 Dec 2026 (7.1 s before) |
+| 48 | **A copy for exam day**: `npm run demo:local` runs everything on a laptop with a temporary database, and the five demo trips plan without internet; `npm run demo:record` records the demo (`docs/demo/exam-day.md`) |
+| 49 | **All BMTC routes, behind a switch** (`BUS_NETWORK=full`, off by default): BMTC's whole timetable (9,936 stops, 5,063 routes, 69,642 trips) in one 1.8 MB file with a RAPTOR search over it (about 20 ms). On 243 sampled trips across the city, those with a route by bus, metro and walking go from 64 to 162; on 24 of them a quicker option drops off the list, which is why it is off (`build-bmtc-full.py`, `raptor.ts`, `measure-full-network.ts`) |
 
 ---
 
@@ -307,7 +316,8 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 | `PORT` | No (default: 5000) | Express server port |
 | `MONGODB_URI` | Optional for route demos; required for authentication, profiles, saved journeys, saved destinations, saved routes, feedback, and user reports. If absent, database-backed endpoints return clear 503 errors while route intelligence continues on demo/fallback data |
 | `JWT_SECRET` | **Yes** | Secret for JWT signing. Change in production |
-| `OPENWEATHER_API_KEY` | Optional | Free OpenWeatherMap key. If absent, demo weather data is used |
+| `OPENWEATHER_API_KEY` | Optional | Free OpenWeatherMap key, a second source when Open-Meteo does not answer. Without either, the reading from the rider's own browser is used; without that, the app says the weather is unavailable (it never invents any) |
+| `BUS_NETWORK` | No (default: `core`) | `full` adds options from BMTC's whole timetable to the ones from the 250 chosen routes (about 50 MB more memory) |
 | `OSRM_API_URL` | No (default: the FOSSGIS servers `routing.openstreetmap.de/routed-car`, `/routed-foot`, `/routed-bike`, one per travel mode) | Optional override: your own OSRM server that carries the car, foot and bike networks. The public demo server `router.project-osrm.org` is ignored if set, because it only knows the car network (walking legs would come back at car speed and be drawn as straight lines) |
 | `FRONTEND_URL` | No (default: `http://localhost:5173`) | Exact frontend origin trusted by production CORS. In development, any `localhost`/`127.0.0.1` origin is also allowed automatically |
 | `NODE_ENV` | No (default: `development`) | Set to `production` on your hosting platform — enforces a real `JWT_SECRET` and strict CORS |
@@ -347,9 +357,25 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
 | POST | `/api/routes` | JWT | Road routing via OSRM (driving / walking / cycling) |
-| POST | `/api/routes/multimodal` | JWT | Calculate enriched, ranked multimodal routes; also returns `profileRules` ("How this profile was planned") and `weatherEffect`; optional `simulate.outages` applies a what-if station outage to that one search |
-| POST | `/api/routes/multimodal/compare-profiles` | JWT | The same trip planned for all ten profiles, with what each chose and how it differs from Standard |
-| GET | `/api/routes/nearby` | JWT | Nearest metro station and bus stop to a coordinate |
+| POST | `/api/routes/multimodal` | Optional | Calculate enriched, ranked multimodal routes; also returns `profileRules` ("How this profile was planned") and `weatherEffect`; optional `simulate.outages` applies a what-if station outage to that one search, and optional `weatherSeen` is the weather the rider's browser read, used only when the server cannot get it |
+| POST | `/api/routes/multimodal/compare-profiles` | Optional | The same trip planned for all ten profiles, with what each chose and how it differs from Standard |
+| GET | `/api/routes/nearby` | Optional | Nearest metro station and bus stop to a coordinate |
+| POST | `/api/routes/swap` | None | Swap Now: plans again avoiding exactly what went wrong; stores nothing |
+| POST | `/api/routes/fail-safe` | None | Fail-Safe Routes: tests a planned route (`legs`) for a missing bus, a broken lift and heavy rain, with a Plan B for each; stores nothing |
+
+### Family link and fieldwork
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/api/share` | None | Starts sharing a trip; returns the link's token and the owner's key |
+| GET | `/api/share/:token` | None | What a follower sees; 404 once stopped, expired or wrong |
+| PUT | `/api/share/:token/position` | Owner key | The latest position (`x-owner-key`) |
+| POST | `/api/share/:token/stop` | Owner key | Ends the link at once |
+| POST | `/api/field/rides` | JWT | Logs a real ride against its plan |
+| GET | `/api/field/rides/summary` | None | Average error of the logged rides |
+| GET | `/api/field/rides.csv` | Admin | All logged rides |
+| POST | `/api/field/surveys` | JWT | Sends a bus-stop survey with a photo |
+| GET | `/api/field/surveys`, `/api/field/surveys/:id` | Admin | Surveys waiting for approval, and one with its photo |
+| POST | `/api/field/surveys/:id/decision` | Admin | Approves or rejects a survey; an approved one is used by routes at once |
 
 ### Trips
 | Method | Endpoint | Auth | Description |
@@ -431,7 +457,7 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 
 | Service | Demo Fallback |
 |---------|--------------|
-| Weather | `isDemoData: true` — deterministic weather seeded from the requested coordinate (current conditions only — never a forecast) |
+| Weather | None: without a live source the app says the weather is unavailable. The demo conditions on Plan Trip are chosen by the rider and labelled |
 | Crowd levels | `source: "DEMO_DATA"` — historical pattern estimates |
 | Transit routes | Bengaluru Namma Metro (Purple/Green/Yellow Lines) + BMTC bus routes |
 | Accessibility | `verificationSource: "Demo Accessibility Dataset"` |
@@ -446,7 +472,7 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 > Phase 4 correction — this section previously described a "conservative
 > weight update, lr=0.05" nudge rule and 5 equally-weighted dimensions. That
 > formula does not exist anywhere in the codebase. The actual mechanism —
-> Pairwise Logistic Regression trained by batch gradient descent over 7
+> Pairwise Logistic Regression trained by batch gradient descent over 9
 > features — is described below.
 
 TransitDNA is TransitSwap's personalized mobility preference system. It combines two things:
@@ -462,7 +488,7 @@ TransitDNA is TransitSwap's personalized mobility preference system. It combines
 
 3. **Recording a choice**: when a user saves a journey, the chosen route and its rejected alternatives are converted into pairwise feature-difference samples (`chosen_features − rejected_features`) and stored.
 
-4. **Training**: once a user has at least 5 recorded samples, a Pairwise Logistic Regression model is trained by batch gradient descent (learning rate 0.05, 200 iterations, L2 regularization 0.01) to predict `P(chosen ≻ rejected) = σ(w · Δfeatures)`. The trained 9-weight vector replaces the profile preset for that user's future route rankings.
+4. **Training**: once a user has at least 5 recorded samples, a Pairwise Logistic Regression model is trained by batch gradient descent (learning rate 0.05, 200 iterations, L2 regularization 0.01) to predict `P(chosen ≻ rejected) = σ(w · Δfeatures)`. Training starts from the rules' weights and is pulled towards them (`PRIOR_STRENGTH = 20`). The learned weights are used only when they predict at least one more of the rider's own left-out choices than the rules do (five parts, split by whole choice); otherwise the rules stay.
 
 5. **Scoring**: `compositeScore = round(100 × (w · features + preferred_mode_bonus))`, where `w` is either the trained model (once personalized) or the profile preset (otherwise).
 
@@ -470,7 +496,7 @@ TransitDNA is TransitSwap's personalized mobility preference system. It combines
 
 ### Validity of the learning (fixed in Phase 8)
 
-Every choice is stored as **both** a `chosen − rejected` sample (label 1) and its mirror (label 0), so the training set contains both classes; accuracy is reported only on a shuffled, stratified held-out split. On the synthetic benchmark (`GET /api/evaluation/ml`, shown on the Research page) the learned model scores about **87.5% against 91.7% for the rule-based baseline** — i.e. the learned model does *not* beat the hand-tuned rules on synthetic data. That is reported as measured, not tuned away; the contribution of the system is the constraint layer, the explanations and the evaluation method, not a claim that the learned model is better.
+Every choice is stored as **both** a `chosen − rejected` sample (label 1) and its mirror (label 0), so the training set contains both classes; accuracy is reported only on a shuffled, stratified held-out split. On the synthetic benchmark (`GET /api/evaluation/ml`, shown on the Research page) the model scores **91.7%, the same as the rule-based baseline**; the earlier version, which started from nothing, scored 87.5%. With simulated riders (`backend/scripts/measure-learning.ts`) it is never below the rules on average after 3 to 40 choices, and a rider who cares about one thing only goes from 59.7% (rules) to 80% after 40 choices. The cost is slower learning for such riders (the earlier version reached 83.7%). It equals the rules on the benchmark; it does not beat them.
 
 ---
 
@@ -622,7 +648,7 @@ These metrics are displayed on the Dashboard page, clearly labelled `isSimulated
 | Crowd levels | Metro: real BMRCL ridership (above). Bus: a synthetic hourly model. Both overridden by authenticated rider reports from the last 90 minutes | `HISTORICAL_DATA` / `DEMO_DATA` / `RECENT_USER_REPORT` |
 | Route geometry | OSRM road geometry for walk/auto legs (walking asks the FOSSGIS **foot** server, so a walk follows footpaths and streets with turn-by-turn steps at about 1.25 m/s); if the router is unreachable, a straight-line fallback. Metro and bus legs follow the road network between stations (a proxy: OSRM has no rail geometry), not the real track | Computed |
 
-**No real-time user location data is ever stored.** Coordinates are only used transiently for route calculation.
+**Locations** are used for planning only and not stored, with two exceptions the rider starts: a saved journey, and a family link, which keeps only the latest position until it ends.
 
 ---
 
@@ -634,7 +660,7 @@ These metrics are displayed on the Dashboard page, clearly labelled `isSimulated
 | Authentication | JWT (HS256, configurable expiry) |
 | Input validation | express-validator on all POST/PUT endpoints |
 | CORS | Restricted to configured `FRONTEND_URL` in production; any `localhost`/`127.0.0.1` origin in development |
-| Rate limiting | `express-rate-limit` — 150 requests / 15 min per IP on all `/api` routes |
+| Rate limiting | `express-rate-limit` — 600 requests / 15 min per IP on all `/api` routes; 80 / 10 min for guest planning and for Fail-Safe Routes; 40 new family links / 10 min |
 | Error messages | Generic messages returned to clients (no stack traces in production) |
 | Secrets | Stored in `.env` — never committed to git |
 
@@ -701,12 +727,12 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 | Limitation | Future Enhancement |
 |-----------|-------------------|
 | The network reaches every one of the 221 listed Bengaluru Urban localities (within 1.2 km of a real stop/station, except Raghuvanahalli, where BMTC's own data has no stop that close; tested in `urbanCoverage.test.ts`), but "every place" means those named localities, not every street. Bus timings come from an unofficial feed whose source app is known to be inaccurate; metro crowding is "typical for the hour" from 2025 RTI data, not live; bus-stop accessibility and bus crowding are synthetic | Use the official BMTC/BMRCL GTFS (and GTFS-Realtime occupancy) once published; field-survey bus stops |
-| ~~Candidate generation is 4 fixed journey patterns, not a path search~~ — **resolved in Phase 6**: a bounded multi-criteria graph search now runs alongside the 4 patterns, with an exact Pareto-dominance filter as the correctness backstop (see §3) | A full k-shortest-paths / RAPTOR implementation remains future work — the current search is explicitly bounded, not exact |
+| ~~Candidate generation is 4 fixed journey patterns, not a path search~~ — **resolved in Phase 6**: a bounded multi-criteria graph search now runs alongside the 4 patterns, with an exact Pareto-dominance filter as the correctness backstop (see §3) | A RAPTOR search over BMTC's whole timetable is built and tested behind `BUS_NETWORK=full`; it finds the earliest arrival, while the default search stays bounded |
 | ~~The benchmark showed 0% difference from both baselines~~ — **resolved in Phase 9**: a rebuilt 22-scenario benchmark now shows genuine disagreement with every baseline (see §18) | Expand the scenario set further (≥50) and curate it against real reported trip pairs rather than hand-picked station names |
 | ~~Missed-connection risk and transfer count were computed but not part of the ranking engine's scoring~~ — **resolved in Phase 7**: both are now 2 of the ranking engine's 9 weighted features | — |
-| ~~Pairwise training samples recorded only the chosen-over-rejected direction~~ — **resolved in Phase 8**: every real choice now stores both directions (balanced 2-class labels); the Phase 8 synthetic benchmark's own accuracy is honestly measured at 87.5% held-out (down from a meaningless fake 100%) | Collect enough *real* user choices to retrain and re-report accuracy on genuine (not synthetic) held-out data |
-| Crowd data is a blend of real user reports and a small synthetic baseline, bucketed into 4 fixed time slots, independent of the journey's planned departure time | Real-time crowd sensors; time-of-departure-aware estimates |
-| Accessibility data is a synthetic prototype dataset (see §12) | Partner with city transit authorities for verified data |
+| ~~Pairwise training samples recorded only the chosen-over-rejected direction~~ — **resolved in Phase 8**: every real choice now stores both directions (balanced 2-class labels); the benchmark's held-out accuracy was then honestly measured at 87.5% (down from a meaningless fake 100%), and is 91.7%, equal to the rules, since the model starts from them | Collect enough *real* user choices to retrain and re-report accuracy on genuine (not synthetic) held-out data |
+| Metro crowding is typical for the hour (BMRCL ridership of 2025), not live; bus crowding is synthetic | Real-time crowd sensors or ticket-gate counts |
+| Bus-stop accessibility is still made up (metro access and lifts come from OpenStreetMap where mapped); on today's network 36.8% of fastest routes are unusable for a wheelchair user, 15.9% counting real data only | The bus-stop survey (`/field/stop`, `docs/field/stops-to-survey.md`) replaces it stop by stop |
 | TransitDNA learns from explicit route choices only | Implicit learning from additional signals (e.g. dwell time, repeat searches) |
 | No real-time transit delays | Integrate GTFS-RT or transit agency delay APIs |
 | Single city demo | Extend to multiple city datasets |
@@ -725,7 +751,7 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 **Q: What makes TransitSwap different from Google Maps?**
 
-> Google Maps primarily optimizes for travel time. TransitSwap scores candidate routes across 9 features — time, cost, walking distance, reliability, accessibility, crowd, weather, missed-connection risk and transfers — with per-mobility-profile hard accessibility constraints, and explains every recommendation in plain language, checked against the actual candidate set before being shown.
+> Google Maps primarily optimizes for travel time. TransitSwap tests every route for what can go wrong and carries the Plan B before the rider leaves (Fail-Safe Routes); it plans for a whole group; and it scores candidate routes across 9 features — time, cost, walking distance, reliability, accessibility, crowd, weather, missed-connection risk and transfers — with per-mobility-profile hard accessibility constraints, and explains every recommendation in plain language, checked against the actual candidate set before being shown.
 
 **Q: How does the Monte Carlo simulation work?**
 
@@ -733,7 +759,7 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 **Q: How does TransitDNA learn user preferences?**
 
-> It trains a Pairwise Logistic Regression model per user: a user's chosen route and each rejected alternative become a 9-dimensional feature-difference sample, and once a user has 5+ samples, batch gradient descent (lr 0.05, 200 iterations, L2 regularization) fits a weight vector predicting which route they'll prefer. I'll also be upfront about the result: both directions of each choice are recorded and accuracy is measured on a held-out split, and on the synthetic benchmark the learned model (about 87.5%) does not beat the rule-based baseline (about 91.7%) — a real finding that I report rather than hide.
+> It trains a Pairwise Logistic Regression model per user: the chosen route and each rejected alternative become a 9-dimensional feature-difference sample, stored in both directions. Training starts from the rules' weights and is pulled towards them, and the result is used only when it predicts the rider's own left-out choices better than the rules do. On the synthetic benchmark it equals the rules (91.7%); it does not beat them, and we say so.
 
 **Q: What happens if MongoDB is down?**
 
@@ -749,15 +775,15 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 **Q: Is your evaluation against real users?**
 
-> No. The benchmark uses 5 deterministic demo scenarios comparing the ranking engine against two algorithmic baselines (shortest time, lowest cost), clearly labelled `isSimulatedBenchmark: true`. No user study was conducted.
+> No. The benchmark compares the ranking engine with five simpler planners on 22 scenarios, clearly labelled `isSimulatedBenchmark: true`, and the accessibility and Plan B studies use simulated trips. The kit for a user study is ready (`docs/user-study/`); the Research page shows results only once there are some.
 
 **Q: If the ranker ignores the Monte Carlo risk score, what's the point of computing it?**
 
-> Right now its value is purely informational — it's shown to the user on every route (and used to rank Smart Departure offset candidates against each other), but it doesn't change which route is ranked first. That's a known gap, not a hidden one: making it a real ranking feature is the immediate next step, sequenced after expanding the transit dataset enough that candidate sets actually have a risk/time trade-off to resolve.
+> It no longer ignores it: since Phase 7, missed-connection risk and the number of changes are two of the nine ranking features, and a regression test checks that a riskier route ranks lower when all else is equal.
 
 **Q: Your benchmark shows 100% agreement with the shortest-time baseline — doesn't that mean the multi-criteria engine adds nothing?**
 
-> On these specific 5 scenarios it does still agree with shortest-time every time — but after the Phase 5 network expansion it now disagrees with the lowest-cost baseline on 2 of 5, which it didn't before. That's a real, if small, signal that a richer network starts giving the ranker genuine trade-offs to resolve. The remaining 100% agreement with shortest-time has a concrete, explainable cause: most of these candidate sets still have at most one route that isn't Pareto-dominated by another, since candidate generation is still 4 fixed journey patterns, not a path search (that's the next phase of work, not a property of the ranker itself).
+> That was an early version with 5 scenarios. The rebuilt benchmark (22 scenarios, §18) agrees with the shortest-time planner on 86%, with the cheapest on 32%. For a rider without special needs, agreeing with the fastest route most of the time is expected; the differences appear when the rules of a profile apply.
 
 ---
 

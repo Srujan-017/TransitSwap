@@ -55,6 +55,7 @@ export const en = {
   "plan.swapPlaces": "Swap origin and destination",
   "plan.leaveNow": "Leave now",
   "plan.departAt": "Depart at",
+  "plan.nightNote": "The metro and most buses are not running at this hour. Use Depart at to plan for a time when they are.",
   "plan.date": "Date",
   "plan.time": "Time",
   "plan.accessibilityProfile": "Accessibility Profile",

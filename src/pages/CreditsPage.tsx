@@ -23,6 +23,8 @@ const DATA_SOURCES = [
   { name: "Flood-prone places", by: "BBMP Storm Water Drain department, list of vulnerable points 2020-21 (published by Citizen Matters)", href: "https://citizenmatters.in/bengaluru-rain-flooding-stormwater-drains-vulnerable-areas-list-46205", note: "191 places where water collects in heavy rain (58 severe), with BBMP's own position and radius. Used only in rain. From 2020: some have been fixed since, and it is not live. Riders' flood reports add what is happening now." },
   { name: "Kannada names", by: "BMTC stop translations (community GTFS feed) and OpenStreetMap name:kn", href: "https://github.com/Vonter/bmtc-gtfs", note: "Official Kannada names of all 217 BMTC stops and the 88 metro stations. ODbL 1.0." },
   { name: "Localities", by: "OpenStreetMap via Nominatim", href: "https://nominatim.org/", note: "Names and centres of 221 Bengaluru Urban localities. ODbL." },
+  { name: "Walking and road paths", by: "OSRM, on servers run by FOSSGIS", href: "https://routing.openstreetmap.de/about.html", note: "Paths and distances for walks, autos and cabs, from OpenStreetMap roads. Common trips are saved in the project. ODbL." },
+  { name: "Lines on the map", by: "BMTC GTFS feed and OpenStreetMap", href: "https://www.openstreetmap.org/copyright", note: "The road each bus follows and the metro track. ODbL 1.0." },
   { name: "Road speeds", by: "TomTom Traffic Index 2025 (Bengaluru)", href: "https://www.tomtom.com/traffic-index/bengaluru-traffic/", note: "How fast autos and cabs move: 14.6 km/h in the morning rush, 13.2 km/h in the evening rush, 16.6 km/h on average. Night and shoulder-hour speeds are assumptions." },
 ]
 

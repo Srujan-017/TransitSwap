@@ -25,7 +25,7 @@
     "transfers": 5
   },
   "isSimulatedBenchmark": true,
-  "benchmarkDisclaimer": "SIMULATED PROTOTYPE BENCHMARK — evaluated against 22 scenarios built from real Namma Metro/BMTC station and stop names across all 3 metro lines, both interchanges, bus-only and mixed-mode corridors. Not a real-world measurement. Does not claim superiority over live navigation systems. Compares the TransitSwap multi-criteria engine against 5 baselines (shortest-time, lowest-cost, least-walking, fewest-transfers, seeded-random) and reports a 6-feature ablation's per-feature decision-change rate.",
+  "benchmarkDisclaimer": "SIMULATED PROTOTYPE BENCHMARK — evaluated against 22 scenarios built from real Namma Metro/BMTC station and stop names across three of the four metro lines, both interchanges, bus-only and mixed-mode corridors. Not a real-world measurement. Does not claim superiority over live navigation systems. Compares the TransitSwap multi-criteria engine against 5 baselines (shortest-time, lowest-cost, least-walking, fewest-transfers, seeded-random) and reports a 6-feature ablation's per-feature decision-change rate.",
   "scenarioDatasetNote": "Each scenario's origin/destination is a real named station/stop from transitData.ts, offset by a deterministic 180-390m 'nearby address' (see nearbyAddress() in evaluationService.ts) rather than the exact station coordinate used before Phase 9 — this was necessary to avoid the 0m-walk degenerate path (PROJECT_MASTER_PLAN.md §13) that made every pre-Phase-9 scenario trivial. These are curated, labelled demo addresses, not live-geocoded real street addresses.",
   "evaluatedAt": "2026-12-04T09:53:10.316Z",
   "scenarios": [

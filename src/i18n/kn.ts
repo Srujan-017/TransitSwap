@@ -60,6 +60,7 @@ export const kn: Record<TextKey, string> = {
   "plan.swapPlaces": "ಆರಂಭ ಮತ್ತು ಗಮ್ಯವನ್ನು ಅದಲುಬದಲು ಮಾಡಿ",
   "plan.leaveNow": "ಈಗಲೇ ಹೊರಡಿ",
   "plan.departAt": "ಹೊರಡುವ ಸಮಯ",
+  "plan.nightNote": "ಈ ಸಮಯದಲ್ಲಿ ಮೆಟ್ರೋ ಮತ್ತು ಹೆಚ್ಚಿನ ಬಸ್‌ಗಳು ಓಡುವುದಿಲ್ಲ. ಅವು ಓಡುವ ಸಮಯಕ್ಕೆ ಯೋಜಿಸಲು \"ಹೊರಡುವ ಸಮಯ\" ಬಳಸಿ.",
   "plan.date": "ದಿನಾಂಕ",
   "plan.time": "ಸಮಯ",
   "plan.accessibilityProfile": "ಪ್ರವೇಶಾರ್ಹತೆ ಪ್ರೊಫೈಲ್",

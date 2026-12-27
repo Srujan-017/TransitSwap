@@ -1,51 +1,49 @@
-# TransitSwap — Demo Script (about 10 minutes)
+# TransitSwap: Demo Script (about 10 minutes)
 
-Live site: <https://transit-swap.vercel.app> · Demo login: on the sign-in page press **Fill in the demo account** (`demo@transitswap.app` / `Demo@1234`).
-Everything below was rehearsed against the redesigned interface (UI redesign Phases 0–10).
+Live site: <https://transit-swap.vercel.app>. Planning needs no sign-in. For step 9, press **Fill in the demo account** on the sign-in page (`demo@transitswap.app` / `Demo@1234`).
+
+If the internet or the server fails, change to the laptop copy or the video: see [exam-day.md](exam-day.md).
 
 ## Before you start (5 minutes earlier)
 
-1. **Wake the backend.** The free host sleeps when idle and the first request can take about 30 s (measured: 33 s). The site now asks for the backend's health page as soon as it opens, but do not rely on that for a demonstration: open <https://transitswap-backend.onrender.com/api/health> in a spare tab and wait for `"database":"connected"`. (`docs/demo/keep-warm.workflow.yml.example` is an optional GitHub workflow that pings it every 10 minutes; copy it to `.github/workflows/` to use it.)
-2. Open the site in one browser window, signed out. Close other tabs. **Zoom to 100 %** (the live-navigation screen is designed for a window at least 700 px high; a laptop in full screen is ideal).
-3. Press **F5 once** so the page and its photographs are fresh in the cache. **Rehearse each demo trip once** (press it, Find Routes) a few minutes before you start: the road legs are fetched from free public servers and kept for six hours, so the real demonstration is instant and shows walking along real streets.
-4. **You do not need to type any place names.** Plan Trip has four **"Try a demo trip"** buttons; they work without the place-search service, so a slow or rate-limited network cannot break the demonstration.
+1. **Wake the backend.** The free host sleeps when idle, and the first request can take about 30 s. Open <https://transitswap-backend.onrender.com/api/health> and wait for `"database":"connected"`.
+2. Open the site signed out, at 100% zoom. A laptop in full screen is ideal.
+3. Plan **Silk Board → Majestic** once, so everything after it is quick.
 
 ## Say this first (30 seconds)
 
-> "TransitSwap plans Bengaluru metro, bus, auto and walking journeys. Three things up front: the transit, accessibility and crowd data are **synthetic demonstration data**; the benchmark numbers are **simulated**, not measured on real riders; and I have **not run a user study**. Everything you will see is computed by the real engine on that demonstration network."
+> "Map apps find the fastest route. For a wheelchair user or a grandmother, that route may have no lift, and nobody tells you what to do when the bus doesn't come. TransitSwap removes the routes you can't use, then works out a Plan B before you leave. Buses, stations, fares, train crowding and flood-prone places are **real public data**. Bus-stop accessibility and bus crowding are **made up until our survey is done**, and the app labels them. The studies are **simulated trips**, not real riders."
 
 ## Flow
 
 | # | Do | What to point out |
 |---|---|---|
-| 1 | Land on the home page. Scroll slowly past "How it works" and the six photo tiles. Click **Sign in**, press **Fill in the demo account**, then **Sign in**. | Real photographs, each credited on `/credits`. The seven travel profiles and their rules in plain words, and "1,680 route checks, 0 rule violations". Demo credentials are on the page itself. |
-| 2 | **Dashboard.** Walk the page top to bottom without clicking. | Greeting over a photo and the one search bar; **TransitDNA** weights as bars (with the honest note when nothing has been learned yet); recent journeys with mode chips; travel statistics computed from real saved journeys; "Simulated Benchmark" labels. The transit hubs and saved places open Plan Trip with that place already chosen. |
-| 3 | **Plan Trip.** Press the demo trip **Hoodi → MG Road**, then **Find Routes**. | Map and journey panel side by side. Ranked candidates as route cards: big duration, fare, the coloured bar of legs (same colours as the map), "Why recommended" tags (only shown when true for this candidate set), arrival prediction interval and Monte Carlo missed-connection risk, "Demo data" labels. Pick another card: the green **Start Journey** button moves under the selected one. |
-| 4 | Same trip, press the **Wheelchair** profile, **Find Routes** again. | A route is still recommended, and a collapsed note says "N other routes were excluded for your Wheelchair profile". Open it: *Indiranagar Metro is explicitly not wheelchair accessible*, *Trinity Metro is marked not accessible*. This is the headline: unusable routes are removed **before** ranking and every exclusion has a typed reason. *(Checked by the end-to-end test `demo-trips.spec.ts`.)* |
-| 5 | Open **Date and time** (Depart at), pick a **weekday** (for example Monday 16 Nov 2026 — not a Saturday or Sunday), time `08:30`, search again with Wheelchair. | The **crowd rule**: MG Road has a HIGH reading around 08:00, so the only candidate is excluded and the page says that three routes existed and why each was ruled out (two for stations, one for crowd). Change the time to `14:30` and search again: the route comes back — crowd data only covers the hours around each reading, and only on the day type it was recorded for. *(Checked on the live site: weekday 08:30 → no route; weekday 14:30, weekday 21:36 and Saturday 08:30 → one route.)* |
-| 6 | Press the demo trip **Silk Board → Majestic** (reload `/plan` first so the buttons are back), **Find Routes**, open **Step-by-step journey**. | **Bus number badges** ("Bus 356"), direction ("Towards …"), next departures and arrival time, per-leg crowd, "Change to the Green Line at RV Road Metro". Buses are from a demonstration timetable and the page says so. |
-| 7 | Press **Start Journey**. On a laptop the screen splits: a panel with the next instruction, arrival time and every step of the journey, and a large live map. Press **Simulate journey**; try **10×** and **60×**; then **Go off route**. | Google-Maps-style banner (distance, instruction, "Then …"), voice guidance toggle, arrival estimate. **Go off route** triggers **Rerouting…** and a new route. A bus or metro position is **not** live-tracked and the screen says so ("About live tracking"). The banner turns green on arrival; **Done** returns. |
-| 8 | **Save Journey** (before exiting navigation if needed), open **History**, expand the journey, give 4 stars, **Submit Feedback**. | Journeys are grouped by day; the feedback feeds TransitDNA learning (after 5 recorded choices a per-user model is trained). **Profile** shows the learned weights and **Reset Learned Weights**. |
-| 9 | **Research** page. | The route-ranking benchmark is **pre-computed**, so it appears instantly: agreement with 5 baseline planners, the ablation (which feature changes the decision), speed. Say the honest part: the learned model scores about **87.5 % vs 91.7 % for the rule baseline** on the synthetic benchmark — it does not beat the rules. |
-| 10 | (Optional, needs an admin account) **Admin → Accessibility**: mark a lift broken at a station on your route, search as Wheelchair, then **restore the lift**. | Operator edits take effect on the next query; forms open in dialogs. **Always restore afterwards.** |
+| 1 | Open **Plan Trip**. In **Say or type your trip**, type *Take me to Majestic with my grandmother*. Read "I understood", then press **Fill the form**. | Works in English and Kannada, spoken or typed. Fixed rules in the browser, no outside AI service. Nothing is filled in until you agree. |
+| 2 | Press the demo trip **Silk Board → Majestic**, then **Find Routes**. | A clear first answer, with the reasons one tap away. Real bus number, timetable, metro fare and train crowding. |
+| 3 | On the first card, open the Plan B panel (**If something goes wrong**). Then do the same on the 360-K bus card. | **The main idea.** Each route is tested before you leave: the bus doesn't come, heavy rain starts, a lift you need is broken. Each has a time to act and what to do. |
+| 4 | Tap **Swap** on the bus route, then **My bus didn't come**. | It plans again without that bus and says what changed in minutes and rupees. |
+| 5 | Open **Demo options → Heavy rain** and search again. | The metro is first. The bus is lower down, with its flood warning and 10 minutes added (our assumption). The flood-prone places are BBMP's own list. |
+| 6 | Open **Travelling together**, add **Senior** and **Baby in a stroller**, search again. Open the group's rules. | One route that suits everyone. Each rule says who it is for, and the fare is for the whole group. |
+| 7 | Press **Start Journey**, then **Simulate journey** at 10×. Press **Share**. | Step-by-step guidance with voice. The family link needs no account to follow, keeps only the latest position, and ends by itself. |
+| 8 | Open the **Accessibility map** (**For judges** menu). Tap an area, then Majestic's lift. | All 221 localities. The middle fare to Majestic is Rs 325 for a wheelchair user and Rs 60 for others (cab fares are estimates). 123 areas need Majestic's lift. |
+| 9 | **For judges → Research** (sign in with the demo account). | With Plan B, a wheelchair user on public transport gets through 184 of 202 simulated problems instead of 67. Say the honest parts too: 36.8% of fastest routes are unusable for a wheelchair user, but only 15.9% on real data alone; and the learned model **equals** the rules (91.7%), it does not beat them. |
+| 10 | If there is time: **For judges → Demo Lab**. | Ten experiments on the real planner: one trip for ten profiles, a broken lift, TransitDNA learning a simulated rider. |
 
-If someone asks about accessibility of the app itself (30 seconds): press **Tab** once on any page — the first stop is "Skip to main content"; the place search works with the arrow keys and Enter; Lighthouse accessibility is **100** on the pages measured and an axe-core scan of **87 screens** at phone, tablet and laptop widths has **0 findings**. It has not been tested with a screen reader or on real phones.
+If a judge asks about the app's own accessibility: press **Tab** once on any page, and the first stop is "Skip to main content". A scan of **123 screens** at phone, tablet and laptop widths found **0 problems**. It has not been tested with a screen reader or on many real phones.
 
 ## Close (30 seconds)
 
-> "Constraints first, ranking second: a route a rider cannot use is never shown as a recommendation, and every exclusion explains itself. On 520 simulated trips, a fastest-route planner would have given wheelchair users an unusable route on 35.6 % of trips; TransitSwap never does. Limitations: synthetic data, simulated benchmark, no user study — all stated up front."
+> "First remove what the rider can't use, then rank the rest, then prepare for what can go wrong. What is still missing: surveyed bus stops, logged rides and a study with real riders. The forms for all three are already in the app."
 
-## Known dead ends — and what to do
+## If something goes wrong
 
-| Problem | Fix |
+| Problem | What to do |
 |---|---|
-| First request is very slow | Backend was asleep; wait, then retry once. |
-| Search box shows no suggestions | Nominatim rate limit or slow network: use a **demo trip** button, a saved destination, or click the map ("What's here?") to set a point. |
-| The demo trip buttons are missing | They show only while no start or destination is chosen. Reload `/plan`. |
-| A wheelchair search returns no route on a weekday morning | That is the crowd rule working (MG Road, Majestic and a few other stations have HIGH readings around 08:00–09:00; others around 18:00). Show the reasons list, then change the time. |
-| A trip far outside Bengaluru | "Outside the demo network" message — the dataset covers one corridor, not the whole city. |
-| Voice is silent | Browser blocked speech or is muted; the text instruction on screen is the same; say so. |
-| The live-navigation map looks small | The window is very short: it uses the full screen, so press F11 or zoom out once (Ctrl and minus). On a laptop the map takes everything beside the side panel. |
-| Photographs look blurry or show only grey | The browser kept an old answer; hard-reload once (Ctrl+Shift+R). The site now versions its picture URLs so this should not happen after the first load. |
-| A walking leg shows **Approximate path** or a straight line | The free road-routing servers were busy or slow (they are rate-limited). Wait about a minute and search the same trip again; once a leg has been fetched it is kept for six hours, so a rehearsal a few minutes before the demonstration warms every demo trip. |
-| Admin step | Skip if you have no admin account (see the note in `PHASE_15_VERIFICATION.md`). Never leave a lift marked broken. |
+| The first request is slow | The backend was asleep. Wait, or change to the laptop copy. |
+| Place search is slow | Metro stations, bus stops and 221 areas are found without internet. Use one of those, or a demo trip. |
+| The demo trip buttons are missing | They show only while no start or destination is chosen. Reload Plan Trip. |
+| The microphone does nothing | The room is noisy or the browser has no speech recognition. Type the sentence instead. |
+| "Weather unavailable" | The weather service did not answer. The app never invents weather; choose a demo condition instead. |
+| A line says **estimated** | The free road router did not answer for that leg, so distance and time are worked out from the straight line. Search again after a minute. |
+| Plan B "could not be checked" | The route itself is fine. Search again. |
+| A place outside Bengaluru | The data covers Bengaluru Urban only. Say so. |
