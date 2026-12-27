@@ -1,0 +1,252 @@
+{
+  "note": "Written by backend/scripts/measure-fail-safe.ts. Simulated failures on simulated roads, each counted equally: not how often they happen.",
+  "measuredOn": "2026-12-27",
+  "sampledTrips": 200,
+  "departure": "a Monday at 8:45 AM",
+  "withinMinutes": 15,
+  "riders": [
+    {
+      "profile": "standard",
+      "any": {
+        "trips": 200,
+        "fastest": {
+          "tested": 216,
+          "stick": 215,
+          "planB": 215,
+          "byKind": {
+            "bus_no_show": {
+              "tested": 16,
+              "stick": 15,
+              "planB": 15
+            },
+            "heavy_rain": {
+              "tested": 200,
+              "stick": 200,
+              "planB": 200
+            }
+          }
+        },
+        "dependable": {
+          "tested": 217,
+          "stick": 216,
+          "planB": 217,
+          "byKind": {
+            "bus_no_show": {
+              "tested": 17,
+              "stick": 16,
+              "planB": 17
+            },
+            "heavy_rain": {
+              "tested": 200,
+              "stick": 200,
+              "planB": 200
+            }
+          },
+          "changedTrips": 1,
+          "extraMinutesMean": 2
+        }
+      },
+      "publicTransport": {
+        "trips": 191,
+        "fastest": {
+          "tested": 283,
+          "stick": 268,
+          "planB": 282,
+          "byKind": {
+            "bus_no_show": {
+              "tested": 92,
+              "stick": 82,
+              "planB": 91
+            },
+            "heavy_rain": {
+              "tested": 191,
+              "stick": 186,
+              "planB": 191
+            }
+          }
+        },
+        "dependable": {
+          "tested": 284,
+          "stick": 269,
+          "planB": 284,
+          "byKind": {
+            "bus_no_show": {
+              "tested": 93,
+              "stick": 83,
+              "planB": 93
+            },
+            "heavy_rain": {
+              "tested": 191,
+              "stick": 186,
+              "planB": 191
+            }
+          },
+          "changedTrips": 1,
+          "extraMinutesMean": 2
+        }
+      }
+    },
+    {
+      "profile": "senior",
+      "any": {
+        "trips": 200,
+        "fastest": {
+          "tested": 218,
+          "stick": 200,
+          "planB": 217,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 200,
+              "stick": 200,
+              "planB": 199
+            },
+            "lift_broken": {
+              "tested": 18,
+              "stick": 0,
+              "planB": 18
+            }
+          }
+        },
+        "dependable": {
+          "tested": 218,
+          "stick": 200,
+          "planB": 217,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 200,
+              "stick": 200,
+              "planB": 199
+            },
+            "lift_broken": {
+              "tested": 18,
+              "stick": 0,
+              "planB": 18
+            }
+          },
+          "changedTrips": 0,
+          "extraMinutesMean": 0
+        }
+      },
+      "publicTransport": {
+        "trips": 145,
+        "fastest": {
+          "tested": 175,
+          "stick": 145,
+          "planB": 175,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 145,
+              "stick": 145,
+              "planB": 145
+            },
+            "lift_broken": {
+              "tested": 30,
+              "stick": 0,
+              "planB": 30
+            }
+          }
+        },
+        "dependable": {
+          "tested": 175,
+          "stick": 145,
+          "planB": 175,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 145,
+              "stick": 145,
+              "planB": 145
+            },
+            "lift_broken": {
+              "tested": 30,
+              "stick": 0,
+              "planB": 30
+            }
+          },
+          "changedTrips": 0,
+          "extraMinutesMean": 0
+        }
+      }
+    },
+    {
+      "profile": "wheelchair",
+      "any": {
+        "trips": 200,
+        "fastest": {
+          "tested": 241,
+          "stick": 200,
+          "planB": 224,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 200,
+              "stick": 200,
+              "planB": 198
+            },
+            "lift_broken": {
+              "tested": 41,
+              "stick": 0,
+              "planB": 26
+            }
+          }
+        },
+        "dependable": {
+          "tested": 229,
+          "stick": 200,
+          "planB": 221,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 200,
+              "stick": 200,
+              "planB": 198
+            },
+            "lift_broken": {
+              "tested": 29,
+              "stick": 0,
+              "planB": 23
+            }
+          },
+          "changedTrips": 9,
+          "extraMinutesMean": 3.3
+        }
+      },
+      "publicTransport": {
+        "trips": 67,
+        "fastest": {
+          "tested": 202,
+          "stick": 67,
+          "planB": 184,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 67,
+              "stick": 67,
+              "planB": 67
+            },
+            "lift_broken": {
+              "tested": 135,
+              "stick": 0,
+              "planB": 117
+            }
+          }
+        },
+        "dependable": {
+          "tested": 202,
+          "stick": 67,
+          "planB": 187,
+          "byKind": {
+            "heavy_rain": {
+              "tested": 67,
+              "stick": 67,
+              "planB": 67
+            },
+            "lift_broken": {
+              "tested": 135,
+              "stick": 0,
+              "planB": 120
+            }
+          },
+          "changedTrips": 3,
+          "extraMinutesMean": 4.3
+        }
+      }
+    }
+  ]
+}

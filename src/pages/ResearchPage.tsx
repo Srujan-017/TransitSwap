@@ -7,9 +7,11 @@ import StatTile from "../components/ui/StatTile"
 import Skeleton from "../components/ui/Skeleton"
 import benchmarkSnapshot from "../data/benchmarkSnapshot.json"
 import accessibilityStudy from "../data/accessibilityStudy.json"
+import failSafeStudy from "../data/failSafeStudy.json"
 import userStudy from "../data/userStudy.json"
 import RideAccuracyCard from "../components/research/RideAccuracyCard"
 import UserStudyCard, { type UserStudy } from "../components/research/UserStudyCard"
+import FailSafeCard, { type FailSafeStudy } from "../components/research/FailSafeCard"
 import AccessibilityStudyCard from "../components/research/AccessibilityStudyCard"
 import BenchmarkSummary from "../components/research/BenchmarkSummary"
 import {
@@ -44,6 +46,7 @@ export default function ResearchPage() {
       <RideAccuracyCard />
       <UserStudyCard data={userStudy as UserStudy | null} />
       <MLStatusCard />
+      <FailSafeCard data={failSafeStudy as FailSafeStudy} />
       <AccessibilityStudyCard data={accessibilityStudy} />
       <RouteBenchmarkCard />
       <MLBenchmarkCard />

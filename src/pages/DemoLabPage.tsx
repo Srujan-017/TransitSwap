@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { FlaskConical, MapPinned, Users, CloudRain, Clock, Accessibility, Brain, Database, Loader2, AlertTriangle, Shuffle, Waves } from "lucide-react"
+import { FlaskConical, MapPinned, Users, CloudRain, Clock, Accessibility, Brain, Database, Loader2, AlertTriangle, LifeBuoy, Shuffle, Waves } from "lucide-react"
 import PageHeader from "../components/ui/PageHeader"
 import CompareProfiles from "../components/multimodal/CompareProfiles"
 import WeatherEffect from "../components/multimodal/WeatherEffect"
 import CrowdCurve from "../components/multimodal/CrowdCurve"
+import FailSafePanel from "../components/multimodal/FailSafePanel"
 import { multimodalService } from "../services/multimodalService"
 import { demoLabService, type CoverageData, type DemoPlan, type LearningLabResult, type Place } from "../services/demoLabService"
-import type { MultimodalRoute, SwapInfo, WeatherMode } from "../types/multimodal"
+import type { FailSafeReport, MultimodalRoute, SwapInfo, WeatherMode } from "../types/multimodal"
 import { contextFor } from "../components/multimodal/SwapSheet"
 
 // ── Trips the experiments run on (real Bengaluru places) ─────────────────────
@@ -103,6 +104,7 @@ export default function DemoLabPage() {
   const swapLab = useRun<{ before: DemoPlan; reason: string; planB: { routes: MultimodalRoute[]; swap: SwapInfo } }>()
   const together = useRun<{ solo: DemoPlan; group: DemoPlan }>()
   const monsoon = useRun<{ clear: DemoPlan; rain: DemoPlan }>()
+  const failSafe = useRun<{ route: MultimodalRoute; report: FailSafeReport }>()
   const wetBus = monsoon.data?.rain.routes.slice(1).find((r) => r.floodWarnings?.some(severeOnBus))
 
   useEffect(() => { void coverage.run(() => demoLabService.coverage()) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -327,6 +329,24 @@ export default function DemoLabPage() {
               </ul>
             )}
             <p className="text-xs text-navy-500">Source: BBMP Storm Water Drain department, list of vulnerable points 2020-21 (via Citizen Matters). It says where water collects, not where it is collecting now.</p>
+          </div>
+        )}
+      </Card>
+
+      <Card icon={<LifeBuoy className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="10. Fail-Safe Routes: a Plan B before you leave"
+        what="Every route is tested before the rider sets out: what if the bus doesn't come, a lift the rider needs is broken, or heavy rain starts? For each one the planner says when to give up waiting, what to do instead and when that arrives. The failures are simulated; the plans are real ones.">
+        <Chip disabled={failSafe.loading} onClick={() => void failSafe.run(async () => {
+          const silk = P("Silk Board Junction", 12.9172, 77.6232), majestic = P("Majestic Kempegowda Bus Station", 12.9767, 77.5713)
+          const opts = { profile: "standard", departureTime: `${DAY}T08:45`, weather: "clear" as WeatherMode }
+          const { routes } = await demoLabService.plan(silk, majestic, opts)
+          const route = routes.find((r) => r.segments.some((s) => s.mode === "bus")) ?? routes[0]
+          return { route, report: await multimodalService.failSafe({ ...opts, origin: { ...silk, address: silk.name }, destination: { ...majestic, address: majestic.name } }, route) }
+        })}>Run: Silk Board → Majestic, 8:45 AM</Chip>
+        <Status loading={failSafe.loading} error={failSafe.error} />
+        {failSafe.data && (
+          <div className="space-y-3 text-sm">
+            <div className="rounded-lg bg-navy-50 p-3"><p className="font-semibold text-navy-900">Your plan</p><p className="mt-1 text-navy-700">{legsOf(failSafe.data.route)}</p><p className="text-xs text-navy-500">{totals(failSafe.data.route)}</p></div>
+            <FailSafePanel check={{ status: "done", report: failSafe.data.report }} />
           </div>
         )}
       </Card>

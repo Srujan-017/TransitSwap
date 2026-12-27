@@ -6,8 +6,9 @@ const plan = vi.fn()
 const coverage = vi.fn()
 const learning = vi.fn()
 const swap = vi.fn()
+const failSafe = vi.fn()
 vi.mock("../services/demoLabService", () => ({ demoLabService: { plan: (...a: unknown[]) => plan(...a), coverage: () => coverage(), learning: (...a: unknown[]) => learning(...a), swap: (...a: unknown[]) => swap(...a) } }))
-vi.mock("../services/multimodalService", () => ({ multimodalService: { compareProfiles: vi.fn().mockResolvedValue({ rows: [], distinctBestRoutes: 0 }) } }))
+vi.mock("../services/multimodalService", () => ({ multimodalService: { compareProfiles: vi.fn().mockResolvedValue({ rows: [], distinctBestRoutes: 0 }), failSafe: (...a: unknown[]) => failSafe(...a) } }))
 
 import DemoLabPage from "./DemoLabPage"
 
@@ -106,5 +107,15 @@ describe("DemoLabPage", () => {
     expect(screen.getByText(/Silk Board junction: BBMP list of flood-vulnerable places/)).toBeInTheDocument()
     expect(screen.getByText(/The bus stays on the list.*Hosur Road.*10 minutes/)).toBeInTheDocument()
     expect(screen.getByText(/It says where water collects, not where it is collecting now/)).toBeInTheDocument()
+  })
+
+  it("experiment 10 works out the Plan B for the bus route, before anything goes wrong", async () => {
+    plan.mockResolvedValue({ routes: [route([{ mode: "auto", from: "A", to: "B" }]), route([{ mode: "bus", from: "Madivala", to: "Majestic", number: "360-K" }])], excludedRoutes: [], profileRules: [] })
+    failSafe.mockResolvedValue({ tested: 1, survived: 1, withinMinutes: 15, plans: [{ kind: "bus_no_show", legIndex: 0, routeNumber: "360-K", decideAtIso: "2026-12-28T03:22:00.000Z", action: "wait_next", nextBusAtIso: "2026-12-28T03:25:00.000Z", arriveAtIso: "2026-12-28T04:11:00.000Z", extraMinutes: 9, survives: true }] })
+    setup()
+    fireEvent.click(screen.getByRole("button", { name: "Run: Silk Board → Majestic, 8:45 AM" }))
+    expect(await screen.findByText("Holds up in 1 of 1 problem")).toBeInTheDocument()
+    expect(screen.getByText(/If bus 360-K hasn't come by/)).toBeInTheDocument()
+    expect(failSafe.mock.calls[0][1].segments[0].mode).toBe("bus")
   })
 })

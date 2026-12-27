@@ -136,7 +136,9 @@ const ALL_ENTRIES = [
   "src/__tests__/api/fieldRides.test.ts",
   "src/__tests__/api/stopSurveys.test.ts",
   "src/__tests__/failSafe.test.ts",
+  "src/__tests__/failSafeStudy.test.ts",
   "src/__tests__/api/failSafe.test.ts",
+  "src/__tests__/planDatabase.test.ts",
 ]
 
 const args = process.argv.slice(2)
