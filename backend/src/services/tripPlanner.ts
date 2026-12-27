@@ -2,7 +2,7 @@ import mongoose from "mongoose"
 import { User } from "../models/User"
 import { accessibilityService } from "./accessibilityService"
 import { crowdService } from "./crowdService"
-import { multimodalService } from "./multimodalService"
+import { METRO_IN_RAIN_MAX_SLOWDOWN, multimodalService } from "./multimodalService"
 import { assessWeather, BAD_WEATHER_MAX_WALK_M, calculateWeatherImpact, weatherService, type WeatherAssessment } from "./weatherService"
 import { reliabilityService } from "./reliabilityService"
 import { transitDnaService } from "./transitDnaService"
@@ -16,7 +16,7 @@ import {
   seatLikelihood, stationNeedVerdict, type PolicyProfile, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict,
 } from "./profilePolicy"
 import { groupFare, mergePolicies, normaliseTravellers, type GroupRule } from "./groupPolicy"
-import { applyMonsoon, type MonsoonReport } from "./floodService"
+import { applyMonsoon, describeMonsoon, FLOOD_AVOID_MAX_EXTRA_MIN, floodPlace, preferFloodFree, spotsFirstAvoids, type FloodConditions, type MonsoonReport } from "./floodService"
 import { kannadaNameFor } from "../data/transitData"
 import { floodReportService } from "./floodReportService"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
@@ -73,6 +73,9 @@ interface ProfileSelection {
   crowd: Map<string, RouteCrowdSummary>
   excludedRoutes: ExcludedRouteSummary[]
   suitableCount: number
+  monsoon: MonsoonReport
+  /** The first route is first because it avoids flooding, not because of the profile's own order. */
+  movedForWater: boolean
 }
 
 /**
@@ -86,6 +89,7 @@ async function selectForProfile(
   policy: ProfilePolicy,
   travelTime: Date,
   badWeather: boolean,
+  flood: FloodConditions,
   memberProfiles: PolicyProfile[] = [policy.profile],
 ): Promise<ProfileSelection> {
   const generated = await multimodalService.generateRoutes(body, { pool: true, badWeather })
@@ -153,18 +157,36 @@ async function selectForProfile(
     throw new AppError(NO_ACCESSIBLE_ROUTE_MESSAGE, 404, { excludedRoutes: dedupeExcluded(excludedAll) })
   }
 
+  // Monsoon mode, before the best three are picked: flooded time counts, and a route through a confirmed flood or on foot
+  // through a severe spot goes when another suitable one avoids it.
+  const wet = applyMonsoon(suitable.map((entry) => entry.route), flood.raining, flood.reports)
+  if (wet.report.active) {
+    const entryOf = new Map(suitable.map((entry) => [entry.route.id, entry]))
+    suitable.length = 0
+    for (const route of wet.routes) {
+      const entry = entryOf.get(route.id)!
+      suitable.push({ ...entry, route, key: fitKey(route, entry.crowd.level, policy, { seatLikely: entry.seat.likely, stationPenalty: entry.stations.penalty }) })
+    }
+  }
+  // Staying dry is worth up to FLOOD_AVOID_MAX_EXTRA_MIN; a longer detour has to be better in some other way too.
+  const worthIt = (wetter: MultimodalRoute, drier: MultimodalRoute) => drier.totalDurationSeconds <= wetter.totalDurationSeconds + FLOOD_AVOID_MAX_EXTRA_MIN * 60
+  const severeSpots = (route: MultimodalRoute) => new Set((route.floodWarnings ?? []).filter((w) => w.severity === "severe").map((w) => w.spotId)).size
+
   // Never offer a route that another suitable one beats on time, fare, walking AND crowd — e.g. an
   // auto -> metro -> auto that is slower and dearer than a plain auto.
   const crowdRank = (level?: string) => (level === "HIGH" ? 2 : level === "MEDIUM" ? 1 : 0)
   const beats = (a: (typeof suitable)[number], b: (typeof suitable)[number]) => {
     const noWorse =
       a.route.totalDurationSeconds <= b.route.totalDurationSeconds && a.route.totalFare <= b.route.totalFare &&
-      a.route.totalWalkingMeters <= b.route.totalWalkingMeters && crowdRank(a.crowd.level) <= crowdRank(b.crowd.level)
+      a.route.totalWalkingMeters <= b.route.totalWalkingMeters && crowdRank(a.crowd.level) <= crowdRank(b.crowd.level) &&
+      (severeSpots(a.route) <= severeSpots(b.route) || !worthIt(a.route, b.route))
     const better =
       a.route.totalDurationSeconds < b.route.totalDurationSeconds || a.route.totalFare < b.route.totalFare ||
-      a.route.totalWalkingMeters < b.route.totalWalkingMeters || crowdRank(a.crowd.level) < crowdRank(b.crowd.level)
+      a.route.totalWalkingMeters < b.route.totalWalkingMeters || crowdRank(a.crowd.level) < crowdRank(b.crowd.level) ||
+      severeSpots(a.route) < severeSpots(b.route)
     return noWorse && better
   }
+  const allSuitable = [...suitable]
   const undominated = suitable.filter((entry) => !suitable.some((other) => other !== entry && beats(other, entry)))
   suitable.length = 0
   suitable.push(...undominated)
@@ -175,7 +197,13 @@ async function selectForProfile(
     const core = coreSignature(entry.route)
     if (!bestPerOption.has(core)) bestPerOption.set(core, entry)
   }
-  const chosen = [...bestPerOption.values()].slice(0, MAX_OPTIONS_SHOWN)
+  let chosen = [...bestPerOption.values()].slice(0, MAX_OPTIONS_SHOWN)
+  const firstByRules = chosen[0].route
+  if (wet.report.active) {
+    let shown = preferFloodFree([...bestPerOption.values()].map((entry) => entry.route)).slice(0, MAX_OPTIONS_SHOWN)
+    if (flood.raining) shown = withMetroOption(shown, allSuitable.map((entry) => entry.route))
+    chosen = shown.map((route) => allSuitable.find((entry) => entry.route === route)!)
+  }
   for (const entry of chosen) {
     entry.route.profileInsights = {
       walkSpeedMps: policy.walkSpeedMps,
@@ -188,7 +216,7 @@ async function selectForProfile(
 
   const routes = await Promise.all(chosen.map((entry) => multimodalService.snapRouteGeometry(entry.route)))
   const crowd = new Map(chosen.map((entry, i) => [routes[i].id, entry.crowd] as const))
-  return { routes, crowd, excludedRoutes: dedupeExcluded(excludedAll), suitableCount: bestPerOption.size }
+  return { routes, crowd, excludedRoutes: dedupeExcluded(excludedAll), suitableCount: bestPerOption.size, monsoon: wet.report, movedForWater: chosen[0].route !== firstByRules }
 }
 
 const usesAuto = (route: MultimodalRoute) => route.segments.some((segment) => segment.mode === "auto")
@@ -197,6 +225,18 @@ export const STANDARD_AUTO_MIN_SAVING_S = 10 * 60
 // "Comfort" never picks something this much slower than the quickest option on the list.
 export const COMFORT_MAX_SLOWDOWN = 1.5
 const MAX_GENERAL_OPTIONS = 4
+
+/**
+ * In rain the list keeps a metro option when there is one (the train is the one ride that is never flooded), unless even the
+ * quickest takes far longer (METRO_IN_RAIN_MAX_SLOWDOWN).
+ */
+function withMetroOption<T extends MultimodalRoute>(shown: T[], all: T[]): T[] {
+  const usesMetro = (route: T) => route.segments.some((segment) => segment.mode === "metro")
+  if (shown.length === 0 || shown.some(usesMetro)) return shown
+  const limit = Math.min(...shown.map((route) => route.totalDurationSeconds)) * METRO_IN_RAIN_MAX_SLOWDOWN
+  const metro = all.filter((route) => usesMetro(route) && route.totalDurationSeconds <= limit).sort((a, b) => a.totalDurationSeconds - b.totalDurationSeconds)[0]
+  return metro ? [...shown, metro] : shown
+}
 
 /**
  * Which options a rider without an accessibility profile is shown (the learned ranker orders them afterwards):
@@ -386,12 +426,22 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
     let excludedRoutes: ExcludedRouteSummary[]
     const precomputedCrowd = new Map<string, RouteCrowdSummary>()
     let suitableCount = 0
+    // Monsoon mode: in rain, and wherever riders have reported flooding, routes are checked against BBMP's known flooding
+    // spots and the live reports: a walk through a severe spot, or a leg through a confirmed flood, is dropped when another
+    // route avoids it; buses and autos through a severe spot in rain lose time (an assumption); each route lists the
+    // flooding spots it passes. This happens while options are being chosen, before the slower ones are thrown away.
+    const raining = weatherAssessment.kind === "rain" || weatherAssessment.kind === "heavy_rain" || weatherAssessment.kind === "thunderstorm"
+    const flood: FloodConditions = { raining, reports: await floodReportService.liveFloods() }
+    let monsoonReport: MonsoonReport
+    let movedForWater = false
 
     if (policy) {
       // A group searches as its strictest member (so buses and first/last-mile vehicles follow the group's rules).
       const selection = group?.policy
-        ? await selectForProfile({ ...body, profile: policy.profile }, policy, travelTime, weatherAssessment.bad, group.memberProfiles)
-        : await selectForProfile(body, policy, travelTime, weatherAssessment.bad)
+        ? await selectForProfile({ ...body, profile: policy.profile }, policy, travelTime, weatherAssessment.bad, flood, group.memberProfiles)
+        : await selectForProfile(body, policy, travelTime, weatherAssessment.bad, flood)
+      monsoonReport = selection.monsoon
+      movedForWater = selection.movedForWater
       accessibilityFiltered = selection.routes
       excludedRoutes = selection.excludedRoutes
       suitableCount = selection.suitableCount
@@ -400,7 +450,11 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       // Autos for the first/last mile are offered to "fastest" and "comfort" (and to "standard" as one extra, clearly
       // labelled faster option, see shapeOptionsForProfile); "cheapest" stays on walking, bus and metro.
       const withAccessOptions = profile === "fastest" || profile === "comfort" || profile === "standard"
-      const routes = await multimodalService.generateRoutes(body, { badWeather: weatherAssessment.bad, withAccessOptions })
+      const routes = await multimodalService.generateRoutes(body, {
+        badWeather: weatherAssessment.bad,
+        withAccessOptions,
+        ...(flood.raining || flood.reports.length > 0 ? { flood } : {}),
+      })
       if (routes.length === 0) {
         throw new AppError(
           "No multimodal route found. The selected locations may be outside the demo transit service area.",
@@ -409,18 +463,12 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       }
       const partition = await accessibilityService.partitionRoutes(routes, profile, { simulateOutages: body.simulate?.outages })
       // Shaped before enrichment, so the reliability simulation only runs for options the rider will see.
-      accessibilityFiltered = shapeOptionsForProfile(partition.feasible, profile, weatherAssessment.bad)
+      const wet = applyMonsoon(partition.feasible, flood.raining, flood.reports)
+      monsoonReport = wet.report
+      accessibilityFiltered = shapeOptionsForProfile(wet.routes, profile, weatherAssessment.bad)
+      if (raining) accessibilityFiltered = withMetroOption(accessibilityFiltered, wet.routes)
       excludedRoutes = partition.excluded.map(({ route, evaluation }) => toExcludedSummary(route, evaluation))
     }
-    // Monsoon mode: in rain, and wherever riders have reported flooding, routes are checked against BBMP's known flooding
-    // spots and the live reports: a walk through a severe spot, or a leg through a confirmed flood, is dropped when another
-    // route avoids it; buses and autos through a severe spot in rain lose time (an assumption); each route lists the
-    // flooding spots it passes.
-    const raining = weatherAssessment.kind === "rain" || weatherAssessment.kind === "heavy_rain" || weatherAssessment.kind === "thunderstorm"
-    const monsoonResult = applyMonsoon(accessibilityFiltered, raining, await floodReportService.liveFloods())
-    accessibilityFiltered = monsoonResult.routes
-    const monsoon = monsoonResult.report.active ? monsoonResult.report : undefined
-
     const allWalkingMeters = accessibilityFiltered.map((route) => route.totalWalkingMeters)
 
     // Load authenticated user's profile preferences
@@ -545,7 +593,16 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
         }
       : await mlPreferenceService.rankRoutes(authUserId, crowdFiltered, profile, userPreferences)
     let { statusMessage, isPersonalized } = ranking
-    let rankedRoutes = policy ? ranking.rankedRoutes : applyObjectiveGuards(ranking.rankedRoutes, profile, weatherAssessment.bad)
+    // In the wet, a route that stays clear of the severe flooding spots goes first if it is not much slower. "Fastest" and
+    // "cheapest" keep their promise instead (the time lost in the water is already counted, and the warning is shown).
+    const avoidsWater = monsoonReport.active && profile !== "fastest" && profile !== "cheapest"
+    const inOrder = (routes: EnrichedRoute[]) => {
+      const guarded = applyObjectiveGuards(routes, profile, weatherAssessment.bad)
+      const kept = raining ? withMetroOption(guarded, routes) : guarded
+      return avoidsWater ? preferFloodFree(kept) : kept
+    }
+    let rankedRoutes = policy ? ranking.rankedRoutes : inOrder(ranking.rankedRoutes)
+    if (!policy) movedForWater = avoidsWater && rankedRoutes[0] !== applyObjectiveGuards(ranking.rankedRoutes, profile, weatherAssessment.bad)[0]
 
     // The first route's "why it beat the second" is worked out on the final order (after the profile's guards). When a
     // guard, not the score, put it first (Standard lists bus and metro before the auto even if the score preferred the
@@ -561,7 +618,7 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       // a place the profile's rule gave a route is not credited to TransitDNA.
       if (isPersonalized) {
         const byDefault = [...ranking.rankedRoutes].sort((a, b) => (a.defaultRank ?? Infinity) - (b.defaultRank ?? Infinity))
-        const guardedDefault = applyObjectiveGuards(byDefault, profile, weatherAssessment.bad).map((route) => route.id)
+        const guardedDefault = inOrder(byDefault).map((route) => route.id)
         for (const route of rankedRoutes) {
           const index = guardedDefault.indexOf(route.id)
           if (index >= 0) route.defaultRank = index + 1
@@ -579,9 +636,23 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
         const scored = scoreCandidates(rankedRoutes, status.weights, userPreferences).sort((a, b) => b.score - a.score)
         rankedRoutes = scored.map(({ route, breakdown }) => ({ ...route, scoreBreakdown: breakdown, defaultRank: ruleOrder.indexOf(route.id) + 1 }))
         if (rankedRoutes.length >= 2) rankedRoutes[0].whyFirst = explainFirst(rankedRoutes[0], rankedRoutes[1], true)
+        movedForWater = false
         isPersonalized = true
         statusMessage = `${policy.label} rules chose the ${rankedRoutes.length} suitable options; your learned preferences put them in order`
       }
+    }
+
+    if (policy && monsoonReport.active) {
+      const [firstBefore] = rankedRoutes
+      rankedRoutes = preferFloodFree(rankedRoutes)
+      if (rankedRoutes[0] !== firstBefore) movedForWater = true
+    }
+    // Moved up for the water, not for its score: say so.
+    const quickestOther = Math.min(...rankedRoutes.slice(1).map((route) => route.totalDurationSeconds))
+    const keptDry = movedForWater ? spotsFirstAvoids(rankedRoutes) : []
+    if (keptDry.length > 0) {
+      const slowerBy = Math.round((rankedRoutes[0].totalDurationSeconds - quickestOther) / 60)
+      rankedRoutes[0].whyFirst = [`Listed first because it stays clear of flooding at ${keptDry.slice(0, 2).map(floodPlace).join(" and ")}${slowerBy > 0 ? `, for ${slowerBy} min more` : ""}.`]
     }
 
     if (policy) decorateForProfile(rankedRoutes, policy, suitableCount)
@@ -700,7 +771,7 @@ export async function planTrip(body: MultimodalRequest, options: { userId?: stri
       weather: summariseWeather(weather, weatherAssessment, longWalkRemains),
       rankedRoutes, statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules, weatherEffect,
       ...(group && group.people > 1 ? { group: { description: group.description, people: group.people, rules: group.rules } } : {}),
-      ...(monsoon ? { monsoon } : {}),
+      ...(monsoonReport.active ? { monsoon: describeMonsoon(monsoonReport, rankedRoutes) } : {}),
     }
   }
 }

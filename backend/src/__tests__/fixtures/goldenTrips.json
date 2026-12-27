@@ -57,62 +57,54 @@
   "accessible_cab 20709 m Don Bosco Institute of Technology > Majestic || 100 min, Rs 556, walk 0 m, 0 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|standard|heavy_rain": [
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 53 min, Rs 159, walk 0 m, 2 change(s)",
   "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 55 min, Rs 123, walk 244 m, 1 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 63 min, Rs 159, walk 0 m, 2 change(s)",
   "auto 20709 m Don Bosco Institute of Technology > Majestic || 95 min, Rs 373, walk 0 m, 0 change(s)",
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 72 min, Rs 110, walk 0 m, 2 change(s)",
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 74 min, Rs 74, walk 277 m, 1 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|fastest|heavy_rain": [
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 53 min, Rs 159, walk 0 m, 2 change(s)",
   "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 55 min, Rs 123, walk 244 m, 1 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 63 min, Rs 159, walk 0 m, 2 change(s)",
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 72 min, Rs 110, walk 0 m, 2 change(s)",
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 74 min, Rs 74, walk 277 m, 1 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|cheapest|heavy_rain": [
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 74 min, Rs 74, walk 277 m, 1 change(s)",
   "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 55 min, Rs 123, walk 244 m, 1 change(s)",
-  "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 72 min, Rs 110, walk 0 m, 2 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 63 min, Rs 159, walk 0 m, 2 change(s)"
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 53 min, Rs 159, walk 0 m, 2 change(s)",
+  "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 72 min, Rs 110, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|comfort|heavy_rain": [
   "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 55 min, Rs 123, walk 244 m, 1 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 63 min, Rs 159, walk 0 m, 2 change(s)",
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 53 min, Rs 159, walk 0 m, 2 change(s)",
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 74 min, Rs 74, walk 277 m, 1 change(s)",
   "auto 491 m Don Bosco Institute of Technology > Kumbalagodu | bus 226-NA Kumbalagodu > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic || 72 min, Rs 110, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|wheelchair|heavy_rain": [
   "accessible_cab 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | accessible_cab 244 m Majestic Metro > Majestic || 93 min, Rs 339, walk 0 m, 2 change(s)",
-  "accessible_cab 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | accessible_cab 778 m City Railway Station Metro > Majestic || 103 min, Rs 351, walk 0 m, 2 change(s)",
   "accessible_cab 20709 m Don Bosco Institute of Technology > Majestic || 110 min, Rs 556, walk 0 m, 0 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|senior|heavy_rain": [
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 69 min, Rs 159, walk 0 m, 2 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 60 min, Rs 123, walk 244 m, 1 change(s)"
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 59 min, Rs 159, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|pregnant|heavy_rain": [
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 67 min, Rs 159, walk 0 m, 2 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 58 min, Rs 123, walk 244 m, 1 change(s)"
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 57 min, Rs 159, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|stroller|heavy_rain": [
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 69 min, Rs 159, walk 0 m, 2 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 59 min, Rs 123, walk 244 m, 1 change(s)"
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 59 min, Rs 159, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|luggage|heavy_rain": [
-  "cab 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | cab 778 m City Railway Station Metro > Majestic || 69 min, Rs 265, walk 0 m, 2 change(s)",
   "cab 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | cab 244 m Majestic Metro > Majestic || 59 min, Rs 254, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|reduced_mobility|heavy_rain": [
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 71 min, Rs 159, walk 0 m, 2 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 61 min, Rs 123, walk 244 m, 1 change(s)"
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 61 min, Rs 159, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|group:senior|heavy_rain": [
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | auto 778 m City Railway Station Metro > Majestic || 69 min, Rs 159, walk 0 m, 2 change(s)",
-  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic || 60 min, Rs 123, walk 244 m, 1 change(s)"
+  "auto 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic || 59 min, Rs 159, walk 0 m, 2 change(s)"
  ],
  "01 Don Bosco Institute of Technology > Majestic|group:wheelchair+stroller|heavy_rain": [
   "accessible_cab 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > Majestic Metro | accessible_cab 244 m Majestic Metro > Majestic || 93 min, Rs 339, walk 0 m, 2 change(s)",
-  "accessible_cab 2929 m Don Bosco Institute of Technology > Challaghatta Metro | metro  Challaghatta Metro > City Railway Station Metro | accessible_cab 778 m City Railway Station Metro > Majestic || 103 min, Rs 351, walk 0 m, 2 change(s)",
   "accessible_cab 20709 m Don Bosco Institute of Technology > Majestic || 110 min, Rs 556, walk 0 m, 0 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|standard|clear": [
@@ -177,6 +169,7 @@
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|standard|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 44 min, Rs 122, walk 0 m, 3 change(s)",
   "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)",
   "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)",
   "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 64 min, Rs 63, walk 277 m, 1 change(s)"
@@ -184,20 +177,20 @@
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|fastest|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
-  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 44 min, Rs 122, walk 0 m, 3 change(s)",
+  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|cheapest|heavy_rain": [
   "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 64 min, Rs 63, walk 277 m, 1 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
   "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)",
-  "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 44 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|comfort|heavy_rain": [
-  "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 38 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | walking 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 64 min, Rs 63, walk 277 m, 1 change(s)",
-  "auto 522 m Silk Board Junction > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Kempegowda Bus Station(Majestic/KBS) | auto 277 m Kempegowda Bus Station(Majestic/KBS) > Majestic Kempegowda Bus Station || 61 min, Rs 99, walk 0 m, 2 change(s)"
+  "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | walking 244 m Majestic Metro > Majestic Kempegowda Bus Station || 40 min, Rs 96, walk 244 m, 2 change(s)",
+  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)",
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 44 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|wheelchair|heavy_rain": [
   "accessible_cab 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | accessible_cab 244 m Majestic Metro > Majestic Kempegowda Bus Station || 83 min, Rs 273, walk 0 m, 3 change(s)",
@@ -205,32 +198,26 @@
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|senior|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 47 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 53 min, Rs 122, walk 0 m, 3 change(s)",
-  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 53 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|pregnant|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 44 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 50 min, Rs 122, walk 0 m, 3 change(s)",
-  "cab 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 268, walk 0 m, 0 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 50 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|stroller|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 47 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 53 min, Rs 122, walk 0 m, 3 change(s)",
-  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 53 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|luggage|heavy_rain": [
-  "cab 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 268, walk 0 m, 0 change(s)",
   "cab 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | cab 244 m Majestic Metro > Majestic Kempegowda Bus Station || 47 min, Rs 192, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|reduced_mobility|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 50 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 56 min, Rs 122, walk 0 m, 3 change(s)",
-  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 56 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|group:senior|heavy_rain": [
   "auto 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | auto 244 m Majestic Metro > Majestic Kempegowda Bus Station || 47 min, Rs 132, walk 0 m, 3 change(s)",
-  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 53 min, Rs 122, walk 0 m, 3 change(s)",
-  "auto 10420 m Silk Board Junction > Majestic Kempegowda Bus Station || 53 min, Rs 188, walk 0 m, 0 change(s)"
+  "auto 1963 m Silk Board Junction > BTM Layout Metro | metro  BTM Layout Metro > Chickpete Metro | auto 1375 m Chickpete Metro > Majestic Kempegowda Bus Station || 53 min, Rs 122, walk 0 m, 3 change(s)"
  ],
  "02 Silk Board Junction > Majestic Kempegowda Bus Station|group:wheelchair+stroller|heavy_rain": [
   "accessible_cab 352 m Silk Board Junction > Silk Board Metro | metro  Silk Board Metro > Majestic Metro | accessible_cab 244 m Majestic Metro > Majestic Kempegowda Bus Station || 83 min, Rs 273, walk 0 m, 3 change(s)",
@@ -917,16 +904,20 @@
   "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)"
  ],
  "09 Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away)|standard|heavy_rain": [
-  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)"
+  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 821 m Near Yeshwanthpur Metro (~390m away) > Sandal Soap Factory Metro | metro  Sandal Soap Factory Metro > Mahalakshmi Metro | auto 1014 m Mahalakshmi Metro > Near Rajajinagar Metro (~430m away) || 16 min, Rs 82, walk 0 m, 2 change(s)"
  ],
  "09 Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away)|fastest|heavy_rain": [
-  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)"
+  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 821 m Near Yeshwanthpur Metro (~390m away) > Sandal Soap Factory Metro | metro  Sandal Soap Factory Metro > Mahalakshmi Metro | auto 1014 m Mahalakshmi Metro > Near Rajajinagar Metro (~430m away) || 16 min, Rs 82, walk 0 m, 2 change(s)"
  ],
  "09 Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away)|cheapest|heavy_rain": [
-  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)"
+  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 821 m Near Yeshwanthpur Metro (~390m away) > Sandal Soap Factory Metro | metro  Sandal Soap Factory Metro > Mahalakshmi Metro | auto 1014 m Mahalakshmi Metro > Near Rajajinagar Metro (~430m away) || 16 min, Rs 82, walk 0 m, 2 change(s)"
  ],
  "09 Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away)|comfort|heavy_rain": [
-  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)"
+  "auto 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 11 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 821 m Near Yeshwanthpur Metro (~390m away) > Sandal Soap Factory Metro | metro  Sandal Soap Factory Metro > Mahalakshmi Metro | auto 1014 m Mahalakshmi Metro > Near Rajajinagar Metro (~430m away) || 16 min, Rs 82, walk 0 m, 2 change(s)"
  ],
  "09 Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away)|wheelchair|heavy_rain": [
   "accessible_cab 2730 m Near Yeshwanthpur Metro (~390m away) > Near Rajajinagar Metro (~430m away) || 26 min, Rs 160, walk 0 m, 0 change(s)"
@@ -1121,7 +1112,6 @@
   "auto 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 165, walk 0 m, 0 change(s)"
  ],
  "11 Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away)|comfort|heavy_rain": [
-  "auto 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 165, walk 0 m, 0 change(s)",
   "auto 300 m Near Srirampura Metro (~250m away) > Srirampura Metro | metro  Srirampura Metro > Jayanagar Metro | auto 348 m Jayanagar Metro > Near Jayanagar Metro (~290m away) || 29 min, Rs 122, walk 0 m, 2 change(s)",
   "walking 300 m Near Srirampura Metro (~250m away) > Srirampura Metro | metro  Srirampura Metro > Jayanagar Metro | auto 348 m Jayanagar Metro > Near Jayanagar Metro (~290m away) || 31 min, Rs 86, walk 300 m, 1 change(s)",
   "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 42 min, Rs 112, walk 0 m, 2 change(s)"
@@ -1130,18 +1120,18 @@
   "accessible_cab 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 63 min, Rs 302, walk 0 m, 0 change(s)"
  ],
  "11 Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away)|senior|heavy_rain": [
-  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 48 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 300 m Near Srirampura Metro (~250m away) > Srirampura Metro | metro  Srirampura Metro > Jayanagar Metro | auto 348 m Jayanagar Metro > Near Jayanagar Metro (~290m away) || 35 min, Rs 122, walk 0 m, 2 change(s)",
+  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 48 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 165, walk 0 m, 0 change(s)"
  ],
  "11 Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away)|pregnant|heavy_rain": [
-  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 46 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 300 m Near Srirampura Metro (~250m away) > Srirampura Metro | metro  Srirampura Metro > Jayanagar Metro | auto 348 m Jayanagar Metro > Near Jayanagar Metro (~290m away) || 33 min, Rs 122, walk 0 m, 2 change(s)",
+  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 46 min, Rs 112, walk 0 m, 2 change(s)",
   "cab 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 243, walk 0 m, 0 change(s)"
  ],
  "11 Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away)|stroller|heavy_rain": [
-  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 48 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 300 m Near Srirampura Metro (~250m away) > Srirampura Metro | metro  Srirampura Metro > Jayanagar Metro | auto 348 m Jayanagar Metro > Near Jayanagar Metro (~290m away) || 35 min, Rs 122, walk 0 m, 2 change(s)",
+  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 48 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 165, walk 0 m, 0 change(s)"
  ],
  "11 Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away)|luggage|heavy_rain": [
@@ -1149,8 +1139,8 @@
   "cab 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 243, walk 0 m, 0 change(s)"
  ],
  "11 Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away)|reduced_mobility|heavy_rain": [
-  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 50 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 300 m Near Srirampura Metro (~250m away) > Srirampura Metro | metro  Srirampura Metro > Jayanagar Metro | auto 348 m Jayanagar Metro > Near Jayanagar Metro (~290m away) || 37 min, Rs 122, walk 0 m, 2 change(s)",
+  "auto 1381 m Near Srirampura Metro (~250m away) > Mantri Square Sampige Road Metro | metro  Mantri Square Sampige Road Metro > South End Circle Metro | auto 1186 m South End Circle Metro > Near Jayanagar Metro (~290m away) || 50 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 9170 m Near Srirampura Metro (~250m away) > Near Jayanagar Metro (~290m away) || 48 min, Rs 165, walk 0 m, 0 change(s)"
  ],
  "12 Near Silk Board Metro (~320m away) > Near Electronic City Metro (~360m away)|standard|clear": [
@@ -1218,10 +1208,9 @@
   "auto 10453 m Near Silk Board Metro (~320m away) > Near Electronic City Metro (~360m away) || 43 min, Rs 188, walk 0 m, 0 change(s)"
  ],
  "12 Near Silk Board Metro (~320m away) > Near Electronic City Metro (~360m away)|comfort|heavy_rain": [
-  "auto 10453 m Near Silk Board Metro (~320m away) > Near Electronic City Metro (~360m away) || 43 min, Rs 188, walk 0 m, 0 change(s)",
   "auto 384 m Near Silk Board Metro (~320m away) > Silk Board Metro | metro  Silk Board Metro > Electronic City Metro | auto 432 m Electronic City Metro > Near Electronic City Metro (~360m away) || 29 min, Rs 122, walk 0 m, 2 change(s)",
   "auto 1441 m Near Silk Board Metro (~320m away) > Bommanahalli Metro | metro  Bommanahalli Metro > Beratena Agrahara Metro | auto 1631 m Beratena Agrahara Metro > Near Electronic City Metro (~360m away) || 33 min, Rs 112, walk 0 m, 2 change(s)",
-  "auto 562 m Near Silk Board Metro (~320m away) > Madivala (Silk Board) | bus 360-K Madivala (Silk Board) > Konappana Agarhara (Electronic City) | auto 371 m Konappana Agarhara (Electronic City) > Near Electronic City Metro (~360m away) || 50 min, Rs 99, walk 0 m, 2 change(s)"
+  "auto 10453 m Near Silk Board Metro (~320m away) > Near Electronic City Metro (~360m away) || 43 min, Rs 188, walk 0 m, 0 change(s)"
  ],
  "12 Near Silk Board Metro (~320m away) > Near Electronic City Metro (~360m away)|wheelchair|heavy_rain": [
   "accessible_cab 384 m Near Silk Board Metro (~320m away) > Silk Board Metro | metro  Silk Board Metro > Electronic City Metro | accessible_cab 432 m Electronic City Metro > Near Electronic City Metro (~360m away) || 69 min, Rs 268, walk 0 m, 2 change(s)",
@@ -1290,35 +1279,50 @@
   "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 19 min, Rs 85, walk 0 m, 0 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|standard|heavy_rain": [
-  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 29 min, Rs 102, walk 0 m, 2 change(s)",
+  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 28 min, Rs 112, walk 0 m, 2 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|fastest|heavy_rain": [
-  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 28 min, Rs 112, walk 0 m, 2 change(s)",
+  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 29 min, Rs 102, walk 0 m, 2 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|cheapest|heavy_rain": [
-  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
+  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 29 min, Rs 102, walk 0 m, 2 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 28 min, Rs 112, walk 0 m, 2 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|comfort|heavy_rain": [
-  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 28 min, Rs 112, walk 0 m, 2 change(s)",
+  "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 29 min, Rs 102, walk 0 m, 2 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|wheelchair|heavy_rain": [
   "accessible_cab 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 44 min, Rs 203, walk 0 m, 0 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|senior|heavy_rain": [
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 35 min, Rs 102, walk 0 m, 2 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 34 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|pregnant|heavy_rain": [
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 33 min, Rs 102, walk 0 m, 2 change(s)",
   "auto 468 m Near Jayadeva Hospital Metro (~390m away) > Jayadeva Hospital Metro | metro  Jayadeva Hospital Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 37 min, Rs 92, walk 0 m, 2 change(s)",
-  "auto 468 m Near Jayadeva Hospital Metro (~390m away) > Jayadeva Hospital Metro | metro  Jayadeva Hospital Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 36 min, Rs 102, walk 0 m, 2 change(s)",
-  "cab 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 154, walk 0 m, 0 change(s)"
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 32 min, Rs 112, walk 0 m, 2 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|stroller|heavy_rain": [
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 35 min, Rs 102, walk 0 m, 2 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 34 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|luggage|heavy_rain": [
+  "cab 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | cab 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 34 min, Rs 196, walk 0 m, 2 change(s)",
   "cab 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 154, walk 0 m, 0 change(s)"
  ],
  "13 Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away)|reduced_mobility|heavy_rain": [
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Bommanahalli Metro | auto 1386 m Bommanahalli Metro > Near Hongasandra Metro (~430m away) || 37 min, Rs 102, walk 0 m, 2 change(s)",
+  "auto 1324 m Near Jayadeva Hospital Metro (~390m away) > Ragigudda Metro | metro  Ragigudda Metro > Hongasandra Metro | auto 516 m Hongasandra Metro > Near Hongasandra Metro (~430m away) || 36 min, Rs 112, walk 0 m, 2 change(s)",
   "auto 4696 m Near Jayadeva Hospital Metro (~390m away) > Near Hongasandra Metro (~430m away) || 29 min, Rs 85, walk 0 m, 0 change(s)"
  ],
  "14 Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away)|standard|clear": [
@@ -1383,6 +1387,7 @@
   "auto 25297 m Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away) || 114 min, Rs 455, walk 0 m, 0 change(s)",
   "walking 223 m Near Whitefield Metro (~180m away) > Kadugodi Bus Stand | bus V-500CK Kadugodi Bus Stand > Banashankari Bus Station | auto 1130 m Banashankari Bus Station > Near RV Road Metro (~220m away) || 100 min, Rs 101, walk 223 m, 1 change(s)",
   "auto 223 m Near Whitefield Metro (~180m away) > Kadugodi Bus Stand | bus V-500CK Kadugodi Bus Stand > Banashankari Bus Station | auto 1130 m Banashankari Bus Station > Near RV Road Metro (~220m away) || 98 min, Rs 137, walk 0 m, 2 change(s)",
+  "walking 223 m Near Whitefield Metro (~180m away) > Kadugodi Bus Stand | bus V-500CK Kadugodi Bus Stand > BTM Layout Water Tank | walking 130 m BTM Layout Water Tank > BTM Layout Metro | auto 3857 m BTM Layout Metro > Near RV Road Metro (~220m away) || 92 min, Rs 134, walk 353 m, 1 change(s)",
   "walking 223 m Near Whitefield Metro (~180m away) > Kadugodi Bus Stand | bus V-500CK Kadugodi Bus Stand > BTM Layout Water Tank | walking 130 m BTM Layout Water Tank > BTM Layout Metro | metro  BTM Layout Metro > RV Road Metro | walking 264 m RV Road Metro > Near RV Road Metro (~220m away) || 95 min, Rs 85, walk 617 m, 1 change(s)"
  ],
  "14 Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away)|fastest|heavy_rain": [
@@ -1424,8 +1429,8 @@
   "auto 25297 m Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away) || 114 min, Rs 455, walk 0 m, 0 change(s)"
  ],
  "14 Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away)|luggage|heavy_rain": [
-  "cab 25297 m Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away) || 114 min, Rs 566, walk 0 m, 0 change(s)",
   "walking 216 m Near Whitefield Metro (~180m away) > Whitefield Metro | metro  Whitefield Metro > MG Road Metro | cab 7828 m MG Road Metro > Near RV Road Metro (~220m away) || 89 min, Rs 297, walk 216 m, 1 change(s)",
+  "cab 25297 m Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away) || 114 min, Rs 566, walk 0 m, 0 change(s)",
   "walking 216 m Near Whitefield Metro (~180m away) > Whitefield Metro | metro  Whitefield Metro > Majestic Metro | cab 7037 m Majestic Metro > Near RV Road Metro (~220m away) || 96 min, Rs 291, walk 216 m, 1 change(s)"
  ],
  "14 Near Whitefield Metro (~180m away) > Near RV Road Metro (~220m away)|reduced_mobility|heavy_rain": [
@@ -1509,8 +1514,8 @@
   "auto 42331 m Near Madavara Metro (~250m away) > Near Bommasandra Metro (~290m away) || 184 min, Rs 762, walk 0 m, 0 change(s)"
  ],
  "15 Near Madavara Metro (~250m away) > Near Bommasandra Metro (~290m away)|luggage|heavy_rain": [
-  "cab 42331 m Near Madavara Metro (~250m away) > Near Bommasandra Metro (~290m away) || 184 min, Rs 907, walk 0 m, 0 change(s)",
-  "cab 300 m Near Madavara Metro (~250m away) > Madavara Metro | metro  Madavara Metro > Bommasandra Metro | cab 348 m Bommasandra Metro > Near Bommasandra Metro (~290m away) || 113 min, Rs 223, walk 0 m, 3 change(s)"
+  "cab 300 m Near Madavara Metro (~250m away) > Madavara Metro | metro  Madavara Metro > Bommasandra Metro | cab 348 m Bommasandra Metro > Near Bommasandra Metro (~290m away) || 113 min, Rs 223, walk 0 m, 3 change(s)",
+  "cab 42331 m Near Madavara Metro (~250m away) > Near Bommasandra Metro (~290m away) || 184 min, Rs 907, walk 0 m, 0 change(s)"
  ],
  "15 Near Madavara Metro (~250m away) > Near Bommasandra Metro (~290m away)|reduced_mobility|heavy_rain": [
   "auto 300 m Near Madavara Metro (~250m away) > Madavara Metro | metro  Madavara Metro > Bommasandra Metro | auto 348 m Bommasandra Metro > Near Bommasandra Metro (~290m away) || 116 min, Rs 162, walk 0 m, 3 change(s)",
@@ -1817,16 +1822,20 @@
   "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)"
  ],
  "19 Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away)|standard|heavy_rain": [
-  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)"
+  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)",
+  "auto 2338 m Near Nanjappa Circle (Richmond Town) (~250m away) > MG Road Metro | metro  MG Road Metro > Halasuru Metro | auto 2400 m Halasuru Metro > Near Domlur (~290m away) || 29 min, Rs 105, walk 0 m, 2 change(s)"
  ],
  "19 Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away)|fastest|heavy_rain": [
-  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)"
+  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)",
+  "auto 2338 m Near Nanjappa Circle (Richmond Town) (~250m away) > MG Road Metro | metro  MG Road Metro > Halasuru Metro | auto 2400 m Halasuru Metro > Near Domlur (~290m away) || 29 min, Rs 105, walk 0 m, 2 change(s)"
  ],
  "19 Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away)|cheapest|heavy_rain": [
-  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)"
+  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)",
+  "auto 2338 m Near Nanjappa Circle (Richmond Town) (~250m away) > MG Road Metro | metro  MG Road Metro > Halasuru Metro | auto 2400 m Halasuru Metro > Near Domlur (~290m away) || 29 min, Rs 105, walk 0 m, 2 change(s)"
  ],
  "19 Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away)|comfort|heavy_rain": [
-  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)"
+  "auto 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 22 min, Rs 95, walk 0 m, 0 change(s)",
+  "auto 2338 m Near Nanjappa Circle (Richmond Town) (~250m away) > MG Road Metro | metro  MG Road Metro > Halasuru Metro | auto 2400 m Halasuru Metro > Near Domlur (~290m away) || 29 min, Rs 105, walk 0 m, 2 change(s)"
  ],
  "19 Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away)|wheelchair|heavy_rain": [
   "accessible_cab 5298 m Near Nanjappa Circle (Richmond Town) (~250m away) > Near Domlur (~290m away) || 37 min, Rs 217, walk 0 m, 0 change(s)"
@@ -1889,22 +1898,27 @@
   "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|standard|heavy_rain": [
-  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
+  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)",
+  "auto 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | auto 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 24 min, Rs 104, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|fastest|heavy_rain": [
-  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
+  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)",
+  "auto 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | auto 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 24 min, Rs 104, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|cheapest|heavy_rain": [
-  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
+  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)",
+  "auto 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | auto 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 24 min, Rs 104, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|comfort|heavy_rain": [
-  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
+  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)",
+  "auto 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | auto 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 24 min, Rs 104, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|wheelchair|heavy_rain": [
   "accessible_cab 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 35 min, Rs 207, walk 0 m, 0 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|senior|heavy_rain": [
-  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
+  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)",
+  "auto 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | auto 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 30 min, Rs 104, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|pregnant|heavy_rain": [
   "auto 1716 m Near RMC Yard (Yeshwanthpur) (~320m away) > Sandal Soap Factory Metro | metro  Sandal Soap Factory Metro > Mahakavi Kuvempu Road Metro | auto 2307 m Mahakavi Kuvempu Road Metro > Near Malleshwaram11th Cross (~360m away) || 34 min, Rs 98, walk 0 m, 2 change(s)",
@@ -1912,10 +1926,12 @@
   "cab 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 157, walk 0 m, 0 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|stroller|heavy_rain": [
-  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
+  "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)",
+  "auto 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | auto 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 30 min, Rs 104, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|luggage|heavy_rain": [
-  "cab 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 157, walk 0 m, 0 change(s)"
+  "cab 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 157, walk 0 m, 0 change(s)",
+  "cab 536 m Near RMC Yard (Yeshwanthpur) (~320m away) > Yeshwanthpur Metro | metro  Yeshwanthpur Metro > Sandal Soap Factory Metro | cab 3210 m Sandal Soap Factory Metro > Near Malleshwaram11th Cross (~360m away) || 30 min, Rs 205, walk 0 m, 2 change(s)"
  ],
  "20 Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away)|reduced_mobility|heavy_rain": [
   "auto 4861 m Near RMC Yard (Yeshwanthpur) (~320m away) > Near Malleshwaram11th Cross (~360m away) || 20 min, Rs 87, walk 0 m, 0 change(s)"
@@ -1978,8 +1994,7 @@
   "auto 12176 m Near Madivala (Silk Board) (~390m away) > Near Siemens (Electronic City) (~430m away) || 60 min, Rs 219, walk 0 m, 0 change(s)"
  ],
  "21 Near Madivala (Silk Board) (~390m away) > Near Siemens (Electronic City) (~430m away)|comfort|heavy_rain": [
-  "auto 945 m Near Madivala (Silk Board) (~390m away) > Silk Board Metro | metro  Silk Board Metro > Electronic City Metro | auto 1984 m Electronic City Metro > Near Siemens (Electronic City) (~430m away) || 38 min, Rs 122, walk 0 m, 2 change(s)",
-  "auto 12176 m Near Madivala (Silk Board) (~390m away) > Near Siemens (Electronic City) (~430m away) || 60 min, Rs 219, walk 0 m, 0 change(s)"
+  "auto 945 m Near Madivala (Silk Board) (~390m away) > Silk Board Metro | metro  Silk Board Metro > Electronic City Metro | auto 1984 m Electronic City Metro > Near Siemens (Electronic City) (~430m away) || 38 min, Rs 122, walk 0 m, 2 change(s)"
  ],
  "21 Near Madivala (Silk Board) (~390m away) > Near Siemens (Electronic City) (~430m away)|wheelchair|heavy_rain": [
   "accessible_cab 945 m Near Madivala (Silk Board) (~390m away) > Silk Board Metro | metro  Silk Board Metro > Konappana Agrahara Metro | accessible_cab 1440 m Konappana Agrahara Metro > Near Siemens (Electronic City) (~430m away) || 78 min, Rs 313, walk 0 m, 2 change(s)",
@@ -2123,49 +2138,48 @@
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|standard|heavy_rain": [
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 166, walk 0 m, 2 change(s)",
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 101 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|fastest|heavy_rain": [
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 166, walk 0 m, 2 change(s)",
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 101 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|cheapest|heavy_rain": [
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 166, walk 0 m, 2 change(s)",
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 101 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|comfort|heavy_rain": [
-  "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)",
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 166, walk 0 m, 2 change(s)",
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 101 min, Rs 162, walk 0 m, 2 change(s)"
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 91 min, Rs 162, walk 0 m, 2 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|wheelchair|heavy_rain": [
   "accessible_cab 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 155 min, Rs 797, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|senior|heavy_rain": [
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 107 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 97 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 97 min, Rs 166, walk 0 m, 2 change(s)",
   "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|pregnant|heavy_rain": [
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 105 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 95 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 95 min, Rs 166, walk 0 m, 2 change(s)",
   "cab 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 694, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|stroller|heavy_rain": [
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 107 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 97 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 97 min, Rs 166, walk 0 m, 2 change(s)",
   "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|luggage|heavy_rain": [
   "cab 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | cab 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 97 min, Rs 288, walk 0 m, 2 change(s)",
-  "cab 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | cab 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 107 min, Rs 265, walk 0 m, 2 change(s)",
-  "cab 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 694, walk 0 m, 0 change(s)"
+  "cab 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | cab 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 97 min, Rs 277, walk 0 m, 2 change(s)",
+  "cab 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | cab 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 107 min, Rs 265, walk 0 m, 2 change(s)"
  ],
  "23 Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away)|reduced_mobility|heavy_rain": [
-  "auto 1059 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Jnanabharathi Metro | metro  Jnanabharathi Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 109 min, Rs 162, walk 0 m, 2 change(s)",
+  "auto 1674 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Rajarajeshwari Nagar Metro | metro  Rajarajeshwari Nagar Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 99 min, Rs 162, walk 0 m, 2 change(s)",
   "auto 2195 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Nayandahalli Metro | metro  Nayandahalli Metro > Kadugodi Tree Park Metro | auto 1710 m Kadugodi Tree Park Metro > Near White Field Post Office (~290m away) || 99 min, Rs 166, walk 0 m, 2 change(s)",
   "auto 31703 m Near Bengaluru University Ladies Hostel (Nagadevanahalli) (~250m away) > Near White Field Post Office (~290m away) || 140 min, Rs 571, walk 0 m, 0 change(s)"
  ],
@@ -2433,36 +2447,53 @@
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 11 min, Rs 49, walk 0 m, 0 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|standard|heavy_rain": [
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 23 min, Rs 82, walk 0 m, 2 change(s)",
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 21 min, Rs 92, walk 0 m, 2 change(s)",
   "auto 1733 m Near Swabiman Park (HSR Layout) (~250m away) > Roopena Agrahara (Bommanahalli) | bus 360-K Roopena Agrahara (Bommanahalli) > Madivala (Silk Board) | walking 251 m Madivala (Silk Board) > Near Silk Board Metro (~290m away) || 43 min, Rs 48, walk 251 m, 1 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|fastest|heavy_rain": [
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 21 min, Rs 92, walk 0 m, 2 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 23 min, Rs 82, walk 0 m, 2 change(s)",
   "auto 1733 m Near Swabiman Park (HSR Layout) (~250m away) > Roopena Agrahara (Bommanahalli) | bus 360-K Roopena Agrahara (Bommanahalli) > Madivala (Silk Board) | walking 251 m Madivala (Silk Board) > Near Silk Board Metro (~290m away) || 43 min, Rs 48, walk 251 m, 1 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|cheapest|heavy_rain": [
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)",
-  "auto 1733 m Near Swabiman Park (HSR Layout) (~250m away) > Roopena Agrahara (Bommanahalli) | bus 360-K Roopena Agrahara (Bommanahalli) > Madivala (Silk Board) | walking 251 m Madivala (Silk Board) > Near Silk Board Metro (~290m away) || 43 min, Rs 48, walk 251 m, 1 change(s)"
+  "auto 1733 m Near Swabiman Park (HSR Layout) (~250m away) > Roopena Agrahara (Bommanahalli) | bus 360-K Roopena Agrahara (Bommanahalli) > Madivala (Silk Board) | walking 251 m Madivala (Silk Board) > Near Silk Board Metro (~290m away) || 43 min, Rs 48, walk 251 m, 1 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 23 min, Rs 82, walk 0 m, 2 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 21 min, Rs 92, walk 0 m, 2 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|comfort|heavy_rain": [
-  "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)"
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 21 min, Rs 92, walk 0 m, 2 change(s)",
+  "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 23 min, Rs 82, walk 0 m, 2 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|wheelchair|heavy_rain": [
   "accessible_cab 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 36 min, Rs 160, walk 0 m, 0 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|senior|heavy_rain": [
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 29 min, Rs 82, walk 0 m, 2 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 27 min, Rs 92, walk 0 m, 2 change(s)",
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|pregnant|heavy_rain": [
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 27 min, Rs 82, walk 0 m, 2 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 25 min, Rs 92, walk 0 m, 2 change(s)",
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|stroller|heavy_rain": [
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 29 min, Rs 82, walk 0 m, 2 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 27 min, Rs 92, walk 0 m, 2 change(s)",
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|luggage|heavy_rain": [
+  "cab 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | cab 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 27 min, Rs 181, walk 0 m, 2 change(s)",
   "cab 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 115, walk 0 m, 0 change(s)"
  ],
  "27 Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away)|reduced_mobility|heavy_rain": [
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Bommanahalli Metro | auto 1444 m Bommanahalli Metro > Near Silk Board Metro (~290m away) || 31 min, Rs 82, walk 0 m, 2 change(s)",
+  "auto 1676 m Near Swabiman Park (HSR Layout) (~250m away) > Hongasandra Metro | metro  Hongasandra Metro > Silk Board Metro | auto 348 m Silk Board Metro > Near Silk Board Metro (~290m away) || 29 min, Rs 92, walk 0 m, 2 change(s)",
   "auto 2725 m Near Swabiman Park (HSR Layout) (~250m away) > Near Silk Board Metro (~290m away) || 21 min, Rs 49, walk 0 m, 0 change(s)"
  ]
 }

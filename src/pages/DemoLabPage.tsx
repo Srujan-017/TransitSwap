@@ -39,6 +39,7 @@ function legsOf(route?: MultimodalRoute): string {
     })
     .join(" → ")
 }
+const severeOnBus = (w: { severity: string; mode: string }) => w.severity === "severe" && w.mode === "bus"
 const totals = (r?: MultimodalRoute) => (r ? `${Math.round(r.totalDurationSeconds / 60)} min · Rs ${Math.round(r.totalFare)} · ${Math.round(r.totalWalkingMeters)} m walk` : "")
 
 // ── Small building blocks ─────────────────────────────────────────────────────
@@ -102,6 +103,7 @@ export default function DemoLabPage() {
   const swapLab = useRun<{ before: DemoPlan; reason: string; planB: { routes: MultimodalRoute[]; swap: SwapInfo } }>()
   const together = useRun<{ solo: DemoPlan; group: DemoPlan }>()
   const monsoon = useRun<{ clear: DemoPlan; rain: DemoPlan }>()
+  const wetBus = monsoon.data?.rain.routes.slice(1).find((r) => r.floodWarnings?.some(severeOnBus))
 
   useEffect(() => { void coverage.run(() => demoLabService.coverage()) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -297,7 +299,7 @@ export default function DemoLabPage() {
       </Card>
 
       <Card icon={<Waves className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="9. Monsoon mode: Silk Board in heavy rain"
-        what="BBMP's own list of 191 flood-vulnerable places is checked in rain (Silk Board junction is on it). Walks through a severe spot are avoided when another route avoids it, and buses and autos through one lose 10 minutes (an assumption). Riders' live flood reports work the same way, whatever the forecast.">
+        what="BBMP's own list of 191 flood-vulnerable places is checked in rain (Silk Board junction is on it). Walks through a severe spot are avoided when another route avoids it, and buses and autos through one lose 10 minutes (an assumption). The route that passes the fewest goes first when it takes at most 15 minutes longer. Riders' live flood reports work the same way, whatever the forecast.">
         <Chip disabled={monsoon.loading} onClick={() => void monsoon.run(async () => {
           const silk = P("Silk Board Junction", 12.9172, 77.6232)
           const majestic = P("Majestic", 12.9767, 77.5713)
@@ -316,6 +318,9 @@ export default function DemoLabPage() {
               <div className="rounded-lg bg-sky-50 p-3"><dt className="font-semibold text-navy-900">Heavy rain</dt><dd className="mt-1 text-navy-700">{legsOf(monsoon.data.rain.routes[0])}</dd><dd className="text-xs text-navy-500">{totals(monsoon.data.rain.routes[0])}</dd></div>
             </dl>
             {monsoon.data.rain.monsoon && <p className="text-sm text-navy-800">{monsoon.data.rain.monsoon.summary}</p>}
+            {wetBus && (
+              <p className="text-sm text-navy-800">The bus stays on the list, with its warning: {legsOf(wetBus)} ({totals(wetBus)}) passes {[...new Set(wetBus.floodWarnings?.filter(severeOnBus).map((w) => w.name))].join(", ")}, so 10 minutes are added.</p>
+            )}
             {monsoon.data.rain.routes.some((r) => r.floodWarnings?.length) && (
               <ul className="space-y-0.5 text-xs text-navy-700">
                 {[...new Map(monsoon.data.rain.routes.flatMap((r) => r.floodWarnings ?? []).map((w) => [w.spotId, w])).values()].slice(0, 5).map((w) => <li key={w.spotId}>• {w.name}: {w.source}</li>)}

@@ -61,6 +61,18 @@ function distanceToPiece(lat: number, lng: number, a: [number, number], b: [numb
   return Math.sqrt(px * px + py * py)
 }
 
+/** Quick check before the exact one: is the point inside the path's bounding box, widened by the radius? */
+function boxAround(coords: Array<[number, number]>): (lat: number, lng: number, radius: number) => boolean {
+  let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity
+  for (const [lng, lat] of coords) {
+    west = Math.min(west, lng); east = Math.max(east, lng); south = Math.min(south, lat); north = Math.max(north, lat)
+  }
+  return (lat, lng, radius) => {
+    const margin = (radius * 1.1) / 100000 // over a degree's length in metres here, so the box is never too small
+    return lng >= west - margin && lng <= east + margin && lat >= south - margin && lat <= north + margin
+  }
+}
+
 /** True when a path (GeoJSON [lng, lat] points) passes within `radius` metres of a point. */
 export function pathPassesNear(coords: Array<[number, number]>, lat: number, lng: number, radius: number): boolean {
   if (coords.length === 0) return false
@@ -94,9 +106,10 @@ export function floodHitsForRoute(route: Pick<MultimodalRoute, "segments">, rain
     if (segment.mode === "metro") return
     const coords = segment.geometry?.coordinates ?? []
     const path: Array<[number, number]> = coords.length >= 2 ? coords : [[segment.from.longitude, segment.from.latitude], [segment.to.longitude, segment.to.latitude]]
+    const mayPass = boxAround(path)
     if (raining) {
       for (const spot of FLOOD_SPOTS) {
-        if (seen.has(spot.id)) continue
+        if (seen.has(spot.id) || !mayPass(spot.latitude, spot.longitude, spot.radiusM)) continue
         if (pathPassesNear(path, spot.latitude, spot.longitude, spot.radiusM)) {
           seen.add(spot.id)
           hits.push({
@@ -131,6 +144,61 @@ export function spotsNear(lat: number, lng: number, withinM: number): FloodSpot[
 
 /** Minutes a bus or auto loses driving through a waterlogged spot in rain — an assumption, stated wherever it is used. */
 export const FLOOD_DELAY_MIN = 10
+
+/** What is flooded right now: known spots count when it rains, riders' reports always. */
+export interface FloodConditions {
+  raining: boolean
+  reports: ReportedFlood[]
+}
+
+/** The legs that lose time in the water: buses and autos through a severe known spot in rain. */
+function slowedLegs(hits: FloodHit[], raining: boolean): Set<number> {
+  return new Set(hits.filter((h) => raining && h.kind === "known_spot" && h.severity === "severe" && (h.mode === "bus" || h.mode === "auto")).map((h) => h.segmentIndex))
+}
+
+/** What flooding costs a set of legs: the time lost, and the severe spots it passes. */
+export function floodCost(segments: RouteSegment[], conditions: FloodConditions): { delaySeconds: number; severeSpotIds: string[] } {
+  if (!conditions.raining && conditions.reports.length === 0) return { delaySeconds: 0, severeSpotIds: [] }
+  const hits = floodHitsForRoute({ segments }, conditions.raining, conditions.reports)
+  return {
+    delaySeconds: slowedLegs(hits, conditions.raining).size * FLOOD_DELAY_MIN * 60,
+    severeSpotIds: hits.filter((h) => h.severity === "severe").map((h) => h.spotId),
+  }
+}
+
+/** A route that stays out of the water goes first when it takes at most this much longer. */
+export const FLOOD_AVOID_MAX_EXTRA_MIN = 15
+
+type WithFloods = { totalDurationSeconds: number; floodWarnings?: Array<{ spotId: string; name: string; severity: "severe" | "moderate" }> }
+
+/** The severe spots on each route, leaving out those every route passes (nothing can be done about them). */
+function avoidableSpots(routes: WithFloods[]): Array<Map<string, string>> {
+  const spots = routes.map((route) => new Map((route.floodWarnings ?? []).filter((w) => w.severity === "severe").map((w) => [w.spotId, w.name])))
+  const shared = [...(spots[0]?.keys() ?? [])].filter((id) => spots.every((own) => own.has(id)))
+  for (const own of spots) for (const id of shared) own.delete(id)
+  return spots
+}
+
+/**
+ * Moves the route that passes the fewest severe flooding spots to the top when it takes at most FLOOD_AVOID_MAX_EXTRA_MIN
+ * longer than the one now first. The other routes keep their order.
+ */
+export function preferFloodFree<T extends MultimodalRoute>(ranked: T[]): T[] {
+  if (ranked.length <= 1) return ranked
+  const spots = avoidableSpots(ranked)
+  const limit = ranked[0].totalDurationSeconds + FLOOD_AVOID_MAX_EXTRA_MIN * 60
+  let best = 0
+  ranked.forEach((route, i) => {
+    if (route.totalDurationSeconds <= limit && spots[i].size < spots[best].size) best = i
+  })
+  return best === 0 ? ranked : [ranked[best], ...ranked.filter((_, i) => i !== best)]
+}
+
+/** The severe spots the first route stays out of although another listed route passes them. */
+export function spotsFirstAvoids(routes: WithFloods[]): string[] {
+  const [first, ...others] = avoidableSpots(routes)
+  return [...new Map(others.flatMap((own) => [...own]).filter(([id]) => !first.has(id))).values()]
+}
 
 export interface MonsoonReport {
   /** Raining (known spots matter) or riders report flooding somewhere. */
@@ -168,9 +236,8 @@ export function applyMonsoon<T extends MultimodalRoute & { floodWarnings?: Flood
   const withHits = routes.map((route) => {
     const hits = floodHitsForRoute(route, raining, reports)
     let delayed = route
-    const slowed = hits.filter((h) => raining && h.kind === "known_spot" && h.severity === "severe" && (h.mode === "bus" || h.mode === "auto"))
-    if (slowed.length > 0) {
-      const extra = new Set(slowed.map((h) => h.segmentIndex))
+    const extra = slowedLegs(hits, raining)
+    if (extra.size > 0) {
       const segments = route.segments.map((segment, i) => (extra.has(i) ? { ...segment, durationSeconds: segment.durationSeconds + FLOOD_DELAY_MIN * 60 } : segment))
       delayed = { ...route, segments, totalDurationSeconds: segments.reduce((sum, s) => sum + s.durationSeconds, 0) }
     }
@@ -210,5 +277,31 @@ export function applyMonsoon<T extends MultimodalRoute & { floodWarnings?: Flood
       summary,
       ...(unavoidable.length > 0 ? { note: `No route avoids every flooded place (${unavoidable.slice(0, 3).join("; ")}): the one with the least is shown first. Allow extra time.` } : {}),
     },
+  }
+}
+
+/** The place in one of BBMP's entries, without its remarks: "SILK BOARD due to choked Rsd and shoulder drain" -> "Silk Board". */
+export function floodPlace(name: string): string {
+  const place = name.replace(/\s+(due to|lead off|leading to)\b.*$/i, "").trim() || name
+  return place === place.toUpperCase() ? place.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) : place
+}
+
+/**
+ * The report for the routes as finally listed: the banner describes the route now first, and the map shows the spots on the
+ * listed routes, the ones steered away from, and every live report.
+ */
+export function describeMonsoon(report: MonsoonReport, listed: WithFloods[]): MonsoonReport {
+  const avoided = [...new Set([...report.avoided.map((a) => a.name), ...spotsFirstAvoids(listed)])]
+  const passed = [...new Set((listed[0]?.floodWarnings ?? []).map((w) => w.name))]
+  const names = (list: string[]) => `${list.slice(0, 2).map(floodPlace).join("; ")}${list.length > 2 ? "; …" : ""}`
+  const parts = [
+    ...(avoided.length > 0 ? [`avoided ${avoided.length} flooding spot${avoided.length === 1 ? "" : "s"} (${names(avoided)})`] : []),
+    ...(passed.length > 0 ? [`${passed.length} known flooding spot${passed.length === 1 ? " is" : "s are"} near this route — take care (${names(passed)})`] : []),
+  ]
+  const onList = new Set(listed.flatMap((route) => (route.floodWarnings ?? []).map((w) => w.spotId)))
+  return {
+    ...report,
+    markers: report.markers.filter((m) => m.kind === "rider_report" || onList.has(m.id) || avoided.includes(m.name)),
+    ...(parts.length > 0 ? { summary: `Monsoon mode: ${parts.join("; ")}.` } : {}),
   }
 }

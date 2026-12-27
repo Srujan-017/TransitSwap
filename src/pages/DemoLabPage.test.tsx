@@ -95,7 +95,8 @@ describe("DemoLabPage", () => {
 
   it("Monsoon mode: Silk Board in clear weather and heavy rain, naming the flooding spot and its source", async () => {
     plan.mockImplementation((_o: unknown, _d: unknown, opts: { weather?: string }) => Promise.resolve(opts.weather === "heavy_rain"
-      ? { routes: [{ ...route([{ mode: "walking", from: "Silk Board Junction", to: "Silk Board Metro" }, { mode: "metro", from: "Silk Board Metro", to: "Majestic Metro" }]), floodWarnings: [{ spotId: "fl-1", name: "Silk Board junction", source: "BBMP list of flood-vulnerable places (2020-21)" }] }], excludedRoutes: [], profileRules: [],
+      ? { routes: [{ ...route([{ mode: "walking", from: "Silk Board Junction", to: "Silk Board Metro" }, { mode: "metro", from: "Silk Board Metro", to: "Majestic Metro" }]), floodWarnings: [{ spotId: "fl-1", name: "Silk Board junction", source: "BBMP list of flood-vulnerable places (2020-21)" }] },
+          { ...route([{ mode: "bus", from: "Madivala", to: "Kempegowda Bus Station", number: "360-K" }]), floodWarnings: [{ spotId: "fl-2", name: "Hosur Road", severity: "severe", mode: "bus", source: "BBMP list of flood-vulnerable places (2020-21)" }] }], excludedRoutes: [], profileRules: [],
           monsoon: { active: true, raining: true, avoided: [], markers: [], summary: "Monsoon mode: 1 known flooding spot is near this route — take care (Silk Board junction)." } }
       : { routes: [route([{ mode: "walking", from: "Silk Board Junction", to: "Silk Board Metro" }])], excludedRoutes: [], profileRules: [] }))
     setup()
@@ -103,6 +104,7 @@ describe("DemoLabPage", () => {
     await waitFor(() => expect(screen.getByText(/Monsoon mode: 1 known flooding spot/)).toBeInTheDocument())
     expect(plan.mock.calls.some((c) => (c[2] as { weather?: string }).weather === "heavy_rain")).toBe(true)
     expect(screen.getByText(/Silk Board junction: BBMP list of flood-vulnerable places/)).toBeInTheDocument()
+    expect(screen.getByText(/The bus stays on the list.*Hosur Road.*10 minutes/)).toBeInTheDocument()
     expect(screen.getByText(/It says where water collects, not where it is collecting now/)).toBeInTheDocument()
   })
 })

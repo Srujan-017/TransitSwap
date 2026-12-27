@@ -14,6 +14,7 @@ import {
   stationsOnPath,
 } from "../data/transitData"
 import { busShape, metroShape } from "./lineShapes"
+import { floodCost, type FloodConditions } from "./floodService"
 import { routingService } from "./routingService"
 import { accessibilityService } from "./accessibilityService"
 import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
@@ -1591,20 +1592,42 @@ function routeMetricsFor(segments: RouteSegment[]) {
     fare: segments.reduce((s, seg) => s + seg.estimatedFare, 0),
     walking: segments.filter((s) => s.mode === "walking").reduce((s, seg) => s + seg.distanceMeters, 0),
     transfers: calculateTransferCount(segments),
+    wetSpots: 0,
   }
 }
 
 function routeMetricsDominate(a: ReturnType<typeof routeMetricsFor>, b: ReturnType<typeof routeMetricsFor>): boolean {
-  const leOrEq = a.dur <= b.dur && a.fare <= b.fare && a.walking <= b.walking && a.transfers <= b.transfers
-  const strictlyBetter = a.dur < b.dur || a.fare < b.fare || a.walking < b.walking || a.transfers < b.transfers
+  const leOrEq = a.dur <= b.dur && a.fare <= b.fare && a.walking <= b.walking && a.transfers <= b.transfers && a.wetSpots <= b.wetSpots
+  const strictlyBetter = a.dur < b.dur || a.fare < b.fare || a.walking < b.walking || a.transfers < b.transfers || a.wetSpots < b.wetSpots
   return leOrEq && strictlyBetter
 }
 
-function filterParetoOptimalRouteCandidates(candidates: RouteSegment[][]): RouteSegment[][] {
+/** A metro option is always listed in rain, unless even the quickest takes this many times as long as the quickest option. */
+export const METRO_IN_RAIN_MAX_SLOWDOWN = 1.5
+
+function filterParetoOptimalRouteCandidates(candidates: RouteSegment[][], flood?: FloodConditions): RouteSegment[][] {
   const metrics = candidates.map(routeMetricsFor)
-  return candidates.filter((_, index) => (
+  if (flood && candidates.length > 1) {
+    const costs = candidates.map((segments) => floodCost(segments, flood))
+    // A spot every option passes (the rider's own doorstep, say) tells them apart in nothing.
+    const shared = new Set(costs[0].severeSpotIds.filter((id) => costs.every((cost) => cost.severeSpotIds.includes(id))))
+    costs.forEach((cost, i) => {
+      metrics[i].dur += cost.delaySeconds
+      metrics[i].wetSpots = cost.severeSpotIds.filter((id) => !shared.has(id)).length
+    })
+  }
+  const kept = candidates.map((_, index) => index).filter((index) => (
     !metrics.some((other, otherIndex) => otherIndex !== index && routeMetricsDominate(other, metrics[index]))
   ))
+  // In rain the train is the one ride that is never flooded, so the quickest metro option stays on the list even when an
+  // auto beats it on every measure, unless it takes far longer.
+  const usesMetro = (index: number) => candidates[index].some((segment) => segment.mode === "metro")
+  if (flood?.raining && kept.length > 0 && !kept.some(usesMetro)) {
+    const limit = Math.min(...kept.map((index) => metrics[index].dur)) * METRO_IN_RAIN_MAX_SLOWDOWN
+    const metro = candidates.map((_, index) => index).filter((index) => usesMetro(index) && metrics[index].dur <= limit).sort((a, b) => metrics[a].dur - metrics[b].dur)[0]
+    if (metro !== undefined) kept.push(metro)
+  }
+  return kept.map((index) => candidates[index])
 }
 
 interface CandidateMetrics {
@@ -1800,6 +1823,12 @@ export interface GenerateRoutesOptions {
    * profile — so "fastest" can pick auto -> metro when that really is quicker, and "comfort" can avoid a long walk.
    */
   withAccessOptions?: boolean
+  /**
+   * Flooding now (rain, or riders' reports): the time a bus or auto would lose in the water and the severe spots an option
+   * passes count when options are compared, so a dry option is not thrown away for a wet one that only looks quicker.
+   * The legs' own times are not changed here: applyMonsoon adds the delay, once.
+   */
+  flood?: FloodConditions
 }
 
 function normalizeRequestLocation(location: MultimodalRequest["origin"], fallbackName: string): SegmentLocation {
@@ -1930,7 +1959,7 @@ export const multimodalService = {
     // Phase 6 — strip any candidate that is strictly worse than another on
     // every one of (duration, fare, walking, transfers), from either
     // source. This is the guarantee, not the search's own pruning.
-    const paretoOptimalCandidates = filterParetoOptimalRouteCandidates(uniqueCandidates)
+    const paretoOptimalCandidates = filterParetoOptimalRouteCandidates(uniqueCandidates, options.flood)
 
     if (paretoOptimalCandidates.length === 0) return []
 
