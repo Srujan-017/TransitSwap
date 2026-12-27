@@ -10,6 +10,8 @@ import { setMultimodalRoadLegProviderForTesting, type RoadLegProvider } from "..
 import type { NormalizedRoute } from "../types/routing"
 import { extractRouteFeatures } from "../services/ml/featureExtractor"
 import { PairwiseLogisticRegression } from "../services/ml/logisticRegression"
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { partOf } = require("../../scripts/test-shards.js")
 
 /**
  * Bengaluru Urban coverage. Part A: the gazetteer (221 real localities incl. Kumbalagodu) is complete and well formed.
@@ -97,11 +99,13 @@ async function run() {
 
   console.log("5️⃣ A trip to and from every locality works for every profile...")
   setMultimodalRoadLegProviderForTesting(offline)
+  // "--shard i/n" runs this file in every part, each on its own share of the places (scripts/test-shards.js).
+  const swept: typeof list = partOf(list, process.env.COVERAGE_PART)
   const failures: string[] = []
   let plans = 0
   let slowest = 0
   for (const profile of PROFILES) {
-    for (const p of list) {
+    for (const p of swept) {
       const loc = { name: p.name, latitude: p.latitude, longitude: p.longitude }
       for (const dir of [0, 1]) {
         const t0 = Date.now()
@@ -118,7 +122,7 @@ async function run() {
   }
   assert(failures.length === 0, `${failures.length} failed of ${plans + failures.length}: ${failures.slice(0, 8).join(" | ")}`)
   assert(slowest < 3000, `slowest single plan ${slowest} ms (< 3000)`)
-  console.log(`   ✅ ${plans} plans (${list.length} localities × 2 directions × ${PROFILES.length} profiles), slowest ${slowest} ms\n`)
+  console.log(`   ✅ ${plans} plans (${swept.length} of ${list.length} localities × 2 directions × ${PROFILES.length} profiles), slowest ${slowest} ms\n`)
 
   console.log("5b Locality-to-locality trips (not only via the centre)...")
   {
@@ -126,9 +130,10 @@ async function run() {
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 0x100000000 }
     const pairFailures: string[] = []
     let pairPlans = 0
+    const mine = new Set<number>(partOf(Array.from({ length: 160 }, (_, i) => i), process.env.COVERAGE_PART))
     for (let i = 0; i < 160; i++) {
       const a = list[Math.floor(rnd() * list.length)], b = list[Math.floor(rnd() * list.length)]
-      if (a === b) continue
+      if (a === b || !mine.has(i)) continue
       const profile = PROFILES[i % PROFILES.length]
       try {
         const plan = await planTrip({ origin: { name: a.name, latitude: a.latitude, longitude: a.longitude }, destination: { name: b.name, latitude: b.latitude, longitude: b.longitude }, profile, departureTime: i % 2 ? "08:30" : "21:00" })

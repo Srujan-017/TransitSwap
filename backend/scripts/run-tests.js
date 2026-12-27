@@ -45,10 +45,12 @@
 //
 // Usage:  node scripts/run-tests.js                 run every entry
 //         node scripts/run-tests.js api/crowd ml    run only entries whose path contains an argument
+//         node scripts/run-tests.js --shard 1/3     run one of three parts (run all three side by side; see test-shards.js)
 
 const { spawn } = require("node:child_process")
 const fs = require("node:fs")
 const path = require("node:path")
+const { envForEntry, parsePart, shardOf } = require("./test-shards")
 
 const ROOT = path.resolve(__dirname, "..")
 
@@ -103,6 +105,9 @@ const ALL_ENTRIES = [
   "src/__tests__/groupTravel.test.ts",
   // 5-day plan, phase 5: Monsoon mode — BBMP's flood-vulnerable places in rain and riders' live flood reports.
   "src/__tests__/monsoonMode.test.ts",
+  // Upgrade plan, task 1: the split test run loses no test, and recorded answers only change on purpose.
+  "src/__tests__/testShards.test.ts",
+  "src/__tests__/goldenTrips.test.ts",
   "src/utils/test-full-pipeline.ts",
   // Phase 10 — supertest API integration tests, one file per route group,
   // covering all 50 documented endpoints with at least a happy-path test
@@ -125,13 +130,17 @@ const ALL_ENTRIES = [
   "src/__tests__/api/floodReports.test.ts",
 ]
 
-const filters = process.argv.slice(2)
+const args = process.argv.slice(2)
+const shardAt = args.indexOf("--shard")
+const SHARD = shardAt >= 0 ? parsePart(args[shardAt + 1]) : null
+const filters = shardAt >= 0 ? args.filter((_, index) => index !== shardAt && index !== shardAt + 1) : args
 // A filter either narrows the standard entries by substring, or names any
 // other test file (relative to backend/) to run it through the same harness.
 const extraFiles = filters.filter((f) => !ALL_ENTRIES.includes(f) && fs.existsSync(path.join(ROOT, f)))
-const ENTRIES = filters.length
+const SELECTED = filters.length
   ? [...ALL_ENTRIES.filter((e) => filters.some((f) => e.includes(f))), ...extraFiles]
   : ALL_ENTRIES
+const ENTRIES = SHARD ? shardOf(SELECTED, SHARD.i, SHARD.n) : SELECTED
 
 // No KNOWN_FAILURES currently tracked — the walking-tolerance/reliability-
 // priority magnitude issue (Phase 7) and the single-class ML label issue
@@ -204,7 +213,7 @@ function runEntry(entry) {
       cwd: ROOT,
       // Fixed clear weather: tests must not call the weather service over the network.
       // TZ: tests run in India Standard Time, as the server does (src/config/timezone.ts), whatever the machine's own zone.
-      env: { ...process.env, TZ: "Asia/Kolkata", WEATHER_SOURCE: process.env.WEATHER_SOURCE || "clear" },
+      env: { ...process.env, TZ: "Asia/Kolkata", WEATHER_SOURCE: process.env.WEATHER_SOURCE || "clear", ...envForEntry(entry, SHARD) },
       stdio: ["ignore", "pipe", "pipe"],
     })
     const chunks = []
@@ -275,7 +284,9 @@ async function main() {
       console.log(`▶ RUNNING: ${entry}${attempt > 1 ? ` (retry ${attempt - 1})` : ""}`)
       console.log("═".repeat(70))
 
+      const startedAt = Date.now()
       const res = await runEntry(entry)
+      res.seconds = Math.round((Date.now() - startedAt) / 1000)
       const skipped = res.code === 0 && SKIP_MARKER.test(res.output)
       const hadDb = Boolean(process.env.MONGODB_URI)
 
@@ -320,7 +331,7 @@ async function main() {
   for (const r of results) {
     const known = KNOWN_FAILURES[r.entry]
     const retryNote = r.retried ? "  (needed 1 retry)" : ""
-    if (r.status === "PASS") console.log(`  ✅ PASS   ${r.entry}${retryNote}`)
+    if (r.status === "PASS") console.log(`  ✅ PASS   ${r.entry}  ${r.res.seconds} s${retryNote}`)
     else if (r.status === "SKIP") console.log(`  ⚠️  SKIP   ${r.entry}  — database assertions NOT run`)
     else if (r.status === "TIMEOUT") console.log(`  ⏱️  TIMEOUT ${r.entry}`)
     else if (known) console.log(`  ⚠️  KNOWN  ${r.entry}\n            ${known}`)
@@ -332,7 +343,7 @@ async function main() {
   const passed = count("PASS")
   const skipped = count("SKIP")
   const failed = results.length - passed - skipped
-  console.log(`\n${passed} passed, ${skipped} skipped, ${failed} failed — ${results.length} entries.`)
+  console.log(`\n${passed} passed, ${skipped} skipped, ${failed} failed — ${results.length} entries${SHARD ? ` (part ${SHARD.i} of ${SHARD.n})` : ""}.`)
 
   if (skipped > 0) {
     console.log(`\n⚠️  ${skipped} entr${skipped === 1 ? "y" : "ies"} SKIPPED because no test database could be started. A skip is NOT a pass.`)
@@ -359,4 +370,6 @@ async function main() {
   process.exit(failed > 0 || skipFails ? 1 : 0)
 }
 
-main()
+module.exports = { ALL_ENTRIES }
+
+if (require.main === module) main()
