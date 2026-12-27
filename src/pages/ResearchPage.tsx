@@ -7,7 +7,9 @@ import StatTile from "../components/ui/StatTile"
 import Skeleton from "../components/ui/Skeleton"
 import benchmarkSnapshot from "../data/benchmarkSnapshot.json"
 import accessibilityStudy from "../data/accessibilityStudy.json"
+import userStudy from "../data/userStudy.json"
 import RideAccuracyCard from "../components/research/RideAccuracyCard"
+import UserStudyCard, { type UserStudy } from "../components/research/UserStudyCard"
 import AccessibilityStudyCard from "../components/research/AccessibilityStudyCard"
 import BenchmarkSummary from "../components/research/BenchmarkSummary"
 import {
@@ -33,11 +35,14 @@ export default function ResearchPage() {
       <PageHeader
         eyebrow="Under the hood"
         title="Research & Diagnostics"
-        actions={<a href="/field/ride" className="inline-flex min-h-11 items-center rounded-control border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-700 hover:bg-navy-50">Log a test ride</a>}
+        actions={[["/field/ride", "Log a test ride"], ["/field/stop", "Survey a bus stop"]].map(([href, label]) => (
+          <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-control border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-700 hover:bg-navy-50">{label}</a>
+        ))}
         subtitle="Raw status of TransitSwap's ML and reliability subsystems — every figure here is labelled with its real data source, never a fabricated number."
       />
 
       <RideAccuracyCard />
+      <UserStudyCard data={userStudy as UserStudy | null} />
       <MLStatusCard />
       <AccessibilityStudyCard data={accessibilityStudy} />
       <RouteBenchmarkCard />
