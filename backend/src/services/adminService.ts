@@ -9,6 +9,7 @@ import { Accessibility } from "../models/Accessibility"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import { BUS_ROUTES, BUS_STOPS, METRO_STATIONS } from "../data/transitData"
 import { AppError } from "../middleware/errorHandler"
+import type { AccessibilityStatus } from "../types/intelligence"
 
 function dbReady() {
   return mongoose.connection.readyState === 1
@@ -147,7 +148,8 @@ export const adminService = {
 
   // ── Accessibility / lift status (Parts 13-17) ──────────────────────────────
 
-  async updateAccessibility(stationId: string, updates: Record<string, unknown>) {
+  /** `seen`: the values come from somebody who was there (an approved stop survey), who also says what the status is. */
+  async updateAccessibility(stationId: string, updates: Record<string, unknown>, seen?: { source: "field_survey"; status: AccessibilityStatus; seenAt: Date }) {
     if (!dbReady()) throw new AppError("Database not configured — accessibility management requires MongoDB.", 503)
     const record = await Accessibility.findOne({ stationId })
     if (!record) throw new AppError("Accessibility record not found.", 404)
@@ -170,7 +172,10 @@ export const adminService = {
     // working lift + ramp + wheelchair access stayed stuck at "unknown" forever.
     // Recompute status any time hasLift is explicitly set true, regardless of
     // the prior status, so newly-configured stations reflect their real fields.
-    if ("hasLift" in updates && updates.hasLift === false) {
+    if (seen) {
+      record.verificationSource = seen.source
+      record.status = seen.status
+    } else if ("hasLift" in updates && updates.hasLift === false) {
       record.wheelchairAccessible = false
       record.status = "not_accessible"
     } else if ("hasLift" in updates && updates.hasLift === true) {
@@ -186,7 +191,9 @@ export const adminService = {
       record.status = "accessible"
     }
 
-    record.lastVerified = new Date()
+    record.lastVerified = seen?.seenAt ?? new Date()
+    // Kept by the startup dataset sync. Without it, a lift marked broken here was working again after the next restart.
+    record.editedByAdmin = true
     await record.save()
     return record
   },

@@ -20,6 +20,7 @@ export function useStored<T>(key: string, empty: T): { value: T; set: (next: T |
       try {
         if (updated === null || (Array.isArray(updated) && updated.length === 0)) localStorage.removeItem(key)
         else localStorage.setItem(key, JSON.stringify(updated))
+        queueMicrotask(() => setKept(true))
       } catch {
         queueMicrotask(() => setKept(false))
       }

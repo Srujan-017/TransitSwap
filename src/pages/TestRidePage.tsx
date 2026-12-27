@@ -7,6 +7,8 @@ import PageHeader from "../components/ui/PageHeader"
 import { ModeChips } from "../components/ui/ModeStrip"
 import LocationSearch from "../components/routing/LocationSearch"
 import { useAuthContext } from "../context/AuthContext"
+import OutboxNotice from "../components/field/OutboxNotice"
+import { newClientId, useOutbox } from "../hooks/useOutbox"
 import { useStored } from "../hooks/useStored"
 import { fieldService } from "../services/fieldService"
 import { multimodalService } from "../services/multimodalService"
@@ -36,13 +38,13 @@ export default function TestRidePage() {
   const { user } = useAuthContext()
   const owner = user?._id ?? user?.id ?? "me"
   const current = useStored<RideDraft | null>(`ts_ride:${owner}`, null)
-  const waiting = useStored<Ride[]>(`ts_rides_waiting:${owner}`, [])
+  const [done, setDone] = useState("")
+  const outbox = useOutbox<Ride>(`ts_rides_waiting:${owner}`, fieldService.saveRide, (ride) => setDone(`Ride saved: ${difference(ride)}.`))
   const [from, setFrom] = useState<GeoLocation | null>(null)
   const [to, setTo] = useState<GeoLocation | null>(null)
   const [routes, setRoutes] = useState<MultimodalRoute[]>([])
-  const [busy, setBusy] = useState<"plan" | "send" | null>(null)
+  const [planning, setPlanning] = useState(false)
   const [error, setError] = useState("")
-  const [done, setDone] = useState("")
 
   const draft = current.value
   const steps = draft ? rideSteps(draft) : []
@@ -52,7 +54,7 @@ export default function TestRidePage() {
 
   async function plan() {
     if (!from || !to) return
-    setBusy("plan"); setError(""); setDone(""); setRoutes([])
+    setPlanning(true); setError(""); setDone(""); setRoutes([])
     try {
       const { routes: found } = await multimodalService.getRoutes(from, to, "standard", nowLocal())
       setRoutes(found)
@@ -60,58 +62,27 @@ export default function TestRidePage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "The trip could not be planned. Try again.")
     } finally {
-      setBusy(null)
+      setPlanning(false)
     }
   }
 
   function start(route: MultimodalRoute) {
     if (!from || !to) return
-    current.set({ clientId: `ride-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`, from: from.name, to: to.name, plan: planOf(route), taps: [], fare: "" })
+    current.set({ clientId: newClientId("ride"), from: from.name, to: to.name, plan: planOf(route), taps: [], fare: "" })
     setRoutes([])
-  }
-
-  /** Sends rides one by one; each leaves the phone only once the server has it. */
-  async function send(rides: Ride[]) {
-    setBusy("send"); setError("")
-    for (const one of rides) {
-      try {
-        await fieldService.saveRide(one)
-        waiting.set((list) => list.filter((r) => r.clientId !== one.clientId))
-        setDone(`Ride saved: ${difference(one)}.`)
-      } catch (err) {
-        setError(`Not sent (${err instanceof Error ? err.message : "no connection"}). The ride is safe on this phone.`)
-        break
-      }
-    }
-    setBusy(null)
   }
 
   function finish() {
     if (!ride || tooShort) return
-    const all = [...waiting.value.filter((r) => r.clientId !== ride.clientId), ride]
-    waiting.set(all)
     current.set(null)
-    void send(all)
+    outbox.add(ride)
   }
 
   return (
     <div className="mx-auto max-w-xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader eyebrow="For the team" title="Log a test ride" subtitle="Take a planned trip for real. Tap as you go; the phone notes the times." />
 
-      {(!current.kept || !waiting.kept) && (
-        <p role="alert" className="rounded-control border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          This browser does not let the page keep data. Do not close this page until your ride is saved.
-        </p>
-      )}
-      <div aria-live="polite" className="space-y-3 empty:hidden">
-        {done && <p className="rounded-control border border-go-200 bg-go-50 px-3 py-2 text-sm text-go-900">{done}</p>}
-        {waiting.value.length > 0 && busy !== "send" && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <span>{waiting.value.length} {waiting.value.length === 1 ? "ride is" : "rides are"} waiting on this phone.</span>
-            <Button variant="outline" onClick={() => void send(waiting.value)}>Send now</Button>
-          </div>
-        )}
-      </div>
+      <OutboxNotice noun="ride" waiting={outbox.waiting.length} sending={outbox.sending} error={outbox.error} done={done} kept={current.kept && outbox.kept} onSend={outbox.sendAll} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
       {draft ? (
@@ -162,7 +133,7 @@ export default function TestRidePage() {
           <div className="space-y-3">
             <div className="rounded-control border border-navy-200"><LocationSearch label="From" placeholder="Where do you start?" kind="origin" value={from} onSelect={setFrom} onClear={() => setFrom(null)} /></div>
             <div className="rounded-control border border-navy-200"><LocationSearch label="To" placeholder="Where are you going?" kind="destination" value={to} onSelect={setTo} onClear={() => setTo(null)} /></div>
-            <Button fullWidth size="lg" loading={busy === "plan"} disabled={!from || !to || busy !== null} onClick={() => void plan()}>Find routes</Button>
+            <Button fullWidth size="lg" loading={planning} disabled={!from || !to || planning} onClick={() => void plan()}>Find routes</Button>
             <p className="text-xs text-navy-600">Plan just before you leave: the plan assumes you start now. The start and end places are stored with the ride, so use a stop or landmark instead of a home address.</p>
           </div>
         </Card>

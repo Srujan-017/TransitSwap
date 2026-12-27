@@ -26,6 +26,9 @@ export function errorHandler(err: Error, req: Request, res: Response, _next: Nex
   } else if (err instanceof mongoose.Error.ValidationError) {
     statusCode = 400
     message = Object.values(err.errors).map((e) => e.message).join(", ")
+  } else if ((err as { type?: string }).type === "entity.too.large") {
+    statusCode = 413
+    message = "That is too much data to send at once."
   } else if ((err as { code?: number }).code === 11000) {
     statusCode = 409
     message = "Email already registered. Please use a different email or sign in."

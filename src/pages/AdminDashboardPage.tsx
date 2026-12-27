@@ -21,9 +21,10 @@ import StatTile from "../components/ui/StatTile"
 import Skeleton from "../components/ui/Skeleton"
 import Sheet from "../components/ui/Sheet"
 import Tabs from "../components/ui/Tabs"
+import StopSurveysSection from "../components/admin/StopSurveysSection"
 import EmptyStateBox from "../components/ui/EmptyState"
 
-type Tab = "overview" | "stations" | "accessibility" | "crowd" | "feedback" | "dataset" | "reports"
+type Tab = "overview" | "stations" | "accessibility" | "crowd" | "feedback" | "dataset" | "reports" | "surveys"
 
 const TAB_LABELS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -33,6 +34,7 @@ const TAB_LABELS: { id: Tab; label: string }[] = [
   { id: "feedback", label: "Feedback" },
   { id: "dataset", label: "Dataset" },
   { id: "reports", label: "Reports" },
+  { id: "surveys", label: "Stop surveys" },
 ]
 
 const TAB_CONTENT: Record<Tab, ReactNode> = {
@@ -43,6 +45,7 @@ const TAB_CONTENT: Record<Tab, ReactNode> = {
   feedback: <FeedbackSection />,
   dataset: <DatasetSection />,
   reports: <ReportsSection />,
+  surveys: <StopSurveysSection />,
 }
 
 // The station list is long (over ninety), so it shows a page at a time.

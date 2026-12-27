@@ -258,7 +258,7 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await page.getByRole("button", { name: /Step-by-step journey/ }).click()
     await capture(page, vp.name, "plan-results-wheelchair-rain", false, true)
 
-    for (const [screen, url] of [["history", "/history"], ["saved-routes", "/saved-routes"], ["profile", "/profile"], ["research", "/research"], ["test-ride", "/field/ride"]] as const) {
+    for (const [screen, url] of [["history", "/history"], ["saved-routes", "/saved-routes"], ["profile", "/profile"], ["research", "/research"], ["test-ride", "/field/ride"], ["stop-survey", "/field/stop"]] as const) {
       await page.goto(url)
       await capture(page, vp.name, screen)
     }

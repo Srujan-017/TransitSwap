@@ -44,7 +44,8 @@ if (env.NODE_ENV !== "production") {
   app.use(morgan("dev"))
 }
 
-// Body parsing
+// Body parsing. Only a bus-stop survey carries a photo (300 KB at most, a third more as text), so only it may be larger.
+app.use("/api/field/surveys", express.json({ limit: "600kb" }))
 app.use(express.json({ limit: "200kb" }))
 app.use(express.urlencoded({ extended: true }))
 

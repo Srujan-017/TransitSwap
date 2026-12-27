@@ -28,6 +28,8 @@ export const AUTH_EXPIRED_EVENT = "ts:auth-expired"
 /** An Error from the API, optionally carrying the response body's structured `data`. */
 export interface ApiError extends Error {
   details?: unknown
+  /** The HTTP status; absent when the server never answered. */
+  status?: number
 }
 
 // Normalize error responses
@@ -44,6 +46,7 @@ api.interceptors.response.use(
     // so callers can show it, instead of flattening everything to a message.
     const error = new Error(message) as ApiError
     error.details = err.response?.data?.data
+    error.status = err.response?.status
     return Promise.reject(error)
   },
 )

@@ -161,7 +161,7 @@ describe("Admin", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Admin Dashboard" })).toBeInTheDocument()
     expect(screen.getByText("Admin-managed status — not real-time citywide data")).toBeInTheDocument()
     const tabs = screen.getByRole("tablist", { name: "Admin sections" })
-    expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Stations", "Accessibility", "Crowd Reports", "Feedback", "Dataset", "Reports"])
+    expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Stations", "Accessibility", "Crowd Reports", "Feedback", "Dataset", "Reports", "Stop surveys"])
     expect(within(tabs).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true")
     expect(tabs.className).toContain("overflow-x-auto") // seven tabs scroll sideways inside the row, never the page
   })

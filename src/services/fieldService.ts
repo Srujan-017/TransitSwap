@@ -1,6 +1,7 @@
 import api from "./api"
 import type { MultimodalMode } from "../types/multimodal"
 import type { Ride } from "../utils/rideLog"
+import type { StopSurvey, WaitingSurvey } from "../types/field"
 
 export interface RideSummary {
   rides: number
@@ -21,5 +22,19 @@ export const fieldService = {
   async rideSummary(): Promise<RideSummary> {
     const { data } = await api.get<{ data: RideSummary }>("/field/rides/summary", PATIENT)
     return data.data
+  },
+  async saveSurvey(survey: StopSurvey): Promise<void> {
+    await api.post("/field/surveys", survey, PATIENT)
+  },
+  async waitingSurveys(): Promise<WaitingSurvey[]> {
+    const { data } = await api.get<{ data: WaitingSurvey[] }>("/field/surveys", PATIENT)
+    return data.data
+  },
+  async surveyPhoto(id: string): Promise<string> {
+    const { data } = await api.get<{ data: { photo: string } }>(`/field/surveys/${id}`, PATIENT)
+    return data.data.photo
+  },
+  async decideSurvey(id: string, approve: boolean): Promise<void> {
+    await api.post(`/field/surveys/${id}/decision`, { approve }, PATIENT)
   },
 }
