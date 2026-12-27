@@ -4,6 +4,8 @@ Live site: <https://transit-swap.vercel.app>. Planning needs no sign-in. For ste
 
 If the internet or the server fails, change to the laptop copy or the video: see [exam-day.md](exam-day.md).
 
+There is also a narrated video of the whole project, about 7 and a half minutes. Play it first and then answer questions on the live site, or keep it as the backup: see [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md).
+
 ## Before you start (5 minutes earlier)
 
 1. **Wake the backend.** The free host sleeps when idle, and the first request can take about 30 s. Open <https://transitswap-backend.onrender.com/api/health> and wait for `"database":"connected"`.

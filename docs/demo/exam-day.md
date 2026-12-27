@@ -6,14 +6,15 @@ If one fails, move to the next. Nothing in the demonstration needs a sign-in.
 |---|---|---|
 | 1. The live site | everything works | internet |
 | 2. The laptop copy | the internet or the free server is slow or down | this project folder |
-| 3. The video | the laptop copy will not start | a video player |
+| 3. The video | the laptop copy will not start, or you want to open with it | a video player and a speaker |
 
 ## The day before
 
 - [ ] On the laptop you will take, run `npm run demo:local -- --check`. It must end with **"5 of 5 demo trips are ready."**
       (The first run on a new laptop needs internet once: `npm install` here and in `backend`, and the temporary database's program.)
 - [ ] Turn the Wi-Fi off, run `npm run demo:local`, open <http://localhost:5173> and plan the demo trips once. The map background is grey without internet; the route lines, times and fares are all there.
-- [ ] Record the video: `npm run demo:record`. It is saved as `docs/demo/video/TransitSwap_Demo.webm`. Copy it to the desktop and to a USB drive, and play it once (it opens in Chrome or Edge).
+- [ ] Copy the narrated video, `docs/demo/video/TransitSwap_Demo_Video.mp4`, to the desktop and to a USB drive, and play it once with the sound on. [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) has every word with its time, and answers to the questions it may bring up.
+- [ ] If a screen has changed since, record a fresh silent run of the app too: `npm run demo:record`. It is saved as `docs/demo/video/TransitSwap_Demo.webm` (it opens in Chrome or Edge).
 - [ ] Charge the laptop and pack the charger. Test your phone's hotspot.
 
 ## 30 minutes before
