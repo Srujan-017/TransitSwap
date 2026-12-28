@@ -5,6 +5,7 @@ import { BUS_GRACE_MIN, SURVIVE_WITHIN_MIN, checkFailSafe, type FailSafeLeg, typ
 import { multimodalService, setMultimodalRoadLegProviderForTesting, type RoadLegProvider } from "../services/multimodalService"
 import { planTrip } from "../services/tripPlanner"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
+import { currentTime } from "../utils/clock"
 
 /**
  * Fail-Safe Routes (upgrade plan, task 10): each route is tested against what could go wrong, before the rider leaves. A
@@ -116,7 +117,7 @@ async function run() {
 
   console.log("6️⃣ The clock...")
   const { departureTime: _none, ...untimed } = trip
-  const before = Date.now()
+  const before = currentTime().getTime()
   const now = await checkFailSafe({ ...untimed, legs: legs.map(({ boardingAtIso: _b, ...leg }) => leg) })
   const decide = only(now, "bus_no_show")[0]?.decideAtIso
   assert(decide !== undefined && new Date(decide).getTime() >= before + BUS_GRACE_MIN * MIN, `without a departure time the decision counts from now (got ${decide})`)

@@ -8,6 +8,7 @@ import {
 } from "../services/multimodalService"
 import { planTrip } from "../services/tripPlanner"
 import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
+import { currentTime } from "../utils/clock"
 import { BUS_ROUTES, BUS_STOPS, METRO_STATIONS, getStop } from "../data/transitData"
 
 const offlineProvider: RoadLegProvider = {
@@ -302,7 +303,7 @@ async function run() {
     const osrmAuto = findByModes(osrmRoutes, "walking>metro>auto").segments.find((segment) => segment.mode === "auto")!
     assert.equal(osrmAuto.distanceMeters, 777, "auto road leg should use OSRM-derived driving metrics when available")
     // The router's time (111 s) is kept only when it is not faster than Bengaluru's typical road speed for the hour.
-    assert.equal(osrmAuto.durationSeconds, trafficAdjustedSeconds(111, 777, new Date()))
+    assert.equal(osrmAuto.durationSeconds, trafficAdjustedSeconds(111, 777, currentTime()))
 
     const osrmWalk = osrmRoutes[0].segments.find((segment) => segment.mode === "walking")!
     assert.equal(osrmWalk.distanceMeters, 333, "walking road leg should use provider metrics when available")

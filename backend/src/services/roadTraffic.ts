@@ -12,6 +12,7 @@
  * the highest speeds, about 33 km/h, between 3 and 6 am — so nights use 30 km/h and the hours either side of the rushes
  * sit in between.
  */
+import { currentTime } from "../utils/clock"
 export const ROAD_SPEED_SOURCE = "TomTom Traffic Index 2025 (Bengaluru)"
 
 const MORNING_RUSH_KMH = 14.6
@@ -41,7 +42,7 @@ export function roadPeriod(hour: number): "morning rush" | "evening rush" | "day
 }
 
 /** Typical auto/cab speed in metres per second at the given time (India Standard Time). */
-export function roadSpeedMps(when: Date = new Date()): number {
+export function roadSpeedMps(when: Date = currentTime()): number {
   const hour = when.getHours()
   return (ROAD_SPEED_KMH_BY_HOUR[hour] ?? DAYTIME_KMH) / 3.6
 }
@@ -50,6 +51,6 @@ export function roadSpeedMps(when: Date = new Date()): number {
  * The time an auto or cab really takes for a road leg: the router's empty-road time, or the leg's distance at the
  * typical speed for the hour, whichever is longer.
  */
-export function trafficAdjustedSeconds(routerSeconds: number, distanceMeters: number, when: Date = new Date()): number {
+export function trafficAdjustedSeconds(routerSeconds: number, distanceMeters: number, when: Date = currentTime()): number {
   return Math.max(Math.round(routerSeconds), Math.round(distanceMeters / roadSpeedMps(when)))
 }

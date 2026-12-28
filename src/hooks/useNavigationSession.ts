@@ -5,7 +5,8 @@ import {
   type Fix, type NavLeg, type NavState, type Progress,
 } from "../navigation/engine"
 import { promptsFor } from "../navigation/prompts"
-import { buildSimulation, displaceFix, type Simulation } from "../navigation/simulator"
+import { buildSimulation, displaceFix, sameMoment, type Simulation } from "../navigation/simulator"
+import { useLegPaths } from "./useLegPaths"
 import type { LatLng } from "../navigation/geo"
 import type { MultimodalRoute } from "../types/multimodal"
 
@@ -44,7 +45,9 @@ function startFixOf(legs: NavLeg[]): Fix {
   return { latitude: first.latitude, longitude: first.longitude }
 }
 
-export function useNavigationSession({ route, profile, destinationName, speak, onReroute }: NavigationSessionOptions) {
+export function useNavigationSession({ route: planned, profile, destinationName, speak, onReroute }: NavigationSessionOptions) {
+  // Straight lines in the plan are replaced by the real road while the journey runs.
+  const [route] = useLegPaths(useMemo(() => [planned], [planned]))
   const legs = useMemo(() => buildNavLegs(route), [route])
   const legsRef = useRef(legs)
   legsRef.current = legs
@@ -80,6 +83,7 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
 
   // Simulation bookkeeping lives in refs so the timer never sees stale values.
   const simRef = useRef<Simulation | null>(null)
+  const simStartRef = useRef<Date>(new Date())
   const simElapsedRef = useRef(0)
   const simSpeedRef = useRef(simSpeed)
   simSpeedRef.current = simSpeed
@@ -150,8 +154,31 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
     }
   }, [requestReroute, speakDue])
 
-  // A new route (the first one, or after rerouting): start again from its beginning.
+  // A new route (the first one, or after rerouting): start again from its beginning. The same route with the real road where
+  // a straight line was: stay on the current step, as far along it as before.
+  const startedRef = useRef<MultimodalRoute | null>(null)
+  const drawnRef = useRef(legs)
   useEffect(() => {
+    const before = drawnRef.current
+    drawnRef.current = legs
+    if (startedRef.current === planned) {
+      const { legIndex, along } = progressRef.current
+      const leg = legs[legIndex]
+      if (!leg) return
+      const was = before[legIndex].path.length
+      progressRef.current = { legIndex, along: was > 0 ? (along * leg.path.length) / was : along }
+      if (simRef.current) {
+        const next = buildSimulation(legs, simStartRef.current)
+        simElapsedRef.current = sameMoment(simRef.current, simElapsedRef.current, next)
+        simRef.current = next
+        lastFixRef.current = next.at(simElapsedRef.current).fix
+      }
+      const result = navigate(legs, lastFixRef.current ?? leg.path.points[0], progressRef.current, clockRef.current)
+      progressRef.current = { legIndex: result.legIndex, along: result.along }
+      setState(result)
+      return
+    }
+    startedRef.current = planned
     progressRef.current = initialProgress()
     spokenRef.current = new Set()
     offCountRef.current = 0
@@ -165,7 +192,8 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
       simElapsedRef.current = 0
       simHeldSecondsRef.current = 0
       holdBus(false)
-      simRef.current = buildSimulation(legs, clockRef.current)
+      simStartRef.current = clockRef.current
+      simRef.current = buildSimulation(legs, simStartRef.current)
     } else if (lastFixRef.current) {
       // Real GPS: place the rider on the new route straight away.
       processFix(lastFixRef.current, new Date())
@@ -199,8 +227,8 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
     if (!simRunning) return
     setSource("simulation")
     if (!simRef.current) {
-      const startAt = routeRef.current.departureAt ? new Date(routeRef.current.departureAt) : new Date()
-      simRef.current = buildSimulation(legsRef.current, startAt)
+      simStartRef.current = routeRef.current.departureAt ? new Date(routeRef.current.departureAt) : new Date()
+      simRef.current = buildSimulation(legsRef.current, simStartRef.current)
       simElapsedRef.current = 0
       simHeldSecondsRef.current = 0
     }
@@ -257,7 +285,7 @@ export function useNavigationSession({ route, profile, destinationName, speak, o
   }, [speakDue])
 
   return {
-    legs, state, fix, clock, source,
+    route, legs, state, fix, clock, source,
     gpsSupported, gpsError,
     rerouting, rerouteError,
     simulation: { running: simRunning, speed: simSpeed, setSpeed: setSimSpeed, start: startSimulation, stop: stopSimulation, offRoute: simulateOffRoute, busHeld, holdBus },

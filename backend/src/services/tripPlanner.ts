@@ -8,12 +8,13 @@ import { reliabilityService } from "./reliabilityService"
 import { transitDnaService } from "./transitDnaService"
 import { explainFirst, matchPercent, mlPreferenceService, scoreCandidates } from "./ml/mlPreferenceService"
 import { sustainabilityService } from "./sustainabilityService"
+import { currentTime } from "../utils/clock"
 import { parseLocalDateTime } from "../utils/dateTime"
 import { oncePerPlan, withPlanScope } from "../utils/planScope"
 import { describeRoute } from "../utils/routeDescription"
 import { AppError } from "../middleware/errorHandler"
 import {
-  PROFILE_POLICIES, applyProfileTiming, buildProfileFit, compareKeys, coreSignature, describePolicy, evaluatePolicy, fitKey, isPolicyProfile,
+  PROFILE_POLICIES, applyProfileTiming, buildProfileFit, compareKeys, coreSignature, describePolicy, evaluatePolicy, fitKey, isPolicyProfile, metroOpenAt,
   seatLikelihood, stationNeedVerdict, type PolicyProfile, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict,
 } from "./profilePolicy"
 import { groupFare, mergePolicies, normaliseTravellers, type GroupRule } from "./groupPolicy"
@@ -77,6 +78,8 @@ interface ProfileSelection {
   monsoon: MonsoonReport
   /** The first route is first because it avoids flooding, not because of the profile's own order. */
   movedForWater: boolean
+  /** The opening hours took a metro route away. */
+  metroClosed: boolean
 }
 
 /**
@@ -148,10 +151,17 @@ async function chooseFromPool(
     reasonType,
     reason,
   })
+  let metroClosed = false
   for (const { route, crowd } of withCrowd) {
     const verdict = evaluatePolicy(route, crowd, travelTime, policy)
     if (verdict.blocked) {
+      if (verdict.reasonType === "service_hours") metroClosed = true
       exclude(route, verdict.reasonType!, verdict.reason!)
+      continue
+    }
+    // At this rider's own pace the last bus may be gone by the time they reach the stop.
+    if (!multimodalService.busesRun(route, travelTime)) {
+      exclude(route, "service_hours", "The last bus on this route has gone by the time you reach the stop.")
       continue
     }
     // What every metro station on the route must offer this rider (lift, step-free, no stairs-only).
@@ -239,7 +249,7 @@ async function chooseFromPool(
 
   const routes = await Promise.all(chosen.map((entry) => multimodalService.snapRouteGeometry(entry.route)))
   const crowd = new Map(chosen.map((entry, i) => [routes[i].id, entry.crowd] as const))
-  return { routes, crowd, excludedRoutes: dedupeExcluded(excludedAll), suitableCount: bestPerOption.size, monsoon: wet.report, movedForWater: chosen[0].route !== firstByRules }
+  return { routes, crowd, excludedRoutes: dedupeExcluded(excludedAll), suitableCount: bestPerOption.size, monsoon: wet.report, movedForWater: chosen[0].route !== firstByRules, metroClosed }
 }
 
 const usesAuto = (route: MultimodalRoute) => route.segments.some((segment) => segment.mode === "auto")
@@ -395,6 +405,13 @@ export interface TripPlan {
   group?: { description: string; people: number; rules: GroupRule[] }
   /** Monsoon mode: what the rain or riders' flood reports changed (flooding spots avoided or nearby). */
   monsoon?: MonsoonReport
+  /** Why no route on the list uses the metro, when the rider would wonder. */
+  noMetro?: NoMetro
+}
+
+/** "closed": the metro is shut when the trip starts. "closing": it shuts before the rider could board. */
+export interface NoMetro {
+  reason: "closed" | "closing"
 }
 
 export interface WeatherEffect {
@@ -445,7 +462,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     // The time the rider will actually be at the stations — the chosen departure
     // time, or now — against which historical crowd data is matched (B4).
     const chosenTime = parseLocalDateTime(body.departureTime)
-    const travelTime = chosenTime ?? new Date()
+    const travelTime = chosenTime ?? currentTime()
     // Weather where the trip starts, at the chosen departure hour (forecast) or now (current conditions).
     const weather = await weatherService.getCurrent(body.origin.latitude, body.origin.longitude, { when: chosenTime ?? undefined, mode: body.weather, seen: body.weatherSeen })
     const weatherAssessment = assessWeather(weather)
@@ -470,6 +487,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     const flood: FloodConditions = { raining, reports: await floodReportService.liveFloods() }
     let monsoonReport: MonsoonReport
     let movedForWater = false
+    let metroClosed = false
 
     if (policy) {
       // A group searches as its strictest member (so buses and first/last-mile vehicles follow the group's rules).
@@ -478,6 +496,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
         : await selectForProfile(body, policy, travelTime, weatherAssessment.bad, flood)
       monsoonReport = selection.monsoon
       movedForWater = selection.movedForWater
+      metroClosed = selection.metroClosed
       accessibilityFiltered = selection.routes
       excludedRoutes = selection.excludedRoutes
       suitableCount = selection.suitableCount
@@ -486,11 +505,14 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       // Autos for the first/last mile are offered to "fastest" and "comfort" (and to "standard" as one extra, clearly
       // labelled faster option, see shapeOptionsForProfile); "cheapest" stays on walking, bus and metro.
       const withAccessOptions = profile === "fastest" || profile === "comfort" || profile === "standard"
+      const closed: { metro?: boolean } = {}
       const routes = await multimodalService.generateRoutes(body, {
         badWeather: weatherAssessment.bad,
         withAccessOptions,
+        closed,
         ...(flood.raining || flood.reports.length > 0 ? { flood } : {}),
       })
+      metroClosed = Boolean(closed.metro)
       if (routes.length === 0) {
         throw new AppError(
           "No multimodal route found. The selected locations may be outside the demo transit service area.",
@@ -737,6 +759,9 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       }
     }
 
+    const hasMetro = rankedRoutes.some((route) => route.segments.some((segment) => segment.mode === "metro"))
+    const noMetro: NoMetro | undefined = metroClosed && !hasMetro ? { reason: metroOpenAt(travelTime) ? "closing" : "closed" } : undefined
+
     const longWalkRemains =
       weatherAssessment.bad &&
       rankedRoutes.some((route) => route.segments.some((s) => s.mode === "walking" && s.distanceMeters > BAD_WEATHER_MAX_WALK_M))
@@ -800,6 +825,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       rankedRoutes: options.skipPaths ? rankedRoutes : await multimodalService.drawRoutes(rankedRoutes), statusMessage, isPersonalized, excludedRoutes, busAlternativeNote: busAlternativeNote.trim(), profileRules, weatherEffect,
       ...(group && group.people > 1 ? { group: { description: group.description, people: group.people, rules: group.rules } } : {}),
       ...(monsoonReport.active ? { monsoon: describeMonsoon(monsoonReport, rankedRoutes) } : {}),
+      ...(noMetro ? { noMetro } : {}),
     }
   }
 }

@@ -61,7 +61,7 @@ app.use("/api", limiter)
 const guestPlanningLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 80,
-  skip: (req) => req.method !== "POST" || req.path === "/fail-safe" || hasValidToken(req),
+  skip: (req) => req.method !== "POST" || ["/fail-safe", "/leg-paths"].includes(req.path) || hasValidToken(req),
   message: { success: false, message: "Too many trip searches from this network. Sign in, or try again in a few minutes." },
 })
 app.use("/api/routes", guestPlanningLimiter)
@@ -71,6 +71,13 @@ app.use("/api/routes/fail-safe", rateLimit({
   max: 80,
   skip: hasValidToken,
   message: { success: false, message: "Too many route checks from this network. Try again in a few minutes." },
+}))
+// The same for the real road of a leg that was drawn as a straight line.
+app.use("/api/routes/leg-paths", rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 120,
+  skip: hasValidToken,
+  message: { success: false, message: "Too many map requests from this network. Try again in a few minutes." },
 }))
 
 // API routes

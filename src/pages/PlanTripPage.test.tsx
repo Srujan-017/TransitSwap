@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
@@ -51,6 +51,9 @@ function renderPlanTripPage() {
 
 beforeEach(() => {
   window.localStorage.clear()
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe("PlanTripPage", () => {
@@ -131,6 +134,32 @@ describe("PlanTripPage", () => {
     expect(to).toMatchObject({ name: "MG Road Metro Station" })
     expect(departure).toBe("2026-12-28T09:05:00")
     expect(travellers).toEqual([{ profile: "standard", count: 1 }, { profile: "senior", count: 1 }])
+  })
+
+  it("says why the metro is missing at night, and drops the line with the next search", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T00:44:00+05:30") })
+    const user = userEvent.setup()
+    const lines = () => screen.queryAllByText("The metro is closed now and opens at 5:00 AM. These routes use only what is running.").length
+    const loc = (name: string) => ({ name, latitude: 12.97, longitude: 77.6 })
+    const route = {
+      id: "r1", label: "BALANCED", labelDisplay: "Balanced", labelColor: "#0f766e",
+      segments: [{ id: "a", mode: "auto", from: loc("Home"), to: loc("Office"), distanceMeters: 4000, durationSeconds: 900, estimatedFare: 90, instruction: "Take an auto", geometry: { type: "LineString", coordinates: [[77.6, 12.97], [77.61, 12.98]] } }],
+      totalDistanceMeters: 4000, totalDurationSeconds: 900, totalWalkingMeters: 0, totalFare: 90, transferCount: 0, modes: ["auto"], summary: "Auto", isDemoData: true,
+    }
+    vi.mocked(multimodalService.failSafe).mockResolvedValue({ tested: 0, survived: 0, withinMinutes: 15, plans: [] })
+    vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+    vi.mocked(multimodalService.getRoutes).mockResolvedValueOnce({ routes: [route], noMetro: { reason: "closed" } } as never)
+    renderPlanTripPage()
+    expect(lines()).toBe(1) // beside "Leave now", before any search
+    await user.click(screen.getByRole("button", { name: /Hoodi → MG Road/ }))
+    await user.click(screen.getByRole("button", { name: /Find Routes/i }))
+    await screen.findByRole("button", { name: /Start/ })
+    expect(lines()).toBe(2) // and above the routes
+
+    vi.mocked(multimodalService.getRoutes).mockResolvedValueOnce({ routes: [route] } as never)
+    await user.click(screen.getByRole("button", { name: /Find Routes/i }))
+    await screen.findByRole("button", { name: /Start/ })
+    expect(lines()).toBe(1)
   })
 
   describe("Fail-Safe Routes", () => {

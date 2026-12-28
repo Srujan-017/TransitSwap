@@ -18,11 +18,12 @@ import { floodCost, type FloodConditions } from "./floodService"
 import { legKey, measuredLegStore, roadLegStore, type RoadLegEstimate } from "./roadLegStore"
 import { routingService, type MeasuredLeg } from "./routingService"
 import { accessibilityService } from "./accessibilityService"
-import { isPolicyProfile, METRO_FIRST_MINUTE, METRO_LAST_MINUTE, PROFILE_POLICIES } from "./profilePolicy"
+import { isPolicyProfile, metroOpenAt, PROFILE_POLICIES } from "./profilePolicy"
 import { BUS_SPEED_MPS, BUS_DISTANCE_FACTOR, headwayAt, nextBuses } from "./busTimetable"
 import { fullBusCandidates, fullHeadway, fullNetworkOn, isFullBus, isRealFullLeg, nextFullBuses } from "./fullBus"
 import { BAD_WEATHER_MAX_WALK_M } from "./weatherService"
 import { roadSpeedMps, trafficAdjustedSeconds } from "./roadTraffic"
+import { currentTime } from "../utils/clock"
 import { parseLocalDateTime, formatClockTime } from "../utils/dateTime"
 import type { NormalizedRoute, TransportMode } from "../types/routing"
 import type {
@@ -265,6 +266,8 @@ interface RoadContext {
   // Asks for the leg's full path, one leg at a time, and once more for legs that failed a moment ago (only for routes about to
   // be shown). Everything else is only measured, all legs together.
   retry?: boolean
+  // How long a leg that failed is left alone, when not the usual minute.
+  restMs?: number
   // Real paths are needed while options are still being compared: in rain, whether a leg meets a flooding spot depends on them.
   needPaths?: boolean
 }
@@ -299,7 +302,7 @@ export function setMultimodalRoadLegProviderForTesting(provider: RoadLegProvider
 
 // Legs are shared between searches (roadLegStore.ts): saved ones, ones fetched in the last six hours, and requests still on
 // their way. Only genuine answers are kept, never a fallback, so a router outage cannot poison it.
-function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs: number = roadBudgetMs, departAt: Date = new Date(), retry = false): RoadContext {
+function createRoadContext(excludeIds: ReadonlySet<string> = new Set(), budgetMs: number = roadBudgetMs, departAt: Date = currentTime(), retry = false): RoadContext {
   return {
     provider: roadLegProviderOverride ?? routingService,
     cache: new Map(),
@@ -448,9 +451,18 @@ async function roadLeg(
   const store = measuring ? measuredLegStore : roadLegStore
   const request = known
     ? Promise.resolve(known)
-    : withinBudget(ctx.sharedCacheEnabled ? store.share(key, load, { retry: ctx.retry }) : load(), remainingMs).catch(() => null)
+    : withinBudget(ctx.sharedCacheEnabled ? store.share(key, load, { retry: ctx.retry, restMs: ctx.restMs }) : load(), remainingMs).catch(() => null)
   ctx.cache.set(key, request)
   return request
+}
+
+type LegPath = Pick<RouteSegment, "geometry" | "steps">
+
+/** A leg's real path and directions; null when the router has none, or only an estimate. */
+async function realPath(ctx: RoadContext, { mode, from, to }: LegEnds & { mode: MultimodalMode }): Promise<LegPath | null> {
+  const leg = await roadLeg(ctx, mode === "walking" ? "walking" : "driving", from.latitude, from.longitude, to.latitude, to.longitude)
+  if (!leg || leg.estimated || leg.undrawn || leg.noFootpathFound) return null
+  return { geometry: leg.geometry, ...(leg.steps ? { steps: leg.steps } : {}) }
 }
 
 async function bestEffortRoadLeg(
@@ -1101,11 +1113,7 @@ function busServiceAvailable(segments: RouteSegment[], departureDate: Date): boo
 function metroServiceAvailable(segments: RouteSegment[], departureDate: Date): boolean {
   let cursorMs = departureDate.getTime()
   for (const segment of segments) {
-    if (segment.mode === "metro") {
-      const at = new Date(cursorMs)
-      const minute = at.getHours() * 60 + at.getMinutes()
-      if (minute < METRO_FIRST_MINUTE || minute >= METRO_LAST_MINUTE) return false
-    }
+    if (segment.mode === "metro" && !metroOpenAt(new Date(cursorMs))) return false
     cursorMs += segment.durationSeconds * 1000
   }
   return true
@@ -1801,7 +1809,7 @@ function assignLabels(candidates: RouteSegment[][]): { segments: RouteSegment[];
 
 // Bengaluru Urban district and its metro/bus corridors (the demonstration network's service area; the box covers every
 // locality in bengaluruUrbanPlaces.json with a margin).
-const SERVICE_AREA = { minLat: 12.6, maxLat: 13.25, minLng: 77.3, maxLng: 77.95 }
+export const SERVICE_AREA = { minLat: 12.6, maxLat: 13.25, minLng: 77.3, maxLng: 77.95 }
 const ACCESS_STATIONS_PER_END = 4
 const ACCESS_STATION_RADIUS_M = 8000
 const WALK_VARIANT_MAX_M = 400
@@ -1940,6 +1948,8 @@ export interface GenerateRoutesOptions {
    * The legs' own times are not changed here: applyMonsoon adds the delay, once.
    */
   flood?: FloodConditions
+  /** Filled in by the search: what the opening hours took away, for the line that says why there is no metro. */
+  closed?: { metro?: boolean }
 }
 
 function normalizeRequestLocation(location: MultimodalRequest["origin"], fallbackName: string): SegmentLocation {
@@ -2005,8 +2015,11 @@ export const multimodalService = {
     // Swap Now: stations this rider cannot use right now are kept out exactly like a deactivated one.
     const avoidStations = (request.avoid?.stations ?? []).filter((value) => typeof value === "string" && value.length > 0)
     const excluded = avoidStations.length > 0 ? new Set([...inactiveIds, ...avoidStations]) : inactiveIds
-    // Autos and cabs move at the typical road speed for the hour the trip starts ("now" when no time was chosen).
-    const ctx = createRoadContext(excluded, roadBudgetMs, parseLocalDateTime(request.departureTime) ?? new Date())
+    // "Leave now" means now: autos move at this hour's road speed, and a closed metro or a bus that has stopped running is
+    // no option. (Only a chosen time fixes the start of the route: `departureDate`.)
+    const departureDate = parseLocalDateTime(request.departureTime)
+    const leaveAt = departureDate ?? currentTime()
+    const ctx = createRoadContext(excluded, roadBudgetMs, leaveAt)
 
     // Phase 6 — the 4 fixed patterns (unchanged) run alongside the new
     // bounded graph search, not instead of it. Every candidate from both
@@ -2038,33 +2051,29 @@ export const multimodalService = {
     const validCandidates = cleaned.filter((segments): segments is RouteSegment[] => (
       validateCandidate(segments, origin, destination) && !ridesAwayFromDestination(segments, destination)
     ))
-    let uniqueCandidates = removeDuplicateCandidates(validCandidates)
-    const departureDate = parseLocalDateTime(request.departureTime)
-
-    // A bus that has stopped running is not an option. Only checked when the rider chose a departure time
-    // (without one the timetable has nothing to be compared with, and "now" would make results depend on
-    // the real clock).
-    if (departureDate) {
-      uniqueCandidates = uniqueCandidates.filter((segments) => busServiceAvailable(segments, departureDate))
-    }
-
-    // Nor is a closed metro. (A pool keeps it: an accessibility profile's own rules exclude it there, and say why.)
-    if (departureDate && !options.pool) {
-      uniqueCandidates = uniqueCandidates.filter((segments) => metroServiceAvailable(segments, departureDate))
-    }
+    // A bus that has stopped running is not an option, nor is a closed metro. (A pool keeps the metro: an accessibility
+    // profile's own rules exclude it there, and say why.)
+    const running = (candidates: RouteSegment[][]) => candidates.filter((segments) => {
+      if (!busServiceAvailable(segments, leaveAt)) return false
+      if (options.pool || metroServiceAvailable(segments, leaveAt)) return true
+      if (options.closed) options.closed.metro = true
+      return false
+    })
+    let uniqueCandidates = running(removeDuplicateCandidates(validCandidates))
 
     if (options.pool) {
       return uniqueCandidates.map((segments) => attachBoardingEstimates(buildRoute(segments, "BALANCED"), departureDate))
     }
 
     // Nothing found for a standard rider: a trip inside Bengaluru can still be made by auto.
-    if (uniqueCandidates.length === 0 && !needsAccessCandidates) {
+    const byRoad = async () => {
       const fallback = (await generateAccessCandidates(ctx, origin, destination))
         .map((segments) => omitNegligibleWalks(segments))
         .filter((segments): segments is RouteSegment[] => validateCandidate(segments, origin, destination))
       // Only the simplest answers: a door-to-door auto, or a short walk.
-      uniqueCandidates = removeDuplicateCandidates(fallback.filter((segments) => segments.length === 1))
+      return removeDuplicateCandidates(fallback.filter((segments) => segments.length === 1))
     }
+    if (uniqueCandidates.length === 0 && !needsAccessCandidates) uniqueCandidates = await byRoad()
 
     // Phase 6 — strip any candidate that is strictly worse than another on
     // every one of (duration, fare, walking, transfers), from either
@@ -2081,7 +2090,9 @@ export const multimodalService = {
     for (let round = 0; round < REFINE_MAX_ROUNDS; round++) {
       const learnt = await learnLegs(again, paretoOptimalCandidates)
       if (learnt.size === 0) break
-      uniqueCandidates = uniqueCandidates.map((segments) => withLearntLegs(segments, learnt))
+      // A walk that is longer than the estimate can miss the last train or bus, so the hours are checked again.
+      uniqueCandidates = running(uniqueCandidates.map((segments) => withLearntLegs(segments, learnt)))
+      if (uniqueCandidates.length === 0) uniqueCandidates = await byRoad()
       paretoOptimalCandidates = best(uniqueCandidates)
     }
 
@@ -2104,7 +2115,7 @@ export const multimodalService = {
    */
   async refinePool(routes: MultimodalRoute[], chosenIds: ReadonlySet<string>, departureTime: string | undefined, until: number, needPaths = false): Promise<MultimodalRoute[]> {
     const departureDate = parseLocalDateTime(departureTime)
-    const ctx = { ...createRoadContext(new Set(), until - Date.now(), departureDate ?? new Date(), true), needPaths }
+    const ctx = { ...createRoadContext(new Set(), until - Date.now(), departureDate ?? currentTime(), true), needPaths }
     const learnt = await learnLegs(ctx, routes.filter((route) => chosenIds.has(route.id)).map((route) => route.segments))
     if (learnt.size === 0) return routes
     return routes.map((route) => {
@@ -2121,18 +2132,31 @@ export const multimodalService = {
       ...route,
       segments: await Promise.all(route.segments.map(async (segment) => {
         if (!segment.undrawn) return segment
-        const { from, to } = segment
-        const leg = await roadLeg(ctx, segment.mode === "walking" ? "walking" : "driving", from.latitude, from.longitude, to.latitude, to.longitude)
-        if (!leg || leg.estimated || leg.noFootpathFound) return segment
+        const path = await realPath(ctx, segment)
+        if (!path) return segment
         const { undrawn: _undrawn, ...drawn } = segment
-        return { ...drawn, geometry: leg.geometry, ...(leg.steps ? { steps: leg.steps } : {}) }
+        return { ...drawn, ...path }
       })),
     })))
+  },
+
+  /**
+   * The real paths of walking and auto legs that a plan could only draw as straight lines, in the same order; null while the
+   * road router has none. The screen asks again a few seconds later, so a leg that failed is left alone for less than that.
+   */
+  async pathsForLegs(legs: Array<LegEnds & { mode: "walking" | "auto" }>, budgetMs = 8000): Promise<Array<LegPath | null>> {
+    const ctx = { ...createRoadContext(new Set(), budgetMs, currentTime(), true), restMs: 4000 }
+    return Promise.all(legs.map((leg) => realPath(ctx, leg)))
   },
 
   /** Recomputes boarding/arrival estimates after a route's timings changed (e.g. the profile's walking pace). */
   refreshBoardingEstimates<T extends MultimodalRoute>(route: T, departureDate: Date | null): T {
     return attachBoardingEstimates(route, departureDate) as T
+  },
+
+  /** Whether every bus on the route still comes when the rider, at their own pace, is at the stop. */
+  busesRun(route: Pick<MultimodalRoute, "segments">, leaveAt: Date): boolean {
+    return busServiceAvailable(route.segments, leaveAt)
   },
 
   /** Road-snaps metro/bus geometry for routes chosen from a pool (generateRoutes with `pool`). */

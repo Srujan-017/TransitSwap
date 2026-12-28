@@ -2,14 +2,14 @@ import { useMemo, useState } from "react"
 import {
   CloudSun, Database, Navigation, Save, Bookmark,
   ShieldAlert, ShieldCheck, Users, Activity, Clock, Sparkles, AlertCircle, Compass, Bus,
-  Armchair, User, Check, Shuffle,
+  Armchair, User, Check, Shuffle, TrainFront,
 } from "lucide-react"
 import RouteCard from "./RouteCard"
 import SegmentTimeline from "./SegmentTimeline"
 import WeatherBanner from "./WeatherBanner"
 import Button from "../ui/Button"
 import Badge from "../ui/Badge"
-import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute, GroupInfo, MonsoonInfo } from "../../types/multimodal"
+import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute, GroupInfo, MonsoonInfo, NoMetro } from "../../types/multimodal"
 import CompareProfiles from "./CompareProfiles"
 import ExplainRoute from "./ExplainRoute"
 import WeatherEffect from "./WeatherEffect"
@@ -73,6 +73,10 @@ interface Props {
   // Fail-Safe Routes: what each route does when something goes wrong, by route id. Arrives after the routes.
   failSafe?: Record<string, FailSafeCheck>
   onRetryFailSafe?: (routeId: string) => void
+  // Why no route on the list uses the metro.
+  noMetro?: NoMetro
+  // The routes were planned for this moment, not for a chosen time.
+  leavingNow?: boolean
 }
 
 const RETIME_CHOICES = ["08:45", "11:00", "14:30", "21:00"]
@@ -143,6 +147,8 @@ export default function MultimodalResults({
   onReportFlood,
   failSafe,
   onRetryFailSafe,
+  noMetro,
+  leavingNow = false,
 }: Props) {
   const { t } = useT()
   const [crowdLevel, setCrowdLevel] = useState<CrowdLevel>("MEDIUM")
@@ -320,6 +326,13 @@ export default function MultimodalResults({
 
       {/* Monsoon mode: the flooding spots avoided or near the route, and reporting flooding for other riders */}
       <MonsoonBanner monsoon={monsoon} onReport={onReportFlood} onSignIn={onReportFlood ? undefined : onSignInToSave} placeLabel={origin.name.split(",")[0]} />
+
+      {noMetro && (
+        <p className="flex items-start gap-2 rounded-panel bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <TrainFront className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <span>{t(noMetro.reason === "closed" && leavingNow ? "plan.nightNote" : `res.noMetro.${noMetro.reason}`)}</span>
+        </p>
+      )}
 
       {/* The answer */}
       <section aria-label={heroLabel} className="space-y-3">

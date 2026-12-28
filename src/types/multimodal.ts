@@ -302,6 +302,17 @@ export interface MonsoonInfo {
   summary: string
 }
 
+/** The real path of a walking or auto leg that first came as a straight line (POST /api/routes/leg-paths). */
+export interface LegPath {
+  geometry: RouteSegment["geometry"]
+  steps?: TurnStep[]
+}
+
+/** Why no route on the list uses the metro: it is shut when the trip starts, or shuts before the rider could board. */
+export interface NoMetro {
+  reason: "closed" | "closing"
+}
+
 export interface MultimodalRoute {
   id: string
   label: RouteLabel

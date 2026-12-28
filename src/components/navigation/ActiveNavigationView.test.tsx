@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import ActiveNavigationView from "./ActiveNavigationView"
 import { destinationPoint, buildPath, type LatLng } from "../../navigation/geo"
+import type { NavLeg } from "../../navigation/engine"
 import type { FailSafeReport, MultimodalRoute, PlanB, RouteSegment } from "../../types/multimodal"
 import type { GeoLocation } from "../../types/map"
 
@@ -11,7 +12,9 @@ import type { GeoLocation } from "../../types/map"
  * turn to "You have arrived", going off route (rerouting), the manual Next step, mute and exit.
  */
 
-vi.mock("./LiveNavMap", () => ({ default: () => <div data-testid="live-map" /> }))
+vi.mock("./LiveNavMap", () => ({ default: ({ legs }: { legs: NavLeg[] }) => <div data-testid="live-map">{legs.map((l) => l.path.points.length).join(",")}</div> }))
+const { legPaths } = vi.hoisted(() => ({ legPaths: vi.fn() }))
+vi.mock("../../services/multimodalService", () => ({ multimodalService: { legPaths } }))
 const sharing = vi.hoisted(() => ({ start: vi.fn(), move: vi.fn(), stop: vi.fn() }))
 vi.mock("../../services/shareService", () => ({ shareService: sharing }))
 
@@ -54,6 +57,7 @@ let deliver: ((lat: number, lng: number, accuracy?: number) => void) | null = nu
 let watching = 0
 
 beforeEach(() => {
+  legPaths.mockReset().mockResolvedValue([null]) // the road service has no better line, unless a test says so
   deliver = null
   watching = 0
   Object.defineProperty(navigator, "geolocation", {
@@ -221,6 +225,54 @@ describe("ActiveNavigationView", () => {
     expect(screen.getByRole("button", { name: "Turn voice guidance on" })).toHaveAttribute("aria-pressed", "true")
     fireEvent.click(screen.getByRole("button", { name: "Exit navigation" }))
     expect(onExit).toHaveBeenCalled()
+  })
+
+  it("a Plan B with a straight auto leg gets its real road during the journey; the step and how far along it stay", async () => {
+    const drive = geom([200, 2200], [200, 2600], [600, 2600], [600, 2200]).coordinates // round the block: 1200 m instead of 400 m
+    let answer: (paths: unknown[]) => void = () => {}
+    legPaths.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    const planB = makeRoute()
+    const { rerender } = render(<ActiveNavigationView route={{ ...makeRoute(), segments: makeRoute().segments.slice(0, 2) }} origin={SPOT} destination={HOME} onExit={() => {}} />)
+    rerender(<ActiveNavigationView route={planB} origin={SPOT} destination={HOME} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }))
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }))
+    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument()
+    act(() => { const p = pt(300, 2200); deliver!(p.latitude, p.longitude) }) // a quarter of the way along the straight line
+    expect(text("eta-distance")).toBe("300 m")
+    const arrival = text("eta-duration")
+    expect(await screen.findByTestId("live-map")).toHaveTextContent("3,2,2")
+    expect(screen.getByText(/straight-line estimate, not a path to follow/)).toBeInTheDocument()
+
+    await act(async () => { answer([{ geometry: { type: "LineString", coordinates: drive } }]) })
+    expect(screen.getByTestId("live-map")).toHaveTextContent("3,2,4")
+    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument()
+    expect(text("eta-distance")).toBe("900 m") // still a quarter of the way
+    expect(text("eta-duration")).toBe(arrival)
+    expect(screen.queryByText(/straight-line estimate/)).toBeNull()
+  })
+
+  it("the simulated journey carries on where it was when a real path arrives", async () => {
+    vi.useFakeTimers()
+    const path = geom([200, 2200], [200, 2600], [640, 2600], [640, 2200]).coordinates
+    let answer: (paths: unknown[]) => void = () => {}
+    legPaths.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    // Its own last leg: the path of the usual one is already known from the test above.
+    const route = { ...makeRoute(), segments: [...makeRoute().segments.slice(0, 2), seg("auto", [[200, 2200], [640, 2200]], "Home")] }
+    render(<ActiveNavigationView route={route} origin={SPOT} destination={HOME} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: /Simulate journey/ }))
+    fireEvent.click(screen.getByRole("button", { name: "60×" }))
+    for (let i = 0; i < 200 && !screen.queryByText("Step 3 of 3"); i++) act(() => { vi.advanceTimersByTime(500) })
+    act(() => { vi.advanceTimersByTime(3000) })
+    const before = text("eta-duration")
+    await act(async () => {}) // the map is loaded on demand
+    expect(screen.getByTestId("live-map")).toHaveTextContent("3,2,2")
+    await act(async () => { answer([{ geometry: { type: "LineString", coordinates: path } }]) })
+    expect(screen.getByTestId("live-map")).toHaveTextContent("3,2,4")
+    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument()
+    expect(text("eta-duration")).toBe(before)
+    // At 60x, half a second is half a minute: the rest of the ride takes as long as the screen said, not a whole new journey.
+    act(() => { vi.advanceTimersByTime(parseInt(before) * 1000 + 1000) })
+    expect(text("guidance-primary")).toBe("You have arrived")
   })
 
   it("is honest about its limits", () => {

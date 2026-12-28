@@ -1,17 +1,19 @@
 import mongoose from "mongoose"
-import { CrowdReport } from "../models/CrowdReport"
+import { CrowdReport, type ICrowdReport } from "../models/CrowdReport"
 import {
   DEMO_CROWD_DATA, REAL_METRO_LABEL, busRouteCrowdLevel, hasRealMetroData, metroOnboardCrowd, metroOnboardCurve, realStationRiders, type DemoCrowdRecord,
 } from "../data/crowdData"
 import { METRO_STATIONS, BUS_STOPS, BUS_ROUTES } from "../data/transitData"
 import { AppError } from "../middleware/errorHandler"
+import { currentTime } from "../utils/clock"
+import { oncePerPlan } from "../utils/planScope"
 import type { CrowdLevel, CrowdStationEstimate, LegCrowd, RouteCrowdSummary } from "../types/intelligence"
 import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
 
 const LEVEL_SCORE: Record<CrowdLevel, number> = { LOW: 1, MEDIUM: 2, HIGH: 3 }
 const SCORE_LEVEL: Record<number, CrowdLevel> = { 1: "LOW", 2: "MEDIUM", 3: "HIGH" }
 
-function currentDayType(date = new Date()): "weekday" | "weekend" {
+function currentDayType(date = currentTime()): "weekday" | "weekend" {
   const day = date.getDay()
   return day === 0 || day === 6 ? "weekend" : "weekday"
 }
@@ -49,8 +51,15 @@ export function circularGapMinutes(a: number, b: number): number {
 const RECENT_REPORT_WINDOW_MS = 90 * 60 * 1000
 
 function reportsApplyTo(when: Date): boolean {
-  return Math.abs(when.getTime() - Date.now()) <= RECENT_REPORT_WINDOW_MS
+  return Math.abs(when.getTime() - currentTime().getTime()) <= RECENT_REPORT_WINDOW_MS
 }
+
+type StationReport = Pick<ICrowdReport, "stationId" | "stationName" | "crowdLevel">
+
+/** Every accepted report of the last 90 minutes, newest first: one question for a whole plan, not one for each of its routes. */
+const recentReports = () => oncePerPlan("crowd-reports", () =>
+  CrowdReport.find({ reportedAt: { $gte: new Date(currentTime().getTime() - RECENT_REPORT_WINDOW_MS) }, status: "accepted" })
+    .sort({ reportedAt: -1 }).select("stationId stationName crowdLevel -_id").lean<StationReport[]>().exec())
 
 // Index of the built-in hourly table by station + day type, so a lookup does not scan
 // every record (the table has one record per station, day type and hour).
@@ -70,7 +79,7 @@ for (const record of DEMO_CROWD_DATA) {
  */
 export function findDemoCrowdRecord(
   stationId: string,
-  when = new Date(),
+  when = currentTime(),
   records: DemoCrowdRecord[] = DEMO_CROWD_DATA,
 ): DemoCrowdRecord | undefined {
   const dayType = currentDayType(when)
@@ -238,7 +247,7 @@ export const crowdService = {
       stationName: input.stationName,
       transportMode: input.transportMode,
       crowdLevel: input.crowdLevel,
-      reportedAt: new Date(),
+      reportedAt: currentTime(),
       source: "RECENT_USER_REPORT",
       confidence: 0.8,
       status: "accepted",
@@ -247,13 +256,13 @@ export const crowdService = {
 
   // `when` is the time the rider will actually be at the station (a chosen
   // departure time, or now) — the historical demo baseline is matched to it.
-  async stationEstimate(stationId: string, stationName?: string, when = new Date()): Promise<CrowdStationEstimate> {
+  async stationEstimate(stationId: string, stationName?: string, when = currentTime()): Promise<CrowdStationEstimate> {
     // Recent authenticated user reports (last 90 minutes), weighted heavily since they
     // reflect current conditions.
     let recentLevels: CrowdLevel[] = []
     let recentStationName: string | undefined
     if (mongoose.connection.readyState === 1 && reportsApplyTo(when)) {
-      const since = new Date(Date.now() - RECENT_REPORT_WINDOW_MS)
+      const since = new Date(currentTime().getTime() - RECENT_REPORT_WINDOW_MS)
       const recent = await CrowdReport.find({
         $or: [{ stationId }, { stationName: stationName ?? stationId }],
         reportedAt: { $gte: since },
@@ -282,7 +291,7 @@ export const crowdService = {
    * crowded leg — one packed station is not averaged away by quiet ones. A route with no metro or
    * bus leg (walk/auto only) has no transit crowd at all.
    */
-  async routeSummary(route: MultimodalRoute, when = new Date()): Promise<RouteCrowdSummary> {
+  async routeSummary(route: MultimodalRoute, when = currentTime()): Promise<RouteCrowdSummary> {
     interface Visit { name: string; stationId: string; time: Date }
     interface RawLeg { segment: RouteSegment; board: Visit; alight: Visit }
 
@@ -312,19 +321,9 @@ export const crowdService = {
       }
     }
 
-    // One CrowdReport query covering every stop on the route (not one per stop), evaluated
-    // in memory per stop — and only if some visit is close enough to "now" for reports to matter.
+    // Reports matter only when some visit is close enough to "now".
     const visits = rawLegs.flatMap((leg) => [leg.board, leg.alight])
-    const reports: Array<{ stationId: string; stationName: string; crowdLevel: CrowdLevel }> = []
-    if (mongoose.connection.readyState === 1 && visits.some((v) => reportsApplyTo(v.time))) {
-      const since = new Date(Date.now() - RECENT_REPORT_WINDOW_MS)
-      const found = await CrowdReport.find({
-        $or: [{ stationId: { $in: visits.map((v) => v.stationId) } }, { stationName: { $in: visits.map((v) => v.name) } }],
-        reportedAt: { $gte: since },
-        status: "accepted",
-      }).sort({ reportedAt: -1 })
-      for (const r of found) reports.push({ stationId: r.stationId, stationName: r.stationName, crowdLevel: r.crowdLevel })
-    }
+    const reports = mongoose.connection.readyState === 1 && visits.some((v) => reportsApplyTo(v.time)) ? await recentReports() : []
 
     const estimateVisit = (visit: Visit): CrowdStationEstimate => {
       const matches = reportsApplyTo(visit.time)

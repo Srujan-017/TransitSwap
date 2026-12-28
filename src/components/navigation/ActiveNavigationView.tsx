@@ -89,7 +89,7 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
   const { t } = useT()
   const [shareOpen, setShareOpen] = useState(false)
   const closeShare = useCallback(() => setShareOpen(false), [])
-  const sharedSteps = useMemo(() => stepsOf(route), [route])
+  const sharedSteps = useMemo(() => stepsOf(session.route), [session.route])
   const share = useShareTrip({
     to: destination.name, destination, steps: sharedSteps, legIndex: state.legIndex, arriveAt: state.arrivalAt, done: state.done,
     simulated: source === "simulation", position: fix,
@@ -328,9 +328,7 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
             <p className="text-xs text-navy-700" data-testid="nav-status">{statusText}</p>
 
             {session.legs.slice(state.legIndex).some((l) => isStraightLineEstimate(l.segment)) && (
-              <p className="rounded-control bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                Street data was unavailable for part of this route, so that part of the line on the map is a straight-line estimate, not a path to follow.
-              </p>
+              <p className="rounded-control bg-amber-50 px-3 py-2 text-xs text-amber-900">{t("nav.approxPath")}</p>
             )}
 
             <div className="flex gap-2 [&>button]:flex-1 [&>button]:whitespace-nowrap">

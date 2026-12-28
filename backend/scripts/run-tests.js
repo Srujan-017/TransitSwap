@@ -146,6 +146,9 @@ const ALL_ENTRIES = [
   "src/__tests__/planDatabase.test.ts",
   "src/__tests__/accessMap.test.ts",
   "src/__tests__/kannadaSearch.test.ts",
+  // Profile rules plan, task 2: a trip leaving now keeps to the opening hours and timetables.
+  "src/__tests__/leaveNow.test.ts",
+  "src/__tests__/legPaths.test.ts",
 ]
 
 const args = process.argv.slice(2)
@@ -231,7 +234,8 @@ function runEntry(entry) {
       cwd: ROOT,
       // Fixed clear weather: tests must not call the weather service over the network.
       // TZ: tests run in India Standard Time, as the server does (src/config/timezone.ts), whatever the machine's own zone.
-      env: { ...process.env, TZ: "Asia/Kolkata", WEATHER_SOURCE: process.env.WEATHER_SOURCE || "clear", ...envForEntry(entry, SHARD) },
+      // TEST_CLOCK: a trip "leaving now" leaves on Monday 28 Dec 2026 at 08:45 (src/utils/clock.ts), so tests pass at any hour.
+      env: { ...process.env, TZ: "Asia/Kolkata", WEATHER_SOURCE: process.env.WEATHER_SOURCE || "clear", TEST_CLOCK: "2026-12-28T08:45:00", ...envForEntry(entry, SHARD) },
       stdio: ["ignore", "pipe", "pipe"],
     })
     const chunks = []

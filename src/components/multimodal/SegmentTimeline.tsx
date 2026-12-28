@@ -147,7 +147,7 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
           <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900" title={t("step.estimatedWhy")}>{t("step.estimated")}</span>
         )}
         {!seg.estimated && isStraightLineEstimate(seg) && (
-          <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900" title="Street data was unavailable, so this path is drawn as a straight line">Approximate path</span>
+          <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900" title={t("step.approxPathWhy")}>{t("step.approxPath")}</span>
         )}
         {seg.estimatedFare > 0 && <span>₹{seg.estimatedFare} est.</span>}
         {d && (

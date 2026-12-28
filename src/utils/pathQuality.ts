@@ -6,3 +6,6 @@
 export function isStraightLineEstimate(segment: { mode: string; distanceMeters: number; geometry?: { coordinates?: unknown[] } }): boolean {
   return (segment.mode === "walking" || segment.mode === "auto") && segment.distanceMeters > 150 && (segment.geometry?.coordinates?.length ?? 0) <= 2
 }
+
+/** How every map draws such a leg. */
+export const STRAIGHT_LINE_DASH = "10 9"

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react"
 import { MapContainer, TileLayer, Polyline, CircleMarker, Circle, Marker, ZoomControl, useMap, useMapEvents } from "react-leaflet"
 import L from "leaflet"
 import { slicePath } from "../../navigation/geo"
+import { isStraightLineEstimate, STRAIGHT_LINE_DASH } from "../../utils/pathQuality"
 import { STREET_TILES } from "../map/mapTiles"
 import type { NavLeg, NavState, Fix } from "../../navigation/engine"
 
@@ -82,14 +83,14 @@ export default function LiveNavMap({ legs, state, fix, follow, onUserMove }: Pro
   const lines = useMemo(() => {
     return legs.map((leg) => {
       const color = legColour(leg)
-      const dashed = leg.mode === "walking"
+      const dash = isStraightLineEstimate(leg.segment) ? STRAIGHT_LINE_DASH : leg.mode === "walking" ? "1 10" : undefined
       if (leg.index < state.legIndex || state.done) {
-        return { key: leg.index, travelled: slicePath(leg.path, 0, leg.path.length), remaining: null, color, dashed, current: false }
+        return { key: leg.index, travelled: slicePath(leg.path, 0, leg.path.length), remaining: null, color, dash, current: false }
       }
       if (leg.index === state.legIndex) {
-        return { key: leg.index, travelled: slicePath(leg.path, 0, state.along), remaining: slicePath(leg.path, state.along, leg.path.length), color, dashed, current: true }
+        return { key: leg.index, travelled: slicePath(leg.path, 0, state.along), remaining: slicePath(leg.path, state.along, leg.path.length), color, dash, current: true }
       }
-      return { key: leg.index, travelled: null, remaining: slicePath(leg.path, 0, leg.path.length), color, dashed, current: false }
+      return { key: leg.index, travelled: null, remaining: slicePath(leg.path, 0, leg.path.length), color, dash, current: false }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legs, state.legIndex, state.done, alongBucket])
@@ -110,7 +111,7 @@ export default function LiveNavMap({ legs, state, fix, follow, onUserMove }: Pro
               <Polyline positions={line.remaining} pathOptions={{ color: "#ffffff", weight: line.current ? 11 : 9, opacity: 0.9, lineCap: "round", lineJoin: "round" }} />
               <Polyline
                 positions={line.remaining}
-                pathOptions={{ color: line.color, weight: line.current ? 7 : 5, opacity: line.current ? 1 : 0.8, lineCap: "round", lineJoin: "round", ...(line.dashed ? { dashArray: "1 10" } : {}) }}
+                pathOptions={{ color: line.color, weight: line.current ? 7 : 5, opacity: line.current ? 1 : 0.8, lineCap: "round", lineJoin: "round", dashArray: line.dash }}
               />
             </>
           )}

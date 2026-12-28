@@ -8,6 +8,7 @@ import type {
   LastMileOption,
 } from "../types/intelligence"
 import { historicalReliabilityService } from "./reliability/historicalReliabilityService"
+import { currentTime } from "../utils/clock"
 import { parseLocalDateTime } from "../utils/dateTime"
 import { autoMeterFare } from "../data/transitData"
 
@@ -386,7 +387,7 @@ export const reliabilityService = {
     // two different fares depending on which panel displayed it. Bike has
     // no equivalent canonical source elsewhere, so its tariff is unchanged.
     // Now the official meter tariff (autoMeterFare), the same function every auto leg is priced with.
-    const autoFare = autoMeterFare(distM, route.departureAt ? new Date(route.departureAt) : new Date())
+    const autoFare = autoMeterFare(distM, route.departureAt ? new Date(route.departureAt) : currentTime())
     const bikeFare = Math.round(15 + (distM / 1000) * 8)
 
     return [

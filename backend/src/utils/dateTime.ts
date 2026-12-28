@@ -1,3 +1,5 @@
+import { currentTime } from "./clock"
+
 // Problem 13/14 — ONE safe helper for turning a user-supplied departure value
 // into a valid local Date. Reused by reliabilityService and
 // historicalReliabilityService so date parsing isn't duplicated.
@@ -26,7 +28,7 @@ export function parseLocalDateTime(value?: string | null): Date | null {
   if (hhmmMatch) {
     const hours = Number(hhmmMatch[1])
     const minutes = Number(hhmmMatch[2])
-    const result = new Date()
+    const result = currentTime()
     result.setHours(hours, minutes, 0, 0)
     return result
   }

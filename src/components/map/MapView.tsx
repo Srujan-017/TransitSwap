@@ -8,6 +8,8 @@ import type { Feature, LineString } from "geojson"
 import type { GeoLocation, RouteResult } from "../../types/map"
 import type { MultimodalRoute, MultimodalMode, RouteSegment } from "../../types/multimodal"
 import { mapService } from "../../services/mapService"
+import { useT } from "../../i18n/I18nProvider"
+import { isStraightLineEstimate, STRAIGHT_LINE_DASH } from "../../utils/pathQuality"
 import { STREET_TILES, OSM_TILES } from "./mapTiles"
 
 // Teardrop pin (the shape every major map app uses for a fixed point) —
@@ -123,6 +125,13 @@ function StreetLayer() {
     />
   )
 }
+
+/** Leaflet keeps the line a layer was made with, so a leg whose real road has arrived is a new layer. */
+const layerKey = (seg: RouteSegment) => `${seg.id}-${seg.geometry.coordinates.length}`
+
+/** The same journey, whether or not all its lines have arrived: the map is fitted to it once. */
+const journeyKey = (route: MultimodalRoute) =>
+  route.segments.map((s) => `${s.id}:${s.from.latitude},${s.from.longitude}>${s.to.latitude},${s.to.longitude}:${s.durationSeconds}`).join("|")
 
 // Only cased (walking's dotted line doesn't need — or visually want — a casing).
 const CASED_MODES: MultimodalMode[] = ["metro", "bus", "auto"]
@@ -382,6 +391,7 @@ export default function MapView({
   origin, destination, route, multimodalRoute, otherRoutes, onSelectOtherRoute, bottomInset, onSetOrigin, onSetDestination,
   livePosition, activeSegmentId, floodMarkers,
 }: MapViewProps) {
+  const { t } = useT()
   // Bengaluru city centre (the demo network covers Bengaluru's metro and bus corridors).
   const defaultCenter: L.LatLngExpression = [12.9716, 77.5946]
   const defaultZoom = 12
@@ -405,7 +415,9 @@ export default function MapView({
       ]
     }
     return null
-  }, [route, multimodalRoute, origin, destination])
+    // A line that arrives later does not move the map: the rider may have zoomed in by then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, multimodalRoute && journeyKey(multimodalRoute), origin, destination])
 
   const routeGeoJson = useMemo<Feature<LineString> | null>(() => {
     if (!route) return null
@@ -465,11 +477,11 @@ export default function MapView({
           other.segments.flatMap((seg) => {
             const geo: Feature<LineString> = { type: "Feature", geometry: seg.geometry, properties: {} }
             return [
-              <GeoJSON key={`other-${index}-${seg.id}-casing`} data={geo} style={CASING_STYLE} interactive={false} />,
+              <GeoJSON key={`other-${index}-${layerKey(seg)}-casing`} data={geo} style={CASING_STYLE} interactive={false} />,
               <GeoJSON
-                key={`other-${index}-${seg.id}`}
+                key={`other-${index}-${layerKey(seg)}`}
                 data={geo}
-                style={OTHER_ROUTE_STYLE}
+                style={isStraightLineEstimate(seg) ? { ...OTHER_ROUTE_STYLE, dashArray: STRAIGHT_LINE_DASH } : OTHER_ROUTE_STYLE}
                 eventHandlers={{ click: (e) => { L.DomEvent.stopPropagation(e); onSelectOtherRoute?.(index) } }}
               />,
             ]
@@ -491,13 +503,19 @@ export default function MapView({
           // current step, every other segment fades back so the rider's
           // eye goes straight to the leg they're actually on right now.
           const isDimmed = Boolean(activeSegmentId) && seg.id !== activeSegmentId
-          const baseStyle = { ...SEGMENT_STYLES[seg.mode], color: segmentColour(seg) }
+          // Its road has not arrived (yet): dashed and labelled, so nobody takes the straight line for a path.
+          const isStraight = isStraightLineEstimate(seg)
+          const baseStyle = { ...SEGMENT_STYLES[seg.mode], color: segmentColour(seg), ...(isStraight ? { dashArray: STRAIGHT_LINE_DASH } : {}) }
           const segmentStyle = isDimmed ? { ...baseStyle, opacity: 0.35 } : baseStyle
           const layers = []
           if (CASED_MODES.includes(seg.mode) && !isDimmed) {
-            layers.push(<GeoJSON key={`${seg.id}-casing`} data={segmentGeoJson} style={CASING_STYLE} />)
+            layers.push(<GeoJSON key={`${layerKey(seg)}-casing`} data={segmentGeoJson} style={CASING_STYLE} />)
           }
-          layers.push(<GeoJSON key={seg.id} data={segmentGeoJson} style={segmentStyle} />)
+          layers.push(
+            <GeoJSON key={layerKey(seg)} data={segmentGeoJson} style={segmentStyle}>
+              {isStraight && <Tooltip permanent direction="center" className="approx-path">{t("step.approxPath")}</Tooltip>}
+            </GeoJSON>,
+          )
           return layers
         })}
 

@@ -83,7 +83,7 @@ const newCache = () => createTtlCache<RoadLegEstimate>({ ttlMs: 6 * 60 * 60 * 10
 function createLegStore(saved: (key: string) => RoadLegEstimate | undefined) {
   let fetched = newCache()
   const inFlight = new Map<string, Promise<RoadLegEstimate | null>>()
-  const resting = new Map<string, { until: number; retried: boolean }>()
+  const resting = new Map<string, { failedAt: number; retried: boolean }>()
   const get = (key: string) => saved(key) ?? fetched.get(key)
   return {
     get,
@@ -95,16 +95,16 @@ function createLegStore(saved: (key: string) => RoadLegEstimate | undefined) {
 
     /**
      * The leg, from the store or from `load`; null when the router has no answer. `load` runs once however many ask at the same
-     * time, and not again within a minute of failing, except once for a caller that says `retry`.
+     * time, and not again within a minute (or `restMs`) of failing, except once for a caller that says `retry`.
      */
-    async share(key: string, load: () => Promise<RoadLegEstimate | null>, options: { retry?: boolean } = {}): Promise<RoadLegEstimate | null> {
+    async share(key: string, load: () => Promise<RoadLegEstimate | null>, options: { retry?: boolean; restMs?: number } = {}): Promise<RoadLegEstimate | null> {
       const known = get(key)
       if (known) return known
       const running = inFlight.get(key)
       if (running) return running
       const rest = resting.get(key)
-      const isResting = rest !== undefined && rest.until > Date.now()
-      if (isResting && !(options.retry && !rest.retried)) return null
+      const sinceFailure = rest ? Date.now() - rest.failedAt : Infinity
+      if (sinceFailure < (options.restMs ?? FAILED_LEG_REST_MS) && !(options.retry && !rest?.retried)) return null
 
       const request = (async () => {
         const leg = await load().catch(() => null)
@@ -113,8 +113,8 @@ function createLegStore(saved: (key: string) => RoadLegEstimate | undefined) {
           resting.delete(key)
         } else {
           // Forget old failures now and then, so the list cannot grow without end.
-          if (resting.size > 2000) for (const [old, { until }] of resting) if (until <= Date.now()) resting.delete(old)
-          resting.set(key, { until: Date.now() + FAILED_LEG_REST_MS, retried: isResting })
+          if (resting.size > 2000) for (const [old, { failedAt }] of resting) if (Date.now() - failedAt >= FAILED_LEG_REST_MS) resting.delete(old)
+          resting.set(key, { failedAt: Date.now(), retried: sinceFailure < FAILED_LEG_REST_MS })
         }
         return leg
       })()

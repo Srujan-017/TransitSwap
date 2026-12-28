@@ -55,7 +55,7 @@ export default function DepartureControl({ date, time, onChange }: DepartureCont
           { value: "later", label: t("plan.departAt") },
         ]}
       />
-      {/* With no time chosen, opening hours are not checked (the answer would change with the clock), so say it here. */}
+      {/* Known before the search, so the rider can choose a later time at once. */}
       {mode === "now" && metroClosed(new Date()) && (
         <p className="rounded-control bg-amber-50 px-3 py-2 text-sm text-amber-900">{t("plan.nightNote")}</p>
       )}

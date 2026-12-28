@@ -4,11 +4,12 @@ import Sheet from "../ui/Sheet"
 import { useT } from "../../i18n/I18nProvider"
 import Button from "../ui/Button"
 import RouteCard from "./RouteCard"
-import type { ComparedRoute, MultimodalRoute, SwapContext, SwapInfo, SwapReason } from "../../types/multimodal"
+import type { ComparedRoute, MultimodalRoute, NoMetro, SwapContext, SwapInfo, SwapReason } from "../../types/multimodal"
 
 export interface SwapOutcome {
   routes: MultimodalRoute[]
   swap: SwapInfo
+  noMetro?: NoMetro
 }
 
 interface Props {

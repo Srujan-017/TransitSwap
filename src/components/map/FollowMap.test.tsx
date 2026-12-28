@@ -27,6 +27,17 @@ describe("FollowMap", () => {
     vi.restoreAllMocks()
   })
 
+  it("draws an auto whose road is not known yet dashed with a label, and plain once the rider's phone has sent the road", () => {
+    const auto = (path: Array<[number, number]>) => ({ ...trip, steps: [{ mode: "auto", from: "Silk Board", to: "Majestic", minutes: 30, path }] }) as unknown as FollowedTrip
+    const line = () => container.querySelector('path[stroke="#e0a500"]')!
+    const { container, rerender } = render(<FollowMap trip={auto([[77.6203, 12.9215], [77.5713, 12.9767]])} />)
+    expect(line().getAttribute("stroke-dasharray")).toBe("10 9")
+    expect(container.textContent).toContain("Approximate path")
+    rerender(<FollowMap trip={auto([[77.6203, 12.9215], [77.6186, 12.9264], [77.5713, 12.9767]])} />)
+    expect(line().getAttribute("stroke-dasharray")).toBeNull()
+    expect(container.textContent).not.toContain("Approximate path")
+  })
+
   it("opens on the whole journey and stays there, with the rider and the destination in view", async () => {
     let map: L.Map | undefined
     const fit = L.Map.prototype.fitBounds

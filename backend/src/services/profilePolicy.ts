@@ -112,8 +112,10 @@ function legLevel(crowd: RouteCrowdSummary | undefined, segment: RouteSegment): 
   return crowd?.legs?.find((leg) => leg.segmentId === segment.id)?.level
 }
 
-function minuteOfDay(date: Date): number {
-  return date.getHours() * 60 + date.getMinutes()
+/** Whether a train can be boarded at this time (the metro runs from about 05:00 to 23:00). */
+export function metroOpenAt(date: Date): boolean {
+  const minute = date.getHours() * 60 + date.getMinutes()
+  return minute >= METRO_FIRST_MINUTE && minute < METRO_LAST_MINUTE
 }
 
 /**
@@ -162,8 +164,7 @@ export function evaluatePolicy(
   let elapsedSeconds = 0
   for (const segment of route.segments) {
     if (segment.mode === "metro") {
-      const boarding = minuteOfDay(new Date(travelTime.getTime() + elapsedSeconds * 1000))
-      if (boarding < METRO_FIRST_MINUTE || boarding >= METRO_LAST_MINUTE) {
+      if (!metroOpenAt(new Date(travelTime.getTime() + elapsedSeconds * 1000))) {
         return { blocked: true, reasonType: "service_hours", reason: "The metro is not running at that time (service is about 05:00 to 23:00)." }
       }
     }

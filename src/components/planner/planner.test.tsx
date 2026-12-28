@@ -177,7 +177,7 @@ describe("DepartureControl", () => {
       const at = (iso: string, time = "") => {
         vi.setSystemTime(new Date(iso))
         const { unmount } = render(<DepartureControl date="" time={time} onChange={() => {}} />)
-        const said = screen.queryByText(/metro and most buses are not running/i) !== null
+        const said = screen.queryByText("The metro is closed now and opens at 5:00 AM. These routes use only what is running.") !== null
         unmount()
         return said
       }

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
-import "./e2e/oneDriveFiles"
+import { outputDir } from "./e2e/oneDriveFiles"
 import { UI_AUDIT_ADMIN } from "./ui-audit/accounts"
 
 // UI redesign (see UI_REDESIGN_PLAN.md) — a screenshot + accessibility audit of every screen at 375, 768 and 1280 px.
@@ -12,6 +12,7 @@ import { UI_AUDIT_ADMIN } from "./ui-audit/accounts"
 // backend/scripts/ui-screens-launch.js). Nothing here touches the live site.
 export default defineConfig({
   testDir: "./ui-audit",
+  outputDir,
   testMatch: /screens\.spec\.ts/,
   // One long test: about 20 screens x 3 viewports, each with a full-page screenshot and an axe scan.
   timeout: 600_000,
@@ -37,6 +38,8 @@ export default defineConfig({
       stdout: "pipe",
       stderr: "pipe",
       env: {
+        // "Leave now" is a Monday morning, so the screens do not depend on the hour they are taken at.
+        TEST_CLOCK: "2026-12-28T08:45:00",
         ADMIN_NAME: UI_AUDIT_ADMIN.name,
         ADMIN_EMAIL: UI_AUDIT_ADMIN.email,
         ADMIN_PASSWORD: UI_AUDIT_ADMIN.password,

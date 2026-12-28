@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
-import "./e2e/oneDriveFiles"
+import { outputDir } from "./e2e/oneDriveFiles"
 
 // Phase 10 — one E2E happy path (register -> plan -> save -> feedback), per
 // PROJECT_MASTER_PLAN.md §39 Phase 10. Both the frontend and backend are
@@ -9,6 +9,7 @@ import "./e2e/oneDriveFiles"
 // which throw a 503 with no DB — actually work end to end.
 export default defineConfig({
   testDir: "./e2e",
+  outputDir,
   // The demonstration video has its own configuration (npm run demo:record).
   testIgnore: /record-demo/,
   timeout: 45_000,
@@ -35,6 +36,8 @@ export default defineConfig({
       // ts-node type-checks the whole backend on start; with the full metro network and the flood and Kannada data that takes over a minute.
       timeout: 120_000,
       reuseExistingServer: false,
+      // "Leave now" means a Monday morning here. At night the metro is closed, and what a rider is offered is rightly different.
+      env: { TEST_CLOCK: "2026-12-28T08:45:00" },
       stdout: "pipe",
       stderr: "pipe",
     },

@@ -1,5 +1,6 @@
 import { AppError } from "../middleware/errorHandler"
 import type { MultimodalMode, MultimodalRequest, MultimodalRoute, RouteSegment, SegmentLocation } from "../types/multimodal"
+import { currentTime } from "../utils/clock"
 import { parseLocalDateTime } from "../utils/dateTime"
 import { accessibilityService } from "./accessibilityService"
 import { nextBuses } from "./busTimetable"
@@ -112,7 +113,7 @@ export function checkFailSafe(request: FailSafeRequest, options: { userId?: stri
 
 async function checkWithin(request: FailSafeRequest, options: { userId?: string }): Promise<FailSafeReport> {
   const { legs, ...trip } = request
-  const start = (parseLocalDateTime(trip.departureTime) ?? new Date()).getTime()
+  const start = (parseLocalDateTime(trip.departureTime) ?? currentTime()).getTime()
   const clock = clockOf(legs, start)
   // What the rider was promised: the arrival on the route's card, or the timetable's when that is later.
   const promised = Math.max(clock.end, start + legs.reduce((s, l) => s + l.durationSeconds, 0) * 1000)

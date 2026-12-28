@@ -1,7 +1,7 @@
 import api from "./api"
 import { weatherFields } from "./riderWeather"
 import type { GeoLocation } from "../types/map"
-import type { ExcludedRoute, FailSafeReport, GroupInfo, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, ProfileComparison, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, FailSafeReport, GroupInfo, LegPath, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, NoMetro, ProfileComparison, RouteSegment, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
 
 /** What a set of routes was planned for. */
 export interface PlannedTrip {
@@ -21,7 +21,7 @@ export const multimodalService = {
     departureTime?: string,
     weather?: WeatherMode,
     travellers?: Traveller[],
-  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; group?: GroupInfo; monsoon?: MonsoonInfo }> {
+  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; group?: GroupInfo; monsoon?: MonsoonInfo; noMetro?: NoMetro }> {
     const { data } = await api.post<{
       success: boolean
       data: MultimodalRoute[]
@@ -32,6 +32,7 @@ export const multimodalService = {
       weatherEffect?: WeatherEffect
       group?: GroupInfo
       monsoon?: MonsoonInfo
+      noMetro?: NoMetro
     }>(
       "/routes/multimodal",
       {
@@ -47,7 +48,7 @@ export const multimodalService = {
       // A plan normally takes a few seconds, but the hosted server may first have to wake up (up to half a minute).
       { timeout: 45000 },
     )
-    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, group: data.group, monsoon: data.monsoon }
+    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, group: data.group, monsoon: data.monsoon, noMetro: data.noMetro }
   },
 
   /**
@@ -63,7 +64,7 @@ export const multimodalService = {
     departureTime?: string,
     weather?: WeatherMode,
     travellers?: Traveller[],
-  ): Promise<{ routes: MultimodalRoute[]; swap: SwapInfo; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; excludedRoutes?: ExcludedRoute[] }> {
+  ): Promise<{ routes: MultimodalRoute[]; swap: SwapInfo; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; excludedRoutes?: ExcludedRoute[]; noMetro?: NoMetro }> {
     const { data } = await api.post<{
       success: boolean
       data: MultimodalRoute[]
@@ -72,6 +73,7 @@ export const multimodalService = {
       profileRules?: string[]
       weatherEffect?: WeatherEffect
       excludedRoutes?: ExcludedRoute[]
+      noMetro?: NoMetro
     }>(
       "/routes/swap",
       {
@@ -86,7 +88,7 @@ export const multimodalService = {
       },
       { timeout: 45000 },
     )
-    return { routes: data.data, swap: data.swap, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, excludedRoutes: data.excludedRoutes }
+    return { routes: data.data, swap: data.swap, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, excludedRoutes: data.excludedRoutes, noMetro: data.noMetro }
   },
 
   /** Fail-Safe Routes: what happens to a planned route if the bus does not come, a needed lift is out or heavy rain starts. */
@@ -116,6 +118,17 @@ export const multimodalService = {
       { timeout: 45000 },
     )
     return data.data
+  },
+
+  /** The real paths of up to six walking or auto legs that came as straight lines, in the same order; null while the road service has none. */
+  async legPaths(legs: RouteSegment[]): Promise<Array<LegPath | null>> {
+    const at = ({ latitude, longitude }: { latitude: number; longitude: number }) => ({ latitude, longitude })
+    const { data } = await api.post<{ success: boolean; data: { paths: Array<LegPath | null> } }>(
+      "/routes/leg-paths",
+      { legs: legs.map(({ mode, from, to }) => ({ mode, from: at(from), to: at(to) })) },
+      { timeout: 45000 },
+    )
+    return data.data.paths
   },
 
   /** The same trip planned for every profile — what each chose and how it differs from Standard. */

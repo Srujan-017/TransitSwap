@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { body, query } from "express-validator"
-import { calculateFailSafe, calculateMultimodalRoute, calculateSwap, compareMultimodalProfiles, getNearbyTransit } from "../controllers/multimodalController"
+import { calculateFailSafe, calculateMultimodalRoute, calculateSwap, compareMultimodalProfiles, getLegPaths, getNearbyTransit } from "../controllers/multimodalController"
+import { SERVICE_AREA } from "../services/multimodalService"
 import { SWAP_REASONS } from "../services/swapService"
 import { optionalAuth } from "../middleware/auth"
 import { validate } from "../middleware/validate"
@@ -111,6 +112,22 @@ router.post(
   ],
   validate,
   calculateFailSafe,
+)
+
+// POST /api/routes/leg-paths — the real paths of up to six walking or auto legs that a plan drew as straight lines, because
+// the road service was slow. In the same order, with null where there is none yet. Open to guests; stores nothing.
+router.post(
+  "/leg-paths",
+  [
+    body("legs").isArray({ min: 1, max: 6 }).withMessage("legs must be 1 to 6 walking or auto legs"),
+    body("legs.*.mode").isIn(["walking", "auto"]),
+    ...["from", "to"].flatMap((end) => [
+      body(`legs.*.${end}.latitude`).isFloat({ min: SERVICE_AREA.minLat, max: SERVICE_AREA.maxLat }).toFloat(),
+      body(`legs.*.${end}.longitude`).isFloat({ min: SERVICE_AREA.minLng, max: SERVICE_AREA.maxLng }).toFloat(),
+    ]),
+  ],
+  validate,
+  getLegPaths,
 )
 
 // GET /api/routes/nearby — Problem 11 nearby transit discovery. Open like the sibling /multimodal endpoint above.

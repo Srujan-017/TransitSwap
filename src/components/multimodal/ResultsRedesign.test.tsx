@@ -35,6 +35,23 @@ function makeRoute(id: string, over: Partial<MultimodalRoute> = {}): MultimodalR
 const renderResults = (routes: MultimodalRoute[], selectedIndex = 0, extra: Partial<React.ComponentProps<typeof MultimodalResults>> = {}) =>
   render(<MultimodalResults routes={routes} selectedIndex={selectedIndex} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} {...extra} />)
 
+describe("Why there is no metro", () => {
+  const said = () => screen.queryByText(/metro (is closed|closes)/)?.textContent
+
+  it("says the metro is closed when leaving now, at a chosen hour, and when it closes on the way", () => {
+    const { rerender } = renderResults([makeRoute("a")])
+    expect(said()).toBeUndefined()
+    const again = (extra: Partial<React.ComponentProps<typeof MultimodalResults>>) =>
+      rerender(<MultimodalResults routes={[makeRoute("a")]} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} {...extra} />)
+    again({ noMetro: { reason: "closed" }, leavingNow: true })
+    expect(said()).toBe("The metro is closed now and opens at 5:00 AM. These routes use only what is running.")
+    again({ noMetro: { reason: "closed" } })
+    expect(said()).toBe("The metro is closed at that hour and opens at 5:00 AM. These routes use only what is running then.")
+    again({ noMetro: { reason: "closing" }, leavingNow: true })
+    expect(said()).toBe("The metro closes at 11:00 PM, before you would reach the station. These routes use only what is running.")
+  })
+})
+
 describe("RouteCard", () => {
   it("leads with how long it takes, and says when you arrive only once a departure time is known", () => {
     const { rerender } = render(<RouteCard route={makeRoute("a")} selected={false} onSelect={() => {}} index={0} />)

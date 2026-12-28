@@ -20,6 +20,8 @@ export interface Simulation {
   totalSeconds: number
   /** When each bus of the journey leaves its stop, in simulated seconds from the start. */
   busDepartures: number[]
+  /** Each leg: when it starts, the wait at the stop, and the ride or walk, in simulated seconds. */
+  phases: Phase[]
   at(simSeconds: number): SimPoint
 }
 
@@ -56,6 +58,7 @@ export function buildSimulation(legs: NavLeg[], startAt: Date): Simulation {
 
   return {
     totalSeconds,
+    phases,
     busDepartures: phases.filter((p) => legs[p.legIndex].mode === "bus").map((p) => p.startS + p.waitS),
     at(simSeconds: number): SimPoint {
       const clock = new Date(startAt.getTime() + simSeconds * 1000)
@@ -83,6 +86,15 @@ export function buildSimulation(legs: NavLeg[], startAt: Date): Simulation {
       }
     },
   }
+}
+
+/** The same moment on a journey whose lines have changed: on the same leg, as far along it as before. */
+export function sameMoment(before: Simulation, simSeconds: number, after: Simulation): number {
+  const was = before.phases.filter((p) => simSeconds >= p.startS).pop()
+  if (!was || simSeconds >= before.totalSeconds) return Math.max(simSeconds, after.totalSeconds)
+  const is = after.phases[was.legIndex]
+  const travelled = (simSeconds - was.startS - was.waitS) / was.travelS
+  return travelled > 0 ? is.startS + is.waitS + travelled * is.travelS : Math.max(simSeconds, is.startS)
 }
 
 /** A fix moved sideways off the route by `meters` (to demonstrate going off route). */

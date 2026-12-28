@@ -14,7 +14,7 @@ export async function calculateMultimodalRoute(req: Request, res: Response, next
   try {
     const body = req.body as MultimodalRequest
     const authUserId = (req as unknown as { user?: { userId: string } }).user?.userId
-    const { rankedRoutes, statusMessage, excludedRoutes, busAlternativeNote, weather, profileRules, weatherEffect, group, monsoon } = await planTrip(body, { userId: authUserId })
+    const { rankedRoutes, statusMessage, excludedRoutes, busAlternativeNote, weather, profileRules, weatherEffect, group, monsoon, noMetro } = await planTrip(body, { userId: authUserId })
 
     // Not sendSuccess() here — busAlternativeNote is a new, optional,
     // top-level field alongside the unchanged `data` array, so every
@@ -33,6 +33,8 @@ export async function calculateMultimodalRoute(req: Request, res: Response, next
       ...(group ? { group } : {}),
       // Monsoon mode: the flooding spots avoided or near the routes, and the places to draw on the map.
       ...(monsoon ? { monsoon } : {}),
+      // Why no route uses the metro (it is closed at that hour).
+      ...(noMetro ? { noMetro } : {}),
       message: `TransitSwap ML Intelligence Engine: Pairwise Logistic Regression ranker active (${statusMessage}). Evaluated with weather, accessibility, reliability & Monte Carlo simulation.`,
       ...(busAlternativeNote ? { busAlternativeNote } : {}),
       // Candidate routes that were ruled out for this profile, each with its typed
@@ -59,6 +61,7 @@ export async function calculateSwap(req: Request, res: Response, next: NextFunct
       swap,
       ...(plan.group ? { group: plan.group } : {}),
       ...(plan.monsoon ? { monsoon: plan.monsoon } : {}),
+      ...(plan.noMetro ? { noMetro: plan.noMetro } : {}),
       message: swap.summary,
       ...(plan.busAlternativeNote ? { busAlternativeNote: plan.busAlternativeNote } : {}),
       ...(plan.excludedRoutes.length ? { excludedRoutes: plan.excludedRoutes } : {}),
@@ -73,6 +76,15 @@ export async function calculateFailSafe(req: Request, res: Response, next: NextF
   try {
     const authUserId = (req as unknown as { user?: { userId: string } }).user?.userId
     sendSuccess(res, await checkFailSafe(req.body as FailSafeRequest, { userId: authUserId }))
+  } catch (err: unknown) {
+    next(err)
+  }
+}
+
+/** The real road for walking and auto legs that a plan could only draw as straight lines. */
+export async function getLegPaths(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, { paths: await multimodalService.pathsForLegs(req.body.legs) })
   } catch (err: unknown) {
     next(err)
   }
