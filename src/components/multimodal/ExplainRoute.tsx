@@ -1,4 +1,5 @@
 import { Info } from "lucide-react"
+import { useT } from "../../i18n/I18nProvider"
 import type { MultimodalRoute, RouteSegment } from "../../types/multimodal"
 
 const FEATURE_WORDS: Record<string, string> = {
@@ -27,6 +28,7 @@ export function legSource(segment: RouteSegment): string {
  * reports that were checked — so any number on the card can be traced to its source.
  */
 export default function ExplainRoute({ route }: { route: MultimodalRoute }) {
+  const { t } = useT()
   const stations = route.accessibility?.checkedStations ?? []
   const breakdown = [...(route.scoreBreakdown ?? [])].sort((a, b) => b.contribution - a.contribution)
   const maxContribution = Math.max(0.01, ...breakdown.map((b) => b.contribution))
@@ -34,7 +36,7 @@ export default function ExplainRoute({ route }: { route: MultimodalRoute }) {
   return (
     <details className="rounded-panel border border-navy-100 bg-white px-4 py-3 text-xs text-navy-700">
       <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-navy-800">
-        <Info className="h-4 w-4 text-brand-700" aria-hidden="true" /> Explain this route
+        <Info className="h-4 w-4 text-brand-700" aria-hidden="true" /> {t("res.explain")}
       </summary>
       <div className="mt-2 space-y-3">
         <section aria-label="Where each fact comes from">

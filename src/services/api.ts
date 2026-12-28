@@ -1,4 +1,5 @@
 import axios from "axios"
+import { readStoredLanguage, translate } from "../i18n/I18nProvider"
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 
@@ -32,6 +33,17 @@ export interface ApiError extends Error {
   status?: number
 }
 
+/**
+ * What to tell the rider when no answer came at all. axios's own words ("timeout of 10000ms exceeded", "Network Error")
+ * mean nothing to them, and the usual reason is the hosted server waking up.
+ */
+function noAnswer(err: { response?: unknown; code?: string; message?: string }): string | undefined {
+  if (err.response) return undefined
+  if (err.code === "ETIMEDOUT" || /timeout/i.test(err.message ?? "")) return translate(readStoredLanguage(), "err.slow")
+  if (err.code === "ERR_NETWORK") return translate(readStoredLanguage(), "err.offline")
+  return undefined
+}
+
 // Normalize error responses
 api.interceptors.response.use(
   (res) => res,
@@ -40,7 +52,7 @@ api.interceptors.response.use(
       localStorage.removeItem("ts_token")
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
     }
-    const message = err.response?.data?.message || err.message || "An unexpected error occurred"
+    const message = err.response?.data?.message || noAnswer(err) || err.message || "An unexpected error occurred"
     // Some errors carry structured detail in the response's `data` (e.g. the list
     // of routes excluded when no accessible route is left) — keep it on the Error
     // so callers can show it, instead of flattening everything to a message.

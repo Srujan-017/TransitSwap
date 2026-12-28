@@ -336,15 +336,19 @@ async function runAccessibilityTests() {
   assert(wcLongWalk.blocked === true, "1500m walking route IS blocked for wheelchair")
   assert(wcLongWalk.blockedReasonType === "walking_distance", "Block reason type is 'walking_distance'")
   assert(wcLongWalk.rejectionReason!.includes("1500"), "Rejection reason cites the walking distance")
+  // This check only starts at 1200 m, but the rider's own limit is much lower: the sentence must give the rider's limit.
+  assert(wcLongWalk.rejectionReason!.includes("300 m limit for a wheelchair user"), `Rejection reason gives the wheelchair profile's own limit (got: ${wcLongWalk.rejectionReason})`)
 
   const wcShortWalk = await accessibilityService.evaluateRoute(shortWalkRoute, "wheelchair")
   assert(wcShortWalk.blocked === false, "1100m walking route (under the 1200m cap) is NOT blocked for wheelchair")
 
   const rmLongWalk = await accessibilityService.evaluateRoute(longWalkRoute, "reduced_mobility")
   assert(rmLongWalk.blocked === true, "1500m walking route IS blocked for reduced_mobility")
+  assert(rmLongWalk.rejectionReason!.includes("400 m limit for a rider with reduced mobility"), `and says that profile's own limit (got: ${rmLongWalk.rejectionReason})`)
 
   const strollerLongWalk = await accessibilityService.evaluateRoute(longWalkRoute, "stroller")
   assert(strollerLongWalk.blocked === true, "1500m walking route IS blocked for stroller")
+  assert(strollerLongWalk.rejectionReason!.includes("500 m limit for a rider with a stroller"), `and says that profile's own limit (got: ${strollerLongWalk.rejectionReason})`)
 
   // Profiles not covered by this constraint (e.g. senior) must be unaffected
   const seniorLongWalk = await accessibilityService.evaluateRoute(longWalkRoute, "senior")

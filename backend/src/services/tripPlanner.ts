@@ -6,7 +6,7 @@ import { METRO_IN_RAIN_MAX_SLOWDOWN, REFINE_BUDGET_MS, REFINE_MAX_ROUNDS, multim
 import { assessWeather, BAD_WEATHER_MAX_WALK_M, calculateWeatherImpact, weatherService, type WeatherAssessment } from "./weatherService"
 import { reliabilityService } from "./reliabilityService"
 import { transitDnaService } from "./transitDnaService"
-import { explainFirst, mlPreferenceService, scoreCandidates } from "./ml/mlPreferenceService"
+import { explainFirst, matchPercent, mlPreferenceService, scoreCandidates } from "./ml/mlPreferenceService"
 import { sustainabilityService } from "./sustainabilityService"
 import { parseLocalDateTime } from "../utils/dateTime"
 import { oncePerPlan, withPlanScope } from "../utils/planScope"
@@ -589,16 +589,10 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
         // Last-mile connectivity options
         enrichedRoute.lastMileOptions = reliabilityService.calculateLastMileOptions(enrichedRoute)
 
-        // Initial feature score using TransitDNA and user preferences. Only
-        // user-visible when mlPreferenceService.rankRoutes() below leaves a
-        // single route unchanged; otherwise it recomputes this from the same
-        // scoringWeights source anyway.
-        enrichedRoute.transitDnaScore = transitDnaService.scoreRoute(
-          enrichedRoute,
-          scoringWeights,
-          profile,
-          userPreferences,
-        )
+        // The match on the card when this is the only route. With two or more, rankRoutes() below works it out again from
+        // the same weights, comparing the routes with each other.
+        const [{ score }] = scoreCandidates([enrichedRoute], scoringWeights, userPreferences)
+        enrichedRoute.transitDnaScore = matchPercent(score, scoringWeights, userPreferences)
 
         // Problem 9 — relative (0-100) sustainability score, an additional
         // decision-support metric. Not part of the 7-feature ML ranking model.

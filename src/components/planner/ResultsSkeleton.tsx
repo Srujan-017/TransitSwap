@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
 import Skeleton from "../ui/Skeleton"
+import type { TextKey } from "../../i18n/en"
 import { useT } from "../../i18n/I18nProvider"
 
-const STEPS = {
-  multimodal: ["Locating nearby metro stations…", "Checking bus connections…", "Calculating transit segments…"],
-  road: ["Validating coordinates…", "Querying routing service…", "Processing route data…"],
+const STEPS: Record<"multimodal" | "road", TextKey[]> = {
+  multimodal: ["plan.searchMetro", "plan.searchBus", "plan.searchLegs"],
+  road: ["plan.searchPlaces", "plan.searchRoad", "plan.searchData"],
 }
 
 /**
@@ -24,17 +25,17 @@ export default function ResultsSkeleton({ mode }: { mode: "multimodal" | "road" 
     <div role="status" aria-live="polite" className="space-y-4" data-testid="results-skeleton">
       <div>
         <p className="font-display text-sm font-semibold text-navy-800">
-          {mode === "multimodal" ? "Finding the best available routes…" : "Calculating route…"}
+          {mode === "multimodal" ? t("plan.searching") : t("plan.calculating")}
         </p>
         <ul className="mt-2 space-y-1.5">
-          {STEPS[mode].map((msg, i) => (
-            <li key={msg} className="flex items-center gap-2">
+          {STEPS[mode].map((step, i) => (
+            <li key={step} className="flex items-center gap-2">
               <span
                 aria-hidden="true"
                 className="h-3 w-3 animate-spin rounded-full border-2 border-brand-400 border-t-transparent motion-reduce:animate-none"
                 style={{ animationDelay: `${i * 0.2}s` }}
               />
-              <span className="text-xs text-navy-500">{msg}</span>
+              <span className="text-xs text-navy-500">{t(step)}</span>
             </li>
           ))}
         </ul>

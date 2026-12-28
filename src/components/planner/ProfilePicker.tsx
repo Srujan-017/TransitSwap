@@ -51,7 +51,7 @@ export default function ProfilePicker({ profiles, value, onChange }: ProfilePick
           </Chip>
         ))}
         <Chip selected={false} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} icon={<Ellipsis className="h-4 w-4" aria-hidden="true" />}>
-          More
+          {t("plan.more")}
         </Chip>
       </div>
       {selected?.description && (
@@ -61,7 +61,7 @@ export default function ProfilePicker({ profiles, value, onChange }: ProfilePick
         </p>
       )}
 
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Travel profile">
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={t("plan.travelProfile")}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {profiles.map((p) => (
             <li key={p.id}>

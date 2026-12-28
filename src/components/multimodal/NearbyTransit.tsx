@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Compass, Footprints, ShieldCheck, Users } from "lucide-react"
 import Badge from "../ui/Badge"
 import ModeIcon from "../ui/ModeIcon"
+import { translateWord, useT } from "../../i18n/I18nProvider"
 import { multimodalService } from "../../services/multimodalService"
 import { formatDistance } from "../../utils/formatters"
 import type { GeoLocation } from "../../types/map"
@@ -12,7 +13,8 @@ interface Props {
 }
 
 function StationRow({ station }: { station: NearbyTransitStation }) {
-  const label = station.transportMode === "metro" ? "Metro Station" : "Bus Stop"
+  const { t } = useT()
+  const label = station.transportMode === "metro" ? t("nearby.metro") : t("nearby.bus")
 
   return (
     <div className="flex-1 min-w-0 rounded-panel bg-navy-50/70 p-3 space-y-1.5">
@@ -27,20 +29,20 @@ function StationRow({ station }: { station: NearbyTransitStation }) {
         <span className="font-semibold">{formatDistance(station.distanceMeters)}</span>
         <span className="flex items-center gap-1 text-navy-500">
           <Footprints className="w-3 h-3" />
-          {station.estimatedWalkingMinutes} min walk
+          {t("nearby.walk", { n: station.estimatedWalkingMinutes })}
         </span>
       </div>
       <div className="flex flex-wrap gap-1.5 pt-1">
         {station.accessibility !== "unknown" && (
           <Badge size="sm" variant={station.accessibility.hasLift ? "success" : "warning"}>
             <ShieldCheck className="w-3 h-3 mr-1 inline" />
-            {station.accessibility.hasLift ? "Lift" : station.accessibility.hasRamp ? "Ramp" : station.accessibility.status.replace("_", " ")}
+            {station.accessibility.hasLift ? t("nearby.lift") : station.accessibility.hasRamp ? t("nearby.ramp") : translateWord(t, "acc", station.accessibility.status.replace("_", " "))}
           </Badge>
         )}
         {station.crowd !== "unavailable" && station.crowd.level && (
           <Badge size="sm" variant={station.crowd.level === "LOW" ? "success" : station.crowd.level === "HIGH" ? "danger" : "warning"}>
             <Users className="w-3 h-3 mr-1 inline" />
-            {station.crowd.level} crowd
+            {t("res.crowd", { level: translateWord(t, "crowd", station.crowd.level) })}
           </Badge>
         )}
       </div>
@@ -49,6 +51,7 @@ function StationRow({ station }: { station: NearbyTransitStation }) {
 }
 
 export default function NearbyTransit({ origin }: Props) {
+  const { t } = useT()
   const [data, setData] = useState<NearbyTransitResponse | null>(null)
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [error, setError] = useState("")
@@ -71,7 +74,7 @@ export default function NearbyTransit({ origin }: Props) {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : "Could not load nearby transit.")
+        setError(err instanceof Error ? err.message : "")
         setStatus("error")
       })
     return () => {
@@ -84,20 +87,20 @@ export default function NearbyTransit({ origin }: Props) {
   return (
     <div className="bg-white rounded-panel shadow-card p-4 space-y-3">
       <div className="flex items-center gap-2 text-sm font-semibold text-navy-800">
-        <Compass className="w-4 h-4 text-brand-600" /> Nearby Transit
+        <Compass className="w-4 h-4 text-brand-600" /> {t("nearby.title")}
       </div>
 
       {status === "loading" && (
-        <p className="text-xs text-navy-500">Finding nearby stations…</p>
+        <p className="text-xs text-navy-500">{t("nearby.finding")}</p>
       )}
 
       {status === "error" && (
-        <p className="text-xs text-danger">{error}</p>
+        <p className="text-xs text-danger">{error || t("nearby.failed")}</p>
       )}
 
       {status === "success" && data && !data.metro && !data.bus && (
         <p className="text-xs text-navy-500">
-          No nearby transit found in the current demonstration network.
+          {t("nearby.none")}
         </p>
       )}
 

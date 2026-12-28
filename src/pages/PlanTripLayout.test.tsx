@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen, within } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import PlanTripPage from "./PlanTripPage"
 import { AuthProvider } from "../context/AuthContext"
+import { multimodalService } from "../services/multimodalService"
+import { I18nProvider } from "../i18n/I18nProvider"
+import { englishLeft } from "../test/englishLeft"
 
 /**
  * UI redesign Phase 5: the map-first layout and the new search card. These check the structure and the behaviour of the
@@ -21,9 +24,11 @@ vi.mock("../services/mapService", () => ({ mapService: { search: vi.fn().mockRes
 function renderPage() {
   return render(
     <MemoryRouter>
-      <AuthProvider>
-        <PlanTripPage />
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <PlanTripPage />
+        </AuthProvider>
+      </I18nProvider>
     </MemoryRouter>,
   )
 }
@@ -61,6 +66,23 @@ describe("layout", () => {
     expect(screen.getByRole("button", { name: "Road Routing" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.queryByRole("button", { name: /Demo options/ })).toBeNull() // weather is a multimodal-only option
     expect(screen.getByRole("button", { name: "Get Directions" })).toBeInTheDocument()
+
+    // In Kannada nothing on the page stays in English: in either mode, with the demo options open, and while it searches.
+    cleanup()
+    window.localStorage.setItem("ts_lang", "kn")
+    renderPage()
+    const panel = screen.getByRole("complementary", { name: "ಪ್ರಯಾಣ ಯೋಜಕ" })
+    await user.click(screen.getByRole("button", { name: /ಡೆಮೊ ಆಯ್ಕೆಗಳು/ }))
+    expect(englishLeft(panel)).toEqual([])
+    await user.click(screen.getByRole("button", { name: "ರಸ್ತೆ ಮಾರ್ಗ" }))
+    expect(englishLeft(panel)).toEqual([])
+    vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+    vi.mocked(multimodalService.getRoutes).mockReturnValue(new Promise(() => {}))
+    await user.click(screen.getByRole("button", { name: "ಬಹು-ವಿಧಾನ" }))
+    await user.click(screen.getByRole("button", { name: /Hoodi → MG Road/ }))
+    await user.click(screen.getByRole("button", { name: "ಮಾರ್ಗಗಳನ್ನು ಹುಡುಕಿ" }))
+    expect(screen.getByTestId("results-skeleton")).toBeInTheDocument()
+    expect(englishLeft(panel)).toEqual([])
   })
 
   it("labels the place fields for screen readers and keeps the placeholders the end-to-end test uses", () => {

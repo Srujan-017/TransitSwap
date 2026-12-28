@@ -23,7 +23,7 @@ const ROUTES: ExcludedRoute[] = [
     durationMinutes: 44,
     walkingMeters: 2275,
     reasonType: "walking_distance",
-    reason: "This route requires 2275m of walking/rolling, exceeding the 1200m limit for this profile.",
+    reason: "This route has 2275 m of walking, over the 300 m limit for a wheelchair user.",
   },
   {
     summary: "Hoodi Metro → MG Road Metro (metro)",

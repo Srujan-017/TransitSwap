@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 import fs from "node:fs"
 import path from "node:path"
+import { kn } from "../src/i18n/kn"
 import { UI_AUDIT_ADMIN, UI_AUDIT_USER_PASSWORD } from "./accounts"
 
 /**
@@ -198,7 +199,7 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await capture(page, vp.name, "kn-access-map")
     await page.goto("/plan")
     await capture(page, vp.name, "kn-plan-empty")
-    await page.getByRole("group", { name: "Demo trips" }).getByRole("button").first().click()
+    await page.getByRole("group", { name: kn["demo.trips"] }).getByRole("button").first().click()
     await page.locator('form button[type="submit"]').first().click()
     await expect(page.locator("article").first()).toBeVisible({ timeout: 45_000 })
     await openAllDetails(page)

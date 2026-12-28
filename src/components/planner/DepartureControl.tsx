@@ -46,7 +46,7 @@ export default function DepartureControl({ date, time, onChange }: DepartureCont
   return (
     <div className="space-y-3">
       <SegmentedControl
-        ariaLabel="Departure"
+        ariaLabel={t("plan.departure")}
         value={mode}
         onChange={choose}
         className="w-full [&>button]:flex-1"

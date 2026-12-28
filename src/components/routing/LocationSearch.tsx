@@ -105,17 +105,17 @@ export default function LocationSearch({
         setSuggestions(results)
         setActiveIndex(-1)
         setIsOpen(results.length > 0)
-        if (results.length === 0) setSearchError("No locations found.")
+        if (results.length === 0) setSearchError(t("search.none"))
       } catch {
         if (searchId !== latestSearchIdRef.current) return
-        setSearchError("Search unavailable. Please try again.")
+        setSearchError(t("search.failed"))
         setSuggestions([])
         setIsOpen(false)
       } finally {
         if (searchId === latestSearchIdRef.current) setIsSearching(false)
       }
     }, 350)
-  }, [])
+  }, [t])
 
   // Voice search: say the place (English or Kannada, following the app's language); the words become the search text.
   const voice = useVoiceInput(language === "kn" ? "kn-IN" : "en-IN", (text) => handleInput(text))
@@ -225,8 +225,8 @@ export default function LocationSearch({
               type="button"
               onClick={onLocate}
               disabled={locating}
-              title="Use my current location"
-              aria-label="Use my current location"
+              title={t("search.here")}
+              aria-label={t("search.here")}
               className="flex h-10 w-10 items-center justify-center rounded-full text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-600 disabled:opacity-50"
             >
               {locating ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <LocateFixed aria-hidden="true" className="h-[18px] w-[18px]" />}
@@ -236,8 +236,8 @@ export default function LocationSearch({
             <button
               type="button"
               onClick={handleClear}
-              title={`Clear ${label.toLowerCase()}`}
-              aria-label={`Clear ${label.toLowerCase()}`}
+              title={t("search.clear", { field: label.toLowerCase() })}
+              aria-label={t("search.clear", { field: label.toLowerCase() })}
               className="flex h-10 w-10 items-center justify-center rounded-full text-navy-500 transition-colors hover:bg-red-50 hover:text-danger"
             >
               <X aria-hidden="true" className="h-4 w-4" />
@@ -259,7 +259,7 @@ export default function LocationSearch({
 
       {/* Suggestions dropdown */}
       {isOpen && suggestions.length > 0 && (
-        <div id={listId} role="listbox" aria-label={`${label} suggestions`} className="absolute top-full left-0 right-0 z-50 mt-1.5 max-h-64 overflow-hidden overflow-y-auto rounded-panel border border-navy-100 bg-white shadow-float">
+        <div id={listId} role="listbox" aria-label={t("search.list", { field: label })} className="absolute top-full left-0 right-0 z-50 mt-1.5 max-h-64 overflow-hidden overflow-y-auto rounded-panel border border-navy-100 bg-white shadow-float">
           {suggestions.map((loc, i) => (
             <button
               key={i}

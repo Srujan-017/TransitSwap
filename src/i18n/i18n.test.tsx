@@ -2,13 +2,16 @@ import { describe, it, expect, beforeEach } from "vitest"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
+import { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { en } from "./en"
 import { kn } from "./kn"
 import { I18nProvider, translate, useT } from "./I18nProvider"
 import LanguageSwitch from "../components/LanguageSwitch"
 import TravellersPicker from "../components/planner/TravellersPicker"
 import MonsoonBanner from "../components/multimodal/MonsoonBanner"
+import NearbyTransit from "../components/multimodal/NearbyTransit"
 import SegmentTimeline from "../components/multimodal/SegmentTimeline"
+import api, { type ApiError } from "../services/api"
 import type { MultimodalRoute } from "../types/multimodal"
 
 /**
@@ -75,7 +78,7 @@ describe("the switch", () => {
     expect(screen.getByText("ಪ್ರಯಾಣ ಪ್ರಾರಂಭಿಸಿ")).toBeInTheDocument()
   })
 
-  it("translates a component that sits on a result screen (the Monsoon banner)", async () => {
+  it("translates a component that sits on a result screen (the Monsoon banner), and what is said while the server sleeps", async () => {
     window.localStorage.setItem("ts_lang", "kn")
     render(
       <I18nProvider>
@@ -84,6 +87,31 @@ describe("the switch", () => {
     )
     expect(screen.getByText(/ಬಿಬಿಎಂಪಿಯ ಪ್ರವಾಹ-ಪೀಡಿತ ಸ್ಥಳಗಳ ಪಟ್ಟಿ/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /ಸೈನ್ ಇನ್ ಮಾಡಿ/ })).toBeInTheDocument()
+
+    // The hosted server sleeps when nobody uses it. The request waits long enough to wake it, and when even that is not
+    // enough the rider reads a sentence in their language, never axios's own "timeout of 10000ms exceeded".
+    const { adapter } = api.defaults
+    const fail = (message: string, code: string, response?: object) => (config: InternalAxiosRequestConfig) =>
+      Promise.reject(new AxiosError(message.replace("{ms}", String(config.timeout)), code, config, null, response as never))
+    const messageOf = () => api.get("/anything").then(() => "no error", (err: ApiError) => `${err.status ?? "no answer"}: ${err.message}`)
+    try {
+      let waited = 0
+      api.defaults.adapter = (config) => { waited = config.timeout ?? 0; return fail("timeout of {ms}ms exceeded", "ECONNABORTED")(config) }
+      render(<I18nProvider><NearbyTransit origin={{ name: "A", address: "A", latitude: 12.97, longitude: 77.59 }} /></I18nProvider>)
+      expect(screen.getByText(kn["nearby.title"])).toBeInTheDocument()
+      expect(await screen.findByText(kn["err.slow"])).toBeInTheDocument()
+      expect(screen.queryByText(/timeout of/)).toBeNull()
+      expect(waited).toBeGreaterThanOrEqual(45_000)
+      window.localStorage.setItem("ts_lang", "en")
+      expect(await messageOf()).toBe(`no answer: ${en["err.slow"]}`)
+      api.defaults.adapter = fail("Network Error", "ERR_NETWORK")
+      expect(await messageOf()).toBe(`no answer: ${en["err.offline"]}`)
+      // What the server itself says is shown as it is.
+      api.defaults.adapter = fail("Request failed with status code 404", "ERR_BAD_REQUEST", { status: 404, data: { message: "No route was found." } })
+      expect(await messageOf()).toBe("404: No route was found.")
+    } finally {
+      api.defaults.adapter = adapter
+    }
   })
 })
 

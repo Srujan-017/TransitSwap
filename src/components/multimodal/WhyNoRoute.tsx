@@ -77,8 +77,7 @@ export default function WhyNoRoute({ origin, destination }: Props) {
     return (
       <p className="text-xs text-navy-500 px-1">
         Both your origin and destination are near demo transit stations, but no metro/bus/walking/auto
-        combination connects them in the current demo network — the dataset covers one transit corridor, not
-        the full city. Try the Road Routing mode instead.
+        combination connects them in the current demo network. Try the Road Routing mode instead.
       </p>
     )
   }

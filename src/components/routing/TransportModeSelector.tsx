@@ -1,4 +1,6 @@
 import { Car, Footprints, Bike } from "lucide-react"
+import type { TextKey } from "../../i18n/en"
+import { useT } from "../../i18n/I18nProvider"
 import type { TransportMode } from "../../types/map"
 
 interface Props {
@@ -6,17 +8,18 @@ interface Props {
   onChange: (mode: TransportMode) => void
 }
 
-const MODES: { id: TransportMode; label: string; icon: React.ReactNode }[] = [
-  { id: "driving", label: "Drive", icon: <Car className="w-4 h-4" /> },
-  { id: "walking", label: "Walk", icon: <Footprints className="w-4 h-4" /> },
-  { id: "cycling", label: "Cycle", icon: <Bike className="w-4 h-4" /> },
+const MODES: { id: TransportMode; label: TextKey; icon: React.ReactNode }[] = [
+  { id: "driving", label: "plan.drive", icon: <Car className="w-4 h-4" /> },
+  { id: "walking", label: "mode.walk", icon: <Footprints className="w-4 h-4" /> },
+  { id: "cycling", label: "plan.cycle", icon: <Bike className="w-4 h-4" /> },
 ]
 
 export default function TransportModeSelector({ value, onChange }: Props) {
+  const { t } = useT()
   return (
     <div className="space-y-1.5">
       <label className="text-xs font-semibold text-navy-500 uppercase tracking-wider">
-        Transport Mode
+        {t("plan.transportMode")}
       </label>
       <div className="flex gap-2">
         {MODES.map((m) => (
@@ -31,7 +34,7 @@ export default function TransportModeSelector({ value, onChange }: Props) {
             }`}
           >
             {m.icon}
-            {m.label}
+            {t(m.label)}
           </button>
         ))}
       </div>

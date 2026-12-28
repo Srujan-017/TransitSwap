@@ -29,7 +29,8 @@ interface I18nValue {
 // Without a provider (a component tested alone) everything is English and the switch does nothing.
 const I18nContext = createContext<I18nValue>({ language: "en", setLanguage: () => {}, t: (key, vars) => translate("en", key, vars) })
 
-function readStoredLanguage(): Language {
+/** The language chosen on this device, for code outside React too (the texts for a server that does not answer). */
+export function readStoredLanguage(): Language {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored === "kn" || stored === "en") return stored

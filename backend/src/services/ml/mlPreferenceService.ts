@@ -7,7 +7,7 @@ import { extractRouteFeatures, FEATURE_NAMES, type RouteFeatureVector } from "./
 import { chooseWeights, LogisticModelWeights, PairwiseLogisticRegression, type ChoiceSample } from "./logisticRegression"
 import type { EnrichedRoute } from "../../types/intelligence"
 import type { UserPreferences } from "../../types"
-import { getPreferenceAdjustedWeights, calculatePreferenceAdjustment } from "../transitDnaService"
+import { getPreferenceAdjustedWeights, calculatePreferenceAdjustment, PREFERRED_MODE_BONUS } from "../transitDnaService"
 
 /** Choices needed before what was learned can be tested against the rules (see chooseWeights). */
 const CHOICES_NEEDED = 5
@@ -205,6 +205,17 @@ export function scoreCandidates<T extends EnrichedRoute>(candidates: T[], weight
   })
 }
 
+/**
+ * A score as a share of the best score these weights can give, from 0 to 100: the "TransitDNA Match" on the card. The
+ * weights do not add up to 1 (Standard's add up to 1.45, learned ones can add up to more), so score x 100 on its own can
+ * pass 100%.
+ */
+export function matchPercent(score: number, weights: Partial<LogisticModelWeights>, preferences?: UserPreferences): number {
+  const hasPreferredMode = Boolean(preferences?.preferredMode) && preferences?.preferredMode !== "any"
+  const best = FEATURE_KEYS.reduce((sum, feature) => sum + Math.max(0, weights[feature] ?? DEFAULT_FEATURE_WEIGHT[feature]), hasPreferredMode ? PREFERRED_MODE_BONUS : 0)
+  return best > 0 ? Math.round(100 * Math.max(0, Math.min(1, score / best))) : 0
+}
+
 const FEATURE_WORDS: Record<string, string> = {
   time: "travel time", cost: "fare", walking: "walking", reliability: "reliability", accessibility: "accessibility",
   crowd: "crowding", weather: "weather exposure", connectionRisk: "missed-connection risk", transfers: "changes",
@@ -389,11 +400,12 @@ export const mlPreferenceService = {
     // Score routes using ML weights (personalized or profile-specific) + preference adjustments, keeping each
     // feature's contribution so the ranking can be explained.
     const scored = scoreCandidates(candidateRoutes, weights, preferences).map(({ route, score, breakdown }) => ({
-      route: { ...route, transitDnaScore: Math.round(score * 100), scoreBreakdown: breakdown },
+      rank: Math.round(score * 100),
+      route: { ...route, transitDnaScore: matchPercent(score, weights, preferences), scoreBreakdown: breakdown },
     }))
 
-    // Sort candidates descending by ML composite score
-    scored.sort((a, b) => (b.route.transitDnaScore ?? 0) - (a.route.transitDnaScore ?? 0))
+    // Best score first, compared to two decimals; the match percentage is only for the rider to read.
+    scored.sort((a, b) => b.rank - a.rank)
 
     const rankedRoutes = scored.map((s) => s.route)
 

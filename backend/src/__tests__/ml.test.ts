@@ -1,5 +1,7 @@
 import { extractRouteFeatures } from "../services/ml/featureExtractor"
-import { PairwiseLogisticRegression } from "../services/ml/logisticRegression"
+import { PairwiseLogisticRegression, type LogisticModelWeights } from "../services/ml/logisticRegression"
+import { matchPercent, mlPreferenceService, scoreCandidates } from "../services/ml/mlPreferenceService"
+import type { UserPreferences } from "../types"
 import type { EnrichedRoute } from "../types/intelligence"
 
 // Bug fix — this file used bare console.assert, which logs a failure
@@ -110,6 +112,27 @@ async function runUnitTests() {
   assert(trainResult.weights.cost > initialCostWeight, "Cost weight must increase after training on cost-preferring choices")
   assert(trainResult.pairwiseAccuracy === 100, "Pairwise accuracy on clean dataset must be 100%")
   console.log("   ✅ Model training & preference learning passed.")
+
+  // Test 4: the "TransitDNA Match" on the card is a percentage of the best possible score. The weights do not add up to 1
+  // (Standard's add up to 1.45), so score x 100 on its own showed guests a match above 100%.
+  console.log("\n4️⃣ Testing the match shown on the card...")
+  const best = createMockRoute("best", 1200, 20, 100, 95) // quickest, cheapest, least walking, most reliable
+  const middle = createMockRoute("middle", 1500, 30, 400, 85)
+  const worst = createMockRoute("worst", 3600, 80, 1500, 50)
+  const likesMetro = { preferredMode: "metro" } as UserPreferences
+  for (const profile of ["standard", "fastest", "cheapest", "comfort"]) {
+    for (const preferences of [undefined, likesMetro]) {
+      const { rankedRoutes } = await mlPreferenceService.rankRoutes(undefined, [worst, best, middle], profile, preferences)
+      const shown = rankedRoutes.map((r) => r.transitDnaScore ?? -1)
+      assert(rankedRoutes.map((r) => r.id).join() === "best,middle,worst", `${profile}: the order is still decided by the score`)
+      assert(shown.every((s) => s >= 0 && s <= 100) && shown[0] > shown[1] && shown[1] > shown[2], `${profile}: matches are between 0 and 100%, best first (got ${shown.join(", ")})`)
+    }
+  }
+  const learned: LogisticModelWeights = { time: 0.4, cost: 1.7, walking: 0.3, reliability: 0.2, accessibility: 0.1, crowd: -0.1, weather: 0.1, connectionRisk: 0.1, transfers: 0.1 }
+  const shares = scoreCandidates([best, worst], learned).map(({ score }) => matchPercent(score, learned))
+  assert(shares.every((s) => s >= 0 && s <= 100) && shares[0] > shares[1], `large and negative learned weights stay between 0 and 100% too (got ${shares.join(", ")})`)
+  assert(matchPercent(1.45, { time: 0.25, cost: 0.15, walking: 0.2, reliability: 0.25, accessibility: 0.15, crowd: 0.1, weather: 0.1, connectionRisk: 0.15, transfers: 0.1 }) === 100, "a route that is best at everything is a 100% match")
+  console.log("   ✅ Match percentage passed.")
 
   console.log("═══════════════════════════════════════════════════════")
   if (failed === 0) {

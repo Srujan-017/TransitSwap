@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react"
+import { useT } from "../../i18n/I18nProvider"
 
 export type SheetSnap = "peek" | "half" | "full"
 
@@ -30,6 +31,7 @@ interface PlannerSheetProps {
  * labels and controls exist once and are never duplicated for a phone.
  */
 export default function PlannerSheet({ snap, onSnapChange, children, scrollRef }: PlannerSheetProps) {
+  const { t } = useT()
   const start = useRef<number | null>(null)
   const dragged = useRef(false)
 
@@ -61,14 +63,14 @@ export default function PlannerSheet({ snap, onSnapChange, children, scrollRef }
 
   return (
     <aside
-      aria-label="Journey planner"
+      aria-label={t("plan.panel")}
       data-snap={snap}
       className={`${PHONE_HEIGHT[snap]} absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-sheet bg-white shadow-pop transition-[height] duration-300 ease-out motion-reduce:transition-none lg:static lg:z-auto lg:h-full lg:rounded-none lg:border-r lg:border-navy-100 lg:shadow-none`}
     >
       <div className="flex justify-center lg:hidden">
         <button
           type="button"
-          aria-label={snap === "full" ? "Collapse the journey panel" : "Expand the journey panel"}
+          aria-label={snap === "full" ? t("plan.panelLess") : t("plan.panelMore")}
           onClick={onClick}
           onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}

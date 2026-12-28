@@ -1,5 +1,6 @@
 import { useId, useState } from "react"
 import { ChevronDown, FlaskConical } from "lucide-react"
+import { useT } from "../../i18n/I18nProvider"
 
 export interface WeatherChoice<T extends string> {
   id: T
@@ -18,6 +19,7 @@ interface DemoOptionsProps<T extends string> {
  * always says which weather is chosen. The group inside is exactly the one the planner has always had.
  */
 export default function DemoOptions<T extends string>({ options, value, onChange }: DemoOptionsProps<T>) {
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const current = options.find((o) => o.id === value)?.label ?? value
@@ -32,14 +34,14 @@ export default function DemoOptions<T extends string>({ options, value, onChange
         className="flex min-h-12 w-full items-center gap-2.5 rounded-panel px-3.5 py-2 text-left text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-50"
       >
         <FlaskConical className="h-4 w-4 flex-shrink-0 text-amber-700" aria-hidden="true" />
-        Demo options
-        <span className="ml-auto text-xs font-medium text-navy-500">Weather: {current}</span>
+        {t("demo.options")}
+        <span className="ml-auto text-xs font-medium text-navy-500">{t("demo.weatherNow", { weather: current })}</span>
         <ChevronDown className={`h-4 w-4 flex-shrink-0 text-navy-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
         <div id={panelId} className="space-y-2 border-t border-navy-100 px-3.5 pb-3.5 pt-3" role="group" aria-labelledby="weather-label">
           <p id="weather-label" className="text-xs font-semibold uppercase tracking-wider text-navy-500">
-            Weather <span className="ml-1 normal-case tracking-normal font-medium text-navy-500">(demo options for showing the rules)</span>
+            {t("demo.weather")} <span className="ml-1 normal-case tracking-normal font-medium text-navy-500">{t("demo.weatherWhy")}</span>
           </p>
           <div className="flex flex-wrap gap-1.5">
             {options.map((option) => (
@@ -57,9 +59,7 @@ export default function DemoOptions<T extends string>({ options, value, onChange
             ))}
           </div>
           <p className="text-xs text-navy-500">
-            {value === "live"
-              ? "Uses the real weather — the forecast for your departure hour if you pick a time."
-              : "Demo weather: in rain or heat, walks over 300 m become autos."}
+            {value === "live" ? t("demo.usesLive") : t("demo.usesDemo")}
           </p>
         </div>
       )}

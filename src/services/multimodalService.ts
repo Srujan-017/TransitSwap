@@ -137,7 +137,8 @@ export const multimodalService = {
   async getNearbyTransit(latitude: number, longitude: number): Promise<NearbyTransitResponse> {
     const { data } = await api.get<{ success: boolean; data: NearbyTransitResponse }>(
       "/routes/nearby",
-      { params: { latitude, longitude } },
+      // Often the first request of a visit, so it may have to wait for the hosted server to wake up.
+      { params: { latitude, longitude }, timeout: 45000 },
     )
     return data.data
   },

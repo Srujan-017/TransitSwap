@@ -36,6 +36,7 @@ import { buildLocalDepartureDateTime } from "../utils/formatters"
 import type { GeoLocation, RouteResult, RouteStatus, TransportMode } from "../types/map"
 import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, SwapContext, SwapReason, Traveller, WeatherEffect } from "../types/multimodal"
 import { intelligenceService } from "../services/intelligenceService"
+import type { TextKey } from "../i18n/en"
 import { useT } from "../i18n/I18nProvider"
 import { excludedRoutesFromError } from "../utils/excludedRoutes"
 import type { AccessibilityProfile } from "../types"
@@ -52,38 +53,33 @@ type RoutingMode = "road" | "multimodal"
 // `npm run build` never caught it because `vite build` doesn't type-check.
 type RoutingProfile = AccessibilityProfile | "fastest" | "cheapest" | "comfort"
 
-const WEATHER_OPTIONS: Array<{ id: WeatherMode; label: string }> = [
-  { id: "live", label: "Live weather" },
-  { id: "clear", label: "Clear" },
-  { id: "rain", label: "Rain" },
-  { id: "heavy_rain", label: "Heavy rain" },
-  { id: "heat", label: "Heat" },
+const WEATHER_MODES: WeatherMode[] = ["live", "clear", "rain", "heavy_rain", "heat"]
+
+// What each one does is the text `profile.<id>.hint`.
+const PROFILES: Array<{ id: RoutingProfile; label: string }> = [
+  { id: "standard",         label: "Standard" },
+  { id: "wheelchair",       label: "Wheelchair" },
+  { id: "senior",           label: "Senior" },
+  { id: "pregnant",         label: "Pregnant" },
+  { id: "stroller",         label: "Stroller" },
+  { id: "luggage",          label: "Luggage" },
+  { id: "reduced_mobility", label: "Reduced Mobility" },
+  { id: "fastest",          label: "Fastest" },
+  { id: "cheapest",         label: "Cheapest" },
+  { id: "comfort",          label: "Comfort" },
 ]
 
-const PROFILES: Array<{ id: RoutingProfile; label: string; description: string }> = [
-  { id: "standard",         label: "Standard",         description: "Optimizes for normal travel time, fare and schedule balance." },
-  { id: "wheelchair",       label: "Wheelchair",       description: "Prioritizes step-free routes and avoids inaccessible stations." },
-  { id: "senior",           label: "Senior",           description: "Prioritizes fewer stairs, less walking and fewer transfers." },
-  { id: "pregnant",         label: "Pregnant",         description: "Prioritizes minimal walking, waiting and transfers." },
-  { id: "stroller",         label: "Stroller",         description: "Prioritizes ramp/lift access and avoids difficult stairs." },
-  { id: "luggage",          label: "Luggage",          description: "Prioritizes less walking, fewer stairs and simpler transfers." },
-  { id: "reduced_mobility", label: "Reduced Mobility", description: "Prioritizes lower physical effort, step-free access and fewer stairs." },
-  { id: "fastest",          label: "Fastest",          description: "Prioritizes minimum travel duration." },
-  { id: "cheapest",         label: "Cheapest",         description: "Prioritizes minimum fare." },
-  { id: "comfort",          label: "Comfort",          description: "Prioritizes low crowds and weather protection." },
-]
-
-const PREFERRED_MODE_LABELS: Record<string, string> = {
-  any: "Any", metro: "Metro", bus: "Bus", auto: "Auto", walking: "Walking",
+const PREFERRED_MODE_LABELS: Record<string, TextKey> = {
+  any: "pref.any", metro: "mode.metro", bus: "mode.bus", auto: "mode.auto", walking: "pref.walk",
 }
-const WALK_TOLERANCE_LABELS: Record<string, string> = { low: "Low", medium: "Medium", high: "High" }
-const BUDGET_LABELS: Record<string, string> = { cheapest: "Cheapest", balanced: "Balanced", comfort: "Comfort" }
-const PRIORITY_LABELS: Record<string, string> = {
-  speed: "Speed", reliability: "Reliability", comfort: "Comfort", accessibility: "Accessibility",
+const WALK_TOLERANCE_LABELS: Record<string, TextKey> = { low: "pref.low", medium: "pref.medium", high: "pref.high" }
+const BUDGET_LABELS: Record<string, TextKey> = { cheapest: "profile.cheapest", balanced: "pref.balanced", comfort: "profile.comfort" }
+const PRIORITY_LABELS: Record<string, TextKey> = {
+  speed: "pref.speed", reliability: "pref.reliability", comfort: "profile.comfort", accessibility: "pref.access",
 }
-const ACCESSIBILITY_LABELS: Record<string, string> = {
-  standard: "Standard", wheelchair: "Wheelchair", senior: "Senior", pregnant: "Pregnant",
-  stroller: "Stroller", luggage: "Heavy Luggage", reduced_mobility: "Reduced Mobility",
+const ACCESSIBILITY_LABELS: Record<string, TextKey> = {
+  standard: "profile.standard", wheelchair: "profile.wheelchair", senior: "profile.senior", pregnant: "profile.pregnant",
+  stroller: "profile.stroller", luggage: "pref.heavyLuggage", reduced_mobility: "profile.reduced_mobility",
 }
 
 // Phase 12 — carried over from the landing page's search box (see
@@ -114,6 +110,7 @@ function readLandingSearch(): { origin?: string; destination?: string; profile?:
 export default function PlanTripPage() {
   const { user, isAuthenticated } = useAuthContext()
   const { t } = useT()
+  const wordFor = (labels: Record<string, TextKey>, value: string) => (labels[value] ? t(labels[value]) : value)
   const navigate = useNavigate()
 
   const [landingSearch] = useState(readLandingSearch)
@@ -269,10 +266,10 @@ export default function PlanTripPage() {
   }
 
   const validate = (): string => {
-    if (!origin) return "Please select an origin location."
-    if (!destination) return "Please select a destination."
+    if (!origin) return t("plan.needOrigin")
+    if (!destination) return t("plan.needDestination")
     if (origin.latitude === destination.latitude && origin.longitude === destination.longitude) {
-      return "Origin and destination cannot be the same location."
+      return t("plan.samePlace")
     }
     return ""
   }
@@ -508,7 +505,7 @@ export default function PlanTripPage() {
           <header className="space-y-3">
             <h1 className="font-display text-xl font-bold text-navy-900">{t("plan.title")}</h1>
             <SegmentedControl
-              ariaLabel="Routing mode"
+              ariaLabel={t("plan.routingMode")}
               value={routingMode}
               onChange={(mode) => { setRoutingMode(mode); clearResults() }}
               className="w-full [&>button]:flex-1"
@@ -518,9 +515,7 @@ export default function PlanTripPage() {
               ]}
             />
             <p className="text-xs text-navy-500">
-              {routingMode === "multimodal"
-                ? "Metro · Bus · Auto, combined with walking for the best journey."
-                : "Drive · Walk · Cycle directions along real roads."}
+              {routingMode === "multimodal" ? t("plan.aboutTransit") : t("plan.aboutRoad")}
             </p>
           </header>
 
@@ -601,7 +596,7 @@ export default function PlanTripPage() {
 
             <DepartureControl date={date} time={time} onChange={({ date: d, time: t }) => { setDate(d); setTime(t) }} />
 
-            <ProfilePicker profiles={PROFILES} value={profile} onChange={(id) => setProfile(id as RoutingProfile)} />
+            <ProfilePicker profiles={PROFILES.map((p) => ({ ...p, description: t(`profile.${p.id}.hint`) }))} value={profile} onChange={(id) => setProfile(id as RoutingProfile)} />
 
             {/* Travel Together: one route that suits everyone coming along */}
             {routingMode === "multimodal" && (
@@ -637,14 +632,14 @@ export default function PlanTripPage() {
               disabled={isLoading}
             >
               {isLoading
-                ? routingMode === "multimodal" ? t("plan.finding") : "Calculating route…"
-                : routingMode === "multimodal" ? t("plan.findRoutes") : "Get Directions"}
+                ? routingMode === "multimodal" ? t("plan.finding") : t("plan.calculating")
+                : routingMode === "multimodal" ? t("plan.findRoutes") : t("plan.getDirections")}
             </Button>
             </div>
 
             {/* Demo weather: shows how routes change in rain or heat even on a sunny day */}
             {routingMode === "multimodal" && (
-              <DemoOptions options={WEATHER_OPTIONS} value={weatherMode} onChange={setWeatherMode} />
+              <DemoOptions options={WEATHER_MODES.map((id) => ({ id, label: t(`weather.${id}`) }))} value={weatherMode} onChange={setWeatherMode} />
             )}
 
             {/* Planning needs no account; saving places, routes and journeys does. */}
@@ -662,27 +657,27 @@ export default function PlanTripPage() {
             {isAuthenticated && (<>
             <div className="space-y-2 rounded-panel bg-navy-50 px-3.5 py-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-navy-500">Your Active Travel Preferences</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-navy-500">{t("pref.title")}</p>
                 <button
                   type="button"
                   onClick={() => navigate("/profile")}
                   className="inline-flex min-h-9 flex-shrink-0 items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800"
                 >
-                  <Settings className="h-3 w-3" aria-hidden="true" /> Edit Preferences
+                  <Settings className="h-3 w-3" aria-hidden="true" /> {t("pref.edit")}
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-navy-600">
-                <div><span className="text-navy-500">Accessibility:</span> <span className="font-medium text-navy-800">{ACCESSIBILITY_LABELS[profile] ?? profile}</span></div>
-                <div><span className="text-navy-500">Preferred mode:</span> <span className="font-medium text-navy-800">{PREFERRED_MODE_LABELS[preferredMode] ?? preferredMode}</span></div>
-                <div><span className="text-navy-500">Walking:</span> <span className="font-medium text-navy-800">{WALK_TOLERANCE_LABELS[walkingTolerance] ?? walkingTolerance}</span></div>
-                <div><span className="text-navy-500">Budget:</span> <span className="font-medium text-navy-800">{BUDGET_LABELS[budgetPreference] ?? budgetPreference}</span></div>
-                <div><span className="text-navy-500">Priority:</span> <span className="font-medium text-navy-800">{PRIORITY_LABELS[prioritize] ?? prioritize}</span></div>
+                <div><span className="text-navy-500">{t("pref.accessibility")}</span> <span className="font-medium text-navy-800">{wordFor(ACCESSIBILITY_LABELS, profile)}</span></div>
+                <div><span className="text-navy-500">{t("pref.mode")}</span> <span className="font-medium text-navy-800">{wordFor(PREFERRED_MODE_LABELS, preferredMode)}</span></div>
+                <div><span className="text-navy-500">{t("pref.walking")}</span> <span className="font-medium text-navy-800">{wordFor(WALK_TOLERANCE_LABELS, walkingTolerance)}</span></div>
+                <div><span className="text-navy-500">{t("pref.budget")}</span> <span className="font-medium text-navy-800">{wordFor(BUDGET_LABELS, budgetPreference)}</span></div>
+                <div><span className="text-navy-500">{t("pref.priority")}</span> <span className="font-medium text-navy-800">{wordFor(PRIORITY_LABELS, prioritize)}</span></div>
               </div>
             </div>
 
             <div className="space-y-2 border-t border-navy-100 pt-4">
               <label htmlFor="save-destination-name" className="text-xs font-semibold uppercase tracking-wider text-navy-500">
-                Save Destination
+                {t("plan.saveDestination")}
               </label>
               <div className="flex gap-2">
                 <input
@@ -690,11 +685,11 @@ export default function PlanTripPage() {
                   type="text"
                   value={destinationSaveName}
                   onChange={(event) => setDestinationSaveName(event.target.value)}
-                  placeholder="Home, College, Office"
+                  placeholder={t("plan.saveNames")}
                   className="min-h-11 min-w-0 flex-1 rounded-control border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 placeholder-navy-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
                 />
                 <Button type="button" variant="outline" size="sm" onClick={() => void handleSaveDestination()}>
-                  Save
+                  {t("plan.save")}
                 </Button>
               </div>
             </div>
@@ -715,8 +710,8 @@ export default function PlanTripPage() {
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-panel bg-navy-100">
                   <Layers className="h-6 w-6 text-navy-500" aria-hidden="true" />
                 </div>
-                <p className="font-display text-sm font-semibold text-navy-700">Discover multimodal routes</p>
-                <p className="mt-1 text-xs text-navy-500">Combines Metro, Bus, Auto and Walking for your journey</p>
+                <p className="font-display text-sm font-semibold text-navy-700">{t("plan.startTransit")}</p>
+                <p className="mt-1 text-xs text-navy-500">{t("plan.startTransitHow")}</p>
               </div>
             )}
             {routingMode === "road" && routeStatus === "idle" && !origin && !destination && (
@@ -724,8 +719,8 @@ export default function PlanTripPage() {
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-panel bg-navy-100">
                   <Navigation className="h-6 w-6 text-navy-500" aria-hidden="true" />
                 </div>
-                <p className="font-display text-sm font-semibold text-navy-700">Search for locations to begin</p>
-                <p className="mt-1 text-xs text-navy-500">Enter an origin and destination, then click Get Directions</p>
+                <p className="font-display text-sm font-semibold text-navy-700">{t("plan.startRoad")}</p>
+                <p className="mt-1 text-xs text-navy-500">{t("plan.startRoadHow")}</p>
               </div>
             )}
 
@@ -811,7 +806,7 @@ export default function PlanTripPage() {
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-danger" aria-hidden="true" />
                   <div>
-                    <p className="text-sm font-semibold text-red-800">Route not available</p>
+                    <p className="text-sm font-semibold text-red-800">{t("plan.noRoad")}</p>
                     <p className="mt-0.5 text-sm text-navy-600">{routeError}</p>
                   </div>
                 </div>
@@ -821,7 +816,7 @@ export default function PlanTripPage() {
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100"
                 >
                   <FlaskConical className="h-4 w-4" aria-hidden="true" />
-                  View prototype demo route instead
+                  {t("plan.demoRoad")}
                 </button>
               </div>
             )}
@@ -832,7 +827,7 @@ export default function PlanTripPage() {
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-danger" aria-hidden="true" />
                   <div>
-                    <p className="text-sm font-semibold text-red-800">Multimodal route unavailable</p>
+                    <p className="text-sm font-semibold text-red-800">{t("plan.noTransit")}</p>
                     <p className="mt-0.5 text-sm text-navy-600">{multimodalError}</p>
                   </div>
                 </div>
@@ -851,7 +846,7 @@ export default function PlanTripPage() {
                   <WhyNoRoute origin={origin} destination={destination} />
                 ) : (
                   <p className="px-1 text-xs text-navy-500">
-                    The selected locations may be outside the demo transit service area. Try the Road Routing mode instead.
+                    {t("plan.outside")}
                   </p>
                 )}
               </div>
@@ -859,21 +854,19 @@ export default function PlanTripPage() {
           </div>
 
           <p className="text-center text-xs text-navy-500">
-            {routingMode === "multimodal"
-              ? "Real BMTC buses, all 88 Namma Metro stations, BMRCL crowding and live weather · estimates are labelled in \"Explain this route\""
-              : "Road routing via OpenStreetMap/OSRM · Switch to Multimodal for weather, accessibility and crowd-aware transit routes"}
+            {routingMode === "multimodal" ? t("plan.dataTransit") : t("plan.dataRoad")}
           </p>
         </div>
       </PlannerSheet>
 
       {/* ── The map: fills the screen behind the sheet on a phone, the rest of the page beside the panel on a desktop ── */}
-      <section aria-label="Map" className="absolute inset-0 isolate z-0 lg:relative lg:inset-auto lg:h-full">
+      <section aria-label={t("plan.map")} className="absolute inset-0 isolate z-0 lg:relative lg:inset-auto lg:h-full">
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center bg-navy-100">
               <div className="space-y-2 text-center">
                 <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent motion-reduce:animate-none" />
-                <p className="text-sm text-navy-600">Loading map…</p>
+                <p className="text-sm text-navy-600">{t("plan.loadingMap")}</p>
               </div>
             </div>
           }
@@ -895,15 +888,15 @@ export default function PlanTripPage() {
         {/* Map badge */}
         <div className="absolute left-3 top-3 z-10">
           {selectedMultimodalRoute ? (
-            <Badge variant="info" dot>Real + estimated data</Badge>
+            <Badge variant="info" dot>{t("plan.badgeData")}</Badge>
           ) : selectedRoadRoute?.isDemoData ? (
-            <Badge variant="warning" dot>Demo Route</Badge>
+            <Badge variant="warning" dot>{t("plan.badgeDemo")}</Badge>
           ) : (
             <Badge
               variant={routeStatus === "success" || multimodalStatus === "success" ? "success" : "info"}
               dot
             >
-              {routeStatus === "success" || multimodalStatus === "success" ? "Route Found" : "OpenStreetMap"}
+              {routeStatus === "success" || multimodalStatus === "success" ? t("plan.badgeFound") : "OpenStreetMap"}
             </Badge>
           )}
         </div>

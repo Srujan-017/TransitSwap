@@ -11,14 +11,14 @@ export interface Companion {
 }
 
 /** Who can come along: an adult like you, or someone with an accessibility need (the same rules as the profiles). */
-export const COMPANION_KINDS: Array<{ profile: string; label: string; hint: string }> = [
-  { profile: "senior", label: "Senior", hint: "slower pace, no stairs-only stations, a seat" },
-  { profile: "stroller", label: "Baby in a stroller", hint: "a lift at every station, no buses" },
-  { profile: "wheelchair", label: "Wheelchair user", hint: "step-free stations, an accessible cab" },
-  { profile: "pregnant", label: "Pregnant", hint: "little walking, a quiet train, no buses" },
-  { profile: "luggage", label: "Heavy luggage", hint: "a cab, few changes" },
-  { profile: "reduced_mobility", label: "Reduced mobility", hint: "short walks, a lift first" },
-  { profile: "standard", label: "Another adult", hint: "shares the auto, pays a ticket each" },
+export const COMPANION_KINDS: Array<{ profile: string; label: string }> = [
+  { profile: "senior", label: "Senior" },
+  { profile: "stroller", label: "Baby in a stroller" },
+  { profile: "wheelchair", label: "Wheelchair user" },
+  { profile: "pregnant", label: "Pregnant" },
+  { profile: "luggage", label: "Heavy luggage" },
+  { profile: "reduced_mobility", label: "Reduced mobility" },
+  { profile: "standard", label: "Another adult" },
 ]
 
 /** Bengaluru autos carry 3 passengers and a group plan is for up to 6 people, you included. */
@@ -52,7 +52,7 @@ export default function TravellersPicker({ companions, onChange }: Props) {
       </p>
       {/* Two columns only when this panel itself is wide enough: on a laptop it is a narrow column beside the map. */}
       <ul className="grid gap-2 @2xl:grid-cols-2">
-        {COMPANION_KINDS.map(({ profile, label: englishLabel, hint }) => {
+        {COMPANION_KINDS.map(({ profile, label: englishLabel }) => {
           const label = t(`with.${profile}` as TextKey) || englishLabel
           const count = countOf(profile)
           return (
@@ -63,14 +63,14 @@ export default function TravellersPicker({ companions, onChange }: Props) {
               <ProfileIcon id={profile} className="h-5 w-5 flex-shrink-0 text-navy-700" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-navy-900">{label}</span>
-                <span className="block text-xs text-navy-600">{hint}</span>
+                <span className="block text-xs text-navy-600">{t(`with.${profile}.hint` as TextKey)}</span>
               </span>
               <span className="flex flex-shrink-0 items-center gap-1">
                 {count > 0 && (
                   <button
                     type="button"
                     onClick={() => set(profile, count - 1)}
-                    aria-label={`One fewer: ${label}`}
+                    aria-label={t("with.fewer", { who: label })}
                     className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-200 bg-white text-navy-700 hover:bg-navy-50"
                   >
                     <Minus className="h-4 w-4" aria-hidden="true" />
@@ -81,7 +81,7 @@ export default function TravellersPicker({ companions, onChange }: Props) {
                   type="button"
                   onClick={() => set(profile, count + 1)}
                   disabled={people >= MAX_PEOPLE}
-                  aria-label={`Add: ${label}`}
+                  aria-label={t("with.add", { who: label })}
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-200 bg-white text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />

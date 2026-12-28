@@ -23,7 +23,7 @@ export function useOutbox<T extends { clientId: string }>(key: string, sendOne: 
         set((list) => list.filter((other) => other.clientId !== item.clientId))
         onSent(item)
       } catch (err) {
-        setError(`Not sent (${err instanceof Error ? err.message : "no connection"}). It is safe on this phone.`)
+        setError(`Not sent yet, but it is safe on this phone. ${err instanceof Error ? err.message : "There is no connection."}`)
         if (!refused(err)) break
       }
     }

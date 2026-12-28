@@ -730,7 +730,7 @@ export default function MultimodalResults({
 
       <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-xs text-navy-500">
         <Navigation className="h-3.5 w-3.5 flex-shrink-0 text-brand-600" aria-hidden="true" />
-        Real BMTC, BMRCL and OpenStreetMap data; estimates are labelled in "Explain this route".
+        {t("res.dataNote")}
       </p>
     </div>
   )

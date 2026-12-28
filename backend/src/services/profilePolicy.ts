@@ -97,6 +97,11 @@ export const METRO_LAST_MINUTE = 23 * 60
 
 const CROWD_RANK: Record<CrowdLevel, number> = { LOW: 0, MEDIUM: 1, HIGH: 2 }
 
+/** Why a route with this much walking is refused, in the one sentence used wherever that is checked. */
+export function tooMuchWalking(totalMeters: number, policy: Pick<ProfilePolicy, "maxWalkTotalM" | "noun">): string {
+  return `This route has ${Math.round(totalMeters)} m of walking, over the ${policy.maxWalkTotalM} m limit for ${policy.noun}.`
+}
+
 export interface PolicyVerdict {
   blocked: boolean
   reasonType?: ExclusionReasonType
@@ -142,7 +147,7 @@ export function evaluatePolicy(
     return { blocked: true, reasonType: "walking_distance", reason: `One walk is ${Math.round(longest)} m, over the ${policy.maxWalkLegM} m limit for ${policy.noun} (an auto should cover that stretch).` }
   }
   if (total > policy.maxWalkTotalM) {
-    return { blocked: true, reasonType: "walking_distance", reason: `This route has ${Math.round(total)} m of walking, over the ${policy.maxWalkTotalM} m limit for ${policy.noun}.` }
+    return { blocked: true, reasonType: "walking_distance", reason: tooMuchWalking(total, policy) }
   }
 
   // 3. Crowded metro legs are never suggested.

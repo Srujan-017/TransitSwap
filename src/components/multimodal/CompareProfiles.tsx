@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Users, Loader2, ChevronDown, AlertTriangle } from "lucide-react"
+import { useT } from "../../i18n/I18nProvider"
 import type { ProfileComparison } from "../../types/multimodal"
 
 interface Props {
@@ -19,6 +20,7 @@ const CROWD_CHIP: Record<string, string> = {
  * planned with and how many routes it ruled out — so a judge can see the rules at work, not just a result.
  */
 export default function CompareProfiles({ onCompare }: Props) {
+  const { t } = useT()
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle")
   const [data, setData] = useState<ProfileComparison | null>(null)
   const [error, setError] = useState("")
@@ -40,7 +42,7 @@ export default function CompareProfiles({ onCompare }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-bold text-navy-900">
           <Users className="h-4 w-4 text-brand-700" aria-hidden="true" />
-          Same trip, every profile
+          {t("res.compareTitle")}
         </div>
         <button
           type="button"
@@ -49,11 +51,11 @@ export default function CompareProfiles({ onCompare }: Props) {
           className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
         >
           {state === "loading" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-          {state === "done" ? "Compare again" : "Compare all 10 profiles"}
+          {state === "done" ? t("res.compareAgain") : t("res.compareAll")}
         </button>
       </div>
       <p className="mt-1 text-xs text-navy-600">
-        Plans this exact trip for Standard, Fastest, Cheapest, Comfort and the six accessibility profiles, and shows what each one chose and why.
+        {t("res.compareHow")}
       </p>
 
       {state === "error" && (

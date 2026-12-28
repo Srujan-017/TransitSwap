@@ -4,6 +4,7 @@ import { Accessibility } from "../models/Accessibility"
 import { AccessibilityReport } from "../models/AccessibilityReport"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import { AppError } from "../middleware/errorHandler"
+import { PROFILE_POLICIES, tooMuchWalking } from "./profilePolicy"
 import type { LiveIssue, LiveStationStatus } from "../types/intelligence"
 import type { AccessibilityProfile } from "../types"
 import type {
@@ -416,6 +417,8 @@ function getBlockReason(record: AccessibilityRecord, profile: AccessibilityEvalu
 // (700m) where walkingWarnings already starts flagging a route as
 // warning-worthy for this exact profile group, so only routes meaningfully
 // beyond "long but tolerable" are excluded.
+// Each profile's own, lower limit (profilePolicy.ts) is applied after this one, so
+// that is the limit the rider is told: 300 m for a wheelchair user, never 1200 m.
 const WALKING_DISTANCE_HARD_BLOCK_METERS = 1200
 
 function getWalkingDistanceBlockReason(
@@ -424,7 +427,7 @@ function getWalkingDistanceBlockReason(
 ): string | null {
   if (profile !== "wheelchair" && profile !== "reduced_mobility" && profile !== "stroller") return null
   if (route.totalWalkingMeters > WALKING_DISTANCE_HARD_BLOCK_METERS) {
-    return `This route requires ${Math.round(route.totalWalkingMeters)}m of walking/rolling, exceeding the ${WALKING_DISTANCE_HARD_BLOCK_METERS}m limit for this profile.`
+    return tooMuchWalking(route.totalWalkingMeters, PROFILE_POLICIES[profile])
   }
   return null
 }

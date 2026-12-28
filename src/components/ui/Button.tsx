@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react"
+import { useT } from "../../i18n/I18nProvider"
 
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "go"
 type Size = "sm" | "md" | "lg"
@@ -40,6 +41,7 @@ export default function Button({
   disabled,
   ...props
 }: ButtonProps) {
+  const { t } = useT()
   return (
     <button
       className={`
@@ -57,7 +59,7 @@ export default function Button({
       {loading ? (
         <>
           <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-          <span>Loading…</span>
+          <span>{t("plan.loading")}</span>
         </>
       ) : (
         <>

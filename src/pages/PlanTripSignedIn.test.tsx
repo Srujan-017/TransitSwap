@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import PlanTripPage from "./PlanTripPage"
+import { I18nProvider } from "../i18n/I18nProvider"
+import { englishLeft } from "../test/englishLeft"
 
 /**
  * The planner for a signed-in rider (5-day plan, phase 1: planning is open to guests, saving is not). A signed-in rider
@@ -34,5 +36,18 @@ describe("the planner for a signed-in rider", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument() // Save Destination
     expect(screen.getByLabelText("Save Destination")).toBeInTheDocument()
     expect(screen.queryByText(/You are planning as a guest/)).toBeNull()
+
+    // The same page in Kannada: these preferences are in Kannada too.
+    cleanup()
+    window.localStorage.setItem("ts_lang", "kn")
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <PlanTripPage />
+        </I18nProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole("button", { name: /ಆದ್ಯತೆಗಳನ್ನು ಬದಲಿಸಿ/ })).toBeInTheDocument()
+    expect(englishLeft(screen.getByRole("complementary"))).toEqual([])
   })
 })

@@ -88,6 +88,9 @@ export function getPreferenceAdjustedWeights(
   return w
 }
 
+/** What a route gains when it uses the rider's preferred way to travel. */
+export const PREFERRED_MODE_BONUS = 0.12
+
 /**
  * Calculates a preference bonus/penalty on normalized scale [0, 1] for preferred transport mode.
  * Problem 6 fix — walking-tolerance and priority (reliability/comfort/accessibility)
@@ -109,7 +112,7 @@ export function calculatePreferenceAdjustment(route: EnrichedRoute, preferences?
     const routeModes = route.modes || route.segments.map((s) => s.mode)
     const hasPreferredMode = routeModes.includes(mode as any)
     if (hasPreferredMode) {
-      adjustment += 0.12 // Preference boost for matching preferred transport mode
+      adjustment += PREFERRED_MODE_BONUS
     }
   }
 
