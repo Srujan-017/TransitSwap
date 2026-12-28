@@ -5,7 +5,7 @@ import ModeIcon from "../components/ui/ModeIcon"
 import SkipLink from "../components/ui/SkipLink"
 import { useT } from "../i18n/I18nProvider"
 import type { TextKey } from "../i18n/en"
-import { formatClock } from "../navigation/clock"
+import { formatIndiaClock } from "../navigation/clock"
 import { shareService, type FollowedTrip } from "../services/shareService"
 
 const FollowMap = lazy(() => import("../components/map/FollowMap"))
@@ -75,7 +75,7 @@ export default function FollowTripPage() {
             )}
             <div>
               <p className="font-display text-xl font-bold tabular-nums text-navy-900">
-                {trip.done ? t("follow.arrived", { place: trip.to }) : t("follow.arrives", { time: formatClock(new Date(trip.arriveAt)) })}
+                {trip.done ? t("follow.arrived", { place: trip.to }) : t("follow.arrives", { time: formatIndiaClock(trip.arriveAt) })}
               </p>
               <p className="text-sm text-navy-700">
                 {!trip.position ? t("follow.waiting") : minutesOld < 1 ? t("follow.justNow") : t("follow.minutesAgo", { n: minutesOld })}

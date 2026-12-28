@@ -231,7 +231,7 @@ describe("ActiveNavigationView", () => {
 })
 
 describe("the bus is late", () => {
-  const START = new Date(2026, 11, 28, 8, 40)
+  const START = new Date("2026-12-28T08:40:00+05:30")
   const inMinutes = (m: number) => new Date(START.getTime() + m * 60_000).toISOString()
   /** The bus is due 7 minutes after the start; the rider reaches the stop well before that. */
   function busRoute(): MultimodalRoute {

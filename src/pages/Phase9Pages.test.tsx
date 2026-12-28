@@ -146,8 +146,9 @@ describe("Research", () => {
     vi.mocked(intelligenceService.getReliabilityCoverageEvaluation).mockRejectedValue(new Error("coverage down"))
     vi.mocked(intelligenceService.getHistoricalReliabilityStats).mockResolvedValue({ isSufficientData: false } as never)
     render(<ResearchPage />)
-    expect(await screen.findByText("91%")).toBeInTheDocument()
-    expect(screen.getByText("ML Accuracy")).toBeInTheDocument()
+    // "91%" stands on another card too, so wait for the label of this one first.
+    expect(await screen.findByText("ML Accuracy")).toBeInTheDocument()
+    expect(screen.getAllByText("91%").length).toBeGreaterThan(0)
     expect(screen.getByText("+11%")).toBeInTheDocument()
     expect(await screen.findByRole("alert")).toHaveTextContent("coverage down")
     expect(screen.getByText("Not yet personalized")).toBeInTheDocument()

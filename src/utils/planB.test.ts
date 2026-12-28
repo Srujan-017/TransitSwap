@@ -5,7 +5,7 @@ import type { MultimodalRoute, PlanB } from "../types/multimodal"
 import { describePlanB, planBWay } from "./planB"
 
 const t = (language: Language) => (key: TextKey, vars?: Record<string, string | number>) => translate(language, key, vars)
-const at = (h: number, m: number) => new Date(2026, 11, 28, h, m).toISOString()
+const at = (h: number, m: number) => `2026-12-28T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`
 const way = (...legs: Array<[string, string, object?]>) => ({
   id: "b", segments: legs.map(([mode, to, transitDetails], i) => ({ id: `b${i}`, mode, from: { name: "X" }, to: { name: to, nameKn: `ಕ-${to}` }, transitDetails })),
 }) as unknown as MultimodalRoute

@@ -5,7 +5,7 @@ import FailSafePanel from "./FailSafePanel"
 import RouteCard from "./RouteCard"
 import type { FailSafeReport, MultimodalRoute } from "../../types/multimodal"
 
-const at = (h: number, m: number) => new Date(2026, 11, 28, h, m).toISOString()
+const at = (h: number, m: number) => `2026-12-28T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`
 const REPORT: FailSafeReport = {
   tested: 3, survived: 2, withinMinutes: 15,
   plans: [
