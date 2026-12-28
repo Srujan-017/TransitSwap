@@ -6,7 +6,7 @@ TransitSwap is a full-stack, AI-assisted urban mobility web application built as
 
 **Live demo:** frontend <https://transit-swap.vercel.app> · backend health <https://transitswap-backend.onrender.com/api/health> (the free backend host sleeps when idle; the first request can take ~30 s).
 **Demo material:** step-by-step demo script, presentation slides and viva answers are in [`docs/demo/`](docs/demo/).
-**Status:** CI (GitHub Actions) runs type-checking, the production build, 70 backend test files and 553 frontend tests on every push; 12 end-to-end tests (real backend, in-memory database) cover sign-up, planning, saving, feedback, a keyboard-only run, the one-tap demo trips and the newest features. 27 trips are recorded for ten profiles in clear weather and heavy rain, and a test fails if any of those answers changes by accident. The redesigned interface (see §21 and [`docs/ui-redesign/`](docs/ui-redesign/)) was scanned with axe-core against WCAG 2.1 A/AA on **123 screens** at phone, tablet and laptop widths with **0 findings**; Lighthouse on the live site gives accessibility 100 and SEO 100, and performance 96–99 on a phone. Metro, bus, fare and train-crowding data are **real public data**; bus-stop accessibility and bus crowding are **synthetic** (see §16 and §19).
+**Status:** CI (GitHub Actions) runs type-checking, the production build, 70 backend test files and 554 frontend tests on every push; 12 end-to-end tests (real backend, in-memory database) cover sign-up, planning, saving, feedback, a keyboard-only run, the one-tap demo trips and the newest features. 27 trips are recorded for ten profiles in clear weather and heavy rain, and a test fails if any of those answers changes by accident. The redesigned interface (see §21 and [`docs/ui-redesign/`](docs/ui-redesign/)) was scanned with axe-core against WCAG 2.1 A/AA on **123 screens** at phone, tablet and laptop widths with **0 findings**; Lighthouse on the live site gives accessibility 100 and SEO 100, and performance 96–99 on a phone. Metro, bus, fare and train-crowding data are **real public data**; bus-stop accessibility and bus crowding are **synthetic** (see §16 and §19).
 
 ---
 
@@ -137,7 +137,7 @@ The Transit Intelligence Engine runs the following pipeline on every route reque
 | 18 | Explainable AI — "Why Recommended?" rationale cards |
 | 19 | Journey feedback UI with star ratings + TransitDNA preference learning |
 | 20 | Full QA, TypeScript 0-error build, README documentation |
-| 21 | Hard accessibility constraints: 1,200 m walking/rolling cap (wheelchair, stroller, reduced mobility) and a HIGH-crowd rule (wheelchair, senior, pregnant, stroller, luggage), with a typed, human-readable reason for every excluded route |
+| 21 | Hard accessibility constraints: 1,200 m walking/rolling cap (wheelchair, stroller, reduced mobility) and a HIGH-crowd rule (wheelchair, senior, pregnant, stroller, luggage), with a typed, human-readable reason for every excluded route. Today's walking limits are stricter and set per profile (see §12) |
 | 22 | Graph-search candidate generation, 9-feature ranker (adds missed-connection risk and transfers), valid pairwise learning with a held-out evaluation |
 | 23 | Voice-guided turn-by-turn navigation for a selected journey (Web Speech API), manual "Next step" always available |
 | 24 | Bus route numbers, boarding times and direction; map layers, fullscreen, locate-me and click-for-address |
@@ -418,16 +418,16 @@ Navigate to **http://localhost:5173** and use demo mode (no API keys required).
 | GET | `/api/crowd/history/:stationId` | JWT | Recent user reports + demo baseline for a station |
 
 ### Evaluation
-> These 5 endpoints are currently **unauthenticated** and not called by the
-> frontend (see §17 Security) — a future phase should add auth and caching.
+> These 5 endpoints need a signed-in user (JWT): the first one runs many full route
+> generations per call. The Research page calls the last four and shows a saved run of the first (§18).
 
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| GET | `/api/evaluation` | None | Multi-criteria engine vs. 5 baselines (shortest-time, lowest-cost, least-walking, fewest-transfers, random) + 6-feature ablation, 22 demo scenarios |
-| GET | `/api/evaluation/ml` | None | Synthetic Pairwise Logistic Regression benchmark |
-| GET | `/api/evaluation/ml/status` | None | Current ML model status and learned weights |
-| GET | `/api/evaluation/reliability/evaluation` | None | 80/20 prediction-interval coverage check |
-| GET | `/api/evaluation/reliability/stats` | None | Historical prediction-error statistics |
+| GET | `/api/evaluation` | JWT | Multi-criteria engine vs. 5 baselines (shortest-time, lowest-cost, least-walking, fewest-transfers, random) + ablation of all 9 ranking features, 22 demo scenarios |
+| GET | `/api/evaluation/ml` | JWT | Synthetic Pairwise Logistic Regression benchmark |
+| GET | `/api/evaluation/ml/status` | JWT | Current ML model status and learned weights |
+| GET | `/api/evaluation/reliability/evaluation` | JWT | 80/20 prediction-interval coverage check |
+| GET | `/api/evaluation/reliability/stats` | JWT | Historical prediction-error statistics |
 
 ### Admin
 > All 13 routes below require a valid JWT **and** `role: "admin"` — there is no
@@ -516,14 +516,16 @@ The accessibility engine (`accessibilityService.ts`) filters routes based on the
 | `stroller` | Hard-blocked if marked not accessible, or >20 stairs with no lift/ramp |
 | `reduced_mobility` | Hard-blocked if marked not accessible, or no step-free alternative with >15 stairs |
 
-Two further hard rules apply beyond the station checks:
+More hard rules apply beyond the station checks:
 
-- **Walking/rolling cap** — wheelchair, stroller and reduced-mobility routes with more than **1,200 m** of walking/rolling are excluded.
-- **Crowd rule** — wheelchair, senior, pregnant, stroller and luggage routes through a station estimated **HIGH** crowd at the time of travel are excluded. Historical crowd readings are matched to the station's nearest reading on the same day type within 2 hours of the travel time; outside that window the crowd is "unavailable", and an unavailable estimate never excludes a route. User crowd reports (last 90 minutes) apply only to trips happening about now.
+- **Walking/rolling limits** (`profilePolicy.ts`), for one stretch / for the whole trip: wheelchair **150 / 300 m**; senior, pregnant and stroller **300 / 500 m**; heavy luggage and reduced mobility **300 / 400 m**. An auto or a cab covers anything longer. (The paper and the Research page's wheelchair study use the earlier single cap of 1,200 m.)
+- **Bus rule** — never for wheelchair, pregnant and stroller riders; for senior, heavy-luggage and reduced-mobility riders only when the bus is **LOW** crowd.
+- **Metro stations** — a wheelchair user needs a step-free station, a stroller needs a lift, and the other four never get a station with stairs only.
+- **Crowd rule** — a metro leg estimated **HIGH** crowd at the time of travel is excluded for all six accessibility profiles; for pregnant and stroller riders **MEDIUM** is excluded too when a LOW-crowd option exists. (The paper's rule looked at stations and did not cover reduced mobility.) Historical crowd readings are matched to the station's nearest reading on the same day type within 2 hours of the travel time; outside that window the crowd is "unavailable", and an unavailable estimate never excludes a route. User crowd reports (last 90 minutes) apply only to trips happening about now.
 
-Unknown (missing) attributes never exclude a route; they produce a warning instead. Every excluded route is returned with a typed reason (`station`, `walking_distance`, `crowd`), shown on the Plan Trip page ("N other routes were excluded for your profile — see why"; and, when none is left, which routes existed and why each was ruled out).
+Unknown (missing) attributes never exclude a route; they produce a warning instead. Every excluded route is returned with a typed reason (`station`, `walking_distance`, `crowd`, `mode`, `service_hours`), shown on the Plan Trip page ("N other routes were excluded for your profile — see why"; and, when none is left, which routes existed and why each was ruled out).
 
-Accessibility data is a **synthetic prototype dataset** (`backend/src/data/accessibilityData.ts` — the file's own header states "No stations were physically surveyed"), not a real survey. It is designed so a real field-surveyed or transit-authority dataset can replace it without changing the scoring/filtering logic above.
+Where OpenStreetMap maps a metro station's lifts and wheelchair access, those facts are used. The other station details and **every bus stop** come from a **synthetic prototype dataset** (`backend/src/data/accessibilityData.ts`): no station was physically surveyed, and each record says which kind it is. It is designed so a real field-surveyed or transit-authority dataset can replace it without changing the scoring/filtering logic above.
 
 ---
 
@@ -624,10 +626,10 @@ The `GET /api/evaluation` endpoint evaluates **TransitSwap's ranking engine** ag
 | Walking Savings | Average walking reduction vs the shortest-time baseline |
 | Missed-Connection Risk | Average Monte Carlo risk %, engine vs shortest-time baseline |
 | CI 90% Coverage | **Always `null`** on this benchmark — deliberately not reported here (it would need real held-out historical observations, not demo scenarios). See §13's `historicalReliabilityService.calculateCoverageEvaluation()`, which Phase 9 made real-data-aware: it computes coverage on actual stored `JourneyObservation` records when ≥10 exist, and only falls back to a clearly-labelled synthetic dataset otherwise |
-| Ablation (6 features) | % of scenarios where zeroing one feature's weight (reliability / accessibility / crowd / weather / connectionRisk / transfers) changes the full model's top pick |
+| Ablation (9 features) | % of scenarios where zeroing one feature's weight (time / cost / walking / reliability / accessibility / crowd / weather / connectionRisk / transfers) changes the full model's top pick |
 | Computation Latency | Mean, p50, and p95 ms across all 22 scenarios |
 
-These metrics are displayed on the Dashboard page, clearly labelled `isSimulatedBenchmark: true`, for viva demonstration — not as evidence of real-world performance. See §18 for why the specific numbers from any one run should not be treated as fixed results.
+These metrics are displayed on the Research page, clearly labelled `isSimulatedBenchmark: true`, for viva demonstration — not as evidence of real-world performance. See §18 for why the specific numbers from any one run should not be treated as fixed results.
 
 ---
 
@@ -646,7 +648,7 @@ These metrics are displayed on the Dashboard page, clearly labelled `isSimulated
 | Auto and cab travel times | The road distance and path from OSRM (OpenStreetMap), but not its empty-road time: a leg takes the longer of that and the distance at Bengaluru's typical speed for the hour — 14.6 km/h in the morning rush, 13.2 km/h in the evening rush, 16.6 km/h on average (TomTom Traffic Index 2025); night and shoulder-hour speeds are assumptions (`roadTraffic.ts`). Without this the router made Don Bosco Institute of Technology → Majestic (20.9 km) a 23-minute auto ride at 08:45 | **Real** (rush hours) + assumptions |
 | Clock | Every time the server reads or prints is India Standard Time (`config/timezone.ts`), whatever the host's own zone (Render runs in UTC) | — |
 | Crowd levels | Metro: real BMRCL ridership (above). Bus: a synthetic hourly model. Both overridden by authenticated rider reports from the last 90 minutes | `HISTORICAL_DATA` / `DEMO_DATA` / `RECENT_USER_REPORT` |
-| Route geometry | OSRM road geometry for walk/auto legs (walking asks the FOSSGIS **foot** server, so a walk follows footpaths and streets with turn-by-turn steps at about 1.25 m/s); if the router is unreachable, a straight-line fallback. Metro and bus legs follow the road network between stations (a proxy: OSRM has no rail geometry), not the real track | Computed |
+| Route geometry | OSRM road geometry for walk/auto legs (walking asks the FOSSGIS **foot** server, so a walk follows footpaths and streets with turn-by-turn steps at about 1.25 m/s); if the router is unreachable, a straight-line fallback marked "estimated". Bus legs follow the road shapes in BMTC's GTFS feed and metro legs the track in OpenStreetMap (`lineShapes.json`, `backend/scripts/build-line-shapes.py`); the driving router draws one only where a shape is missing | **Real** (shapes, track) / Computed |
 
 **Locations** are used for planning only and not stored, with two exceptions the rider starts: a saved journey, and a family link, which keeps only the latest position until it ends.
 
@@ -679,29 +681,29 @@ These metrics are displayed on the Dashboard page, clearly labelled `isSimulated
 > ever report near-100% agreement with the shortest-time baseline, regardless
 > of network size. Phase 9 rebuilt the scenario set (22 scenarios, offset
 > ~180-390m from real named stations/stops — a "nearby address," not the
-> station entrance) and the benchmark itself (3 new baselines, a 6-feature
+> station entrance) and the benchmark itself (3 new baselines, an
 > ablation study, p50/p95 latency). The numbers below are a real captured run
 > — re-run `GET /api/evaluation` yourself for a live number; the harness's
 > own determinism is enforced by a test, not assumed (see
 > `evaluationHarness.test.ts`).
 
-Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so all road legs used the haversine fallback):
+Today's run (28 Dec 2026). Every trip leaves on a Monday at 08:45 in clear weather, over a fixed offline road model, so it repeats exactly: `npx ts-node --transpile-only scripts/generate-benchmark-snapshot.ts` from `backend/`. The Research page shows this same run:
 
 | Baseline | Agreement Rate |
 |----------|-----------------|
-| Shortest Travel Time | **86%** |
-| Lowest Cost | **32%** |
-| Least Walking | **45%** |
-| Fewest Transfers | **73%** |
-| Random (seeded) | **41%** |
+| Shortest Travel Time | **82%** |
+| Lowest Cost | **18%** |
+| Least Walking | **32%** |
+| Fewest Transfers | **68%** |
+| Random (seeded) | **36%** |
 
 | Metric | TransitSwap | Shortest-Time Baseline |
 |--------|-------------|------------------------|
-| Avg. Reliability Score | 90/100 | 88/100 |
-| Avg. Walking Distance | 482 m | 420 m |
+| Avg. Reliability Score | 90/100 | 87/100 |
+| Avg. Walking Distance | 927 m | 839 m |
 | Missed-Connection Risk | 0%* | 0%* |
 | CI 90% Coverage | `null` (never fabricated — see §15) | — |
-| Avg. Computation (mean / p50 / p95, 22 scenarios) | 569 ms / 457 ms / 1034 ms | — |
+| Computation, p50 / p95 (22 scenarios) | about 23 ms / 35 ms | — |
 
 \* 0% here reflects insufficient stored journey-observation data to compute a real Monte Carlo risk in this demo environment (no `MONGODB_URI` configured), not a claim that transfers are risk-free — see §13.
 
@@ -709,16 +711,20 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 | Feature removed | Decision-change rate |
 |---|---|
-| reliability | 41% |
-| connectionRisk | 27% |
-| accessibility | 23% |
-| weather | 23% |
-| transfers | 18% |
-| crowd | 14% |
+| travel time | 18% |
+| fare | 14% |
+| walking | 14% |
+| reliability | 5% |
+| accessibility | 5% |
+| crowd | 0% |
+| transfers | 0% |
+| weather, missed-connection risk | 0% (the same for every route in this run) |
 
-**Honest observation, and why:** TransitSwap now **genuinely disagrees with every baseline on a meaningful fraction of scenarios** — most notably 68% disagreement with lowest-cost and 59% with the seeded-random baseline — which is the real signal this benchmark exists to produce, and was structurally impossible to observe before Phase 9 regardless of how large the network grew. The ablation study adds a second, independent confirmation: every one of the 6 intelligence features (not just reliability) measurably changes the top-ranked route on at least 14% of scenarios, so the ranking engine is using all of them, not just time/cost/walking. Agreement with shortest-time (86%) remains the highest of the 5 — expected, since duration dominates the default "standard" weight profile (§10) — but is no longer 100%: 3 of 22 scenarios now diverge.
+**Honest observation, and why:** for a standard rider in good weather, TransitSwap's first route is also the fastest one in 18 of 22 scenarios. In the other 4 it takes 1 to 6 minutes longer and scores 1 to 36 points higher on reliability. Travel time, fare and walking decide most first places; reliability and accessibility each flip one, and crowding and changes never flip one on their own. That is expected: this benchmark ranks for a rider without special needs. The accessibility profiles do not depend on these weights. Their rules remove unusable routes before any ranking, and the 522-trip study measures that.
 
-**Sensitivity sweep** (`npm run sweep:sensitivity` from `backend/`): perturbing each of the 9 routing cost-model constants (§13) by ±20% and re-running every scenario's full candidate generation + ranking shows the top-ranked route changes on **at most 1 of 22 scenarios (5%) per constant**, and 0% for most. Read plainly: this demo network's rankings are fairly robust to ±20% changes in these specific assumptions — not evidence the constants don't matter at all, but a real, measured answer to "are these numbers arbitrary?" rather than a guess. Full per-constant, per-direction results in PHASE_9_VERIFICATION.md.
+**What was wrong before:** until 28 Dec 2026 this section quoted other numbers (86% agreement with the fastest route, 14 to 41% in the ablation). The benchmark had two faults. Its trips had no departure time, so the answer changed with the hour it was run. And it compared routes by a score cut off at 100, so in 13 of 22 scenarios several routes tied and the first in the list won. Riders were not affected: the app ranks with the uncut score. `evaluationHarness.test.ts` now checks that the benchmark gives the same answers at 08:45 and at 23:30 and picks the same first route as the app's own ranking.
+
+**Sensitivity sweep** (`npm run sweep:sensitivity` from `backend/`): perturbing each of the 8 routing cost-model constants (§13) by ±20% and re-running every scenario's full candidate generation + ranking changes the top-ranked route on **at most 2 of 22 scenarios (9%)**, and on none in 8 of the 16 runs. Read plainly: this demo network's rankings are fairly robust to ±20% changes in these specific assumptions — not evidence the constants don't matter at all, but a real, measured answer to "are these numbers arbitrary?" rather than a guess.
 
 ---
 
@@ -755,7 +761,7 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 **Q: How does the Monte Carlo simulation work?**
 
-> For a route with transfers, we run 1,000 trials. Each trial samples a delay for every transfer **directly from stored historical delay observations** (empirical resampling — not a parametric normal distribution, no Box-Muller transform anywhere in the code). If any sampled delay exceeds that transfer's buffer (metro 4 min, bus 6 min, other 5 min — demo assumptions), the trial counts as a missed connection. I'll also be upfront that this risk score is currently computed and displayed but **not yet one of the features the ranking engine scores routes on** — that's tracked as near-term future work.
+> For a route with transfers, we run 1,000 trials. Each trial samples a delay for every transfer **directly from stored historical delay observations** (empirical resampling — not a parametric normal distribution, no Box-Muller transform anywhere in the code). If any sampled delay exceeds that transfer's buffer (metro 4 min, bus 6 min, other 5 min — demo assumptions), the trial counts as a missed connection. The share of missed trials is the risk shown on the route, and it is also one of the nine features that the ranking scores (`connectionRisk = 1 − risk/100`).
 
 **Q: How does TransitDNA learn user preferences?**
 
@@ -783,7 +789,7 @@ Actual captured run (`evaluationService.runEvaluation()`, OSRM unreachable so al
 
 **Q: Your benchmark shows 100% agreement with the shortest-time baseline — doesn't that mean the multi-criteria engine adds nothing?**
 
-> That was an early version with 5 scenarios. The rebuilt benchmark (22 scenarios, §18) agrees with the shortest-time planner on 86%, with the cheapest on 32%. For a rider without special needs, agreeing with the fastest route most of the time is expected; the differences appear when the rules of a profile apply.
+> That was an early version with 5 scenarios. The rebuilt benchmark (22 scenarios, §18) agrees with the shortest-time planner on 82%, with the cheapest on 18%. For a rider without special needs, agreeing with the fastest route most of the time is expected; the differences appear when the rules of a profile apply.
 
 ---
 

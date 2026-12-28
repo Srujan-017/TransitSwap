@@ -1,7 +1,11 @@
 import {
+  enrichScenarioRoutes,
   evaluationService,
   EVALUATION_SCENARIOS,
+  rankAsTheAppDoes,
 } from "../services/evaluationService"
+import { extractRouteFeatures } from "../services/ml/featureExtractor"
+import { mlPreferenceService } from "../services/ml/mlPreferenceService"
 import {
   setMultimodalRoadLegProviderForTesting,
   type RoadLegProvider,
@@ -36,6 +40,22 @@ function check(condition: boolean, msg: string): boolean {
     console.error(`   ❌ FAILED: ${msg}`)
     return false
   }
+}
+
+/** Runs something as if it were another moment: the clock is moved, still ticking, and always put back. */
+async function atTime<T>(iso: string, run: () => Promise<T>): Promise<T> {
+  const RealDate = Date
+  const shift = new RealDate(iso).getTime() - RealDate.now()
+  class MovedDate extends RealDate {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(RealDate.now() + shift)
+      else super(...(args as [number]))
+    }
+    static now() { return RealDate.now() + shift }
+  }
+  Object.defineProperty(MovedDate, "name", { value: "Date" })
+  globalThis.Date = MovedDate as DateConstructor
+  try { return await run() } finally { globalThis.Date = RealDate }
 }
 
 async function runEvaluationHarnessTests() {
@@ -95,16 +115,16 @@ async function runEvaluationHarnessTests() {
       console.log("   ✅ Genuine baseline disagreement confirmed — the engine is not just reproducing a baseline.\n")
     }
 
-    // ── Test 5: ablation reports a decision-change rate for all 6 features ─
+    // ── Test 5: ablation reports a decision-change rate for all 9 features ─
 
     console.log("5️⃣ Testing the ablation study reports a decision-change rate for every feature...")
-    const expectedFeatures = ["reliability", "accessibility", "crowd", "weather", "connectionRisk", "transfers"]
+    const expectedFeatures = ["time", "cost", "walking", "reliability", "accessibility", "crowd", "weather", "connectionRisk", "transfers"]
     const ablationKeys = Object.keys(run1.ablationDecisionChangeRatePercent).sort()
     if (check(
       JSON.stringify(ablationKeys) === JSON.stringify([...expectedFeatures].sort()),
-      `Ablation report covers exactly the 6 expected features (got ${JSON.stringify(ablationKeys)})`,
+      `Ablation report covers exactly the 9 ranking features (got ${JSON.stringify(ablationKeys)})`,
     )) {
-      console.log("   ✅ All 6 ablation features present.\n")
+      console.log("   ✅ All 9 ablation features present.\n")
     }
     const allRatesValid = Object.values(run1.ablationDecisionChangeRatePercent).every((v) => typeof v === "number" && v >= 0 && v <= 100)
     if (check(allRatesValid, "Every ablation decision-change rate is a number in [0, 100]")) {
@@ -131,6 +151,42 @@ async function runEvaluationHarnessTests() {
     const allHaveCandidates = run1.scenarios.every((s) => s.candidateCount > 0)
     if (check(allHaveCandidates, "Every scenario in the report generated at least 1 candidate route")) {
       console.log("   ✅ All reported scenarios have candidates.\n")
+    }
+
+    // ── Test 8: the time of day it is run at changes nothing ───────────────
+
+    console.log("8️⃣ Testing the harness gives the same answers in the morning and at night...")
+    const morning = await atTime("2026-12-28T08:45:00+05:30", () => evaluationService.runEvaluation())
+    const night = await atTime("2026-12-27T23:30:00+05:30", () => evaluationService.runEvaluation())
+    if (check(
+      JSON.stringify(strip(morning)) === JSON.stringify(strip(night)),
+      `The same decisions at 08:45 and at 23:30 (fastest ${morning.agreementRateWithShortestTimePercent}% and ${night.agreementRateWithShortestTimePercent}%)`,
+    )) {
+      console.log("   ✅ The clock does not change the benchmark.\n")
+    }
+
+    // ── Test 9: it ranks the way the app ranks ─────────────────────────────
+
+    console.log("9️⃣ Testing the harness picks the route the app's own ranking puts first...")
+    const ablated = ["time", "cost", "walking", "reliability", "accessibility", "crowd", "transfers"] as const
+    const differs = new Set<string>()
+    let sameFirst = 0
+    for (const scenario of EVALUATION_SCENARIOS) {
+      const routes = await enrichScenarioRoutes(scenario)
+      const { rankedRoutes } = await mlPreferenceService.rankRoutes(undefined, routes, "standard")
+      if (rankAsTheAppDoes(routes)[0].id === rankedRoutes[0].id) sameFirst++
+      const features = routes.map((route) => extractRouteFeatures(route, routes).features)
+      for (const f of ablated) if (new Set(features.map((x) => x[f])).size > 1) differs.add(f)
+    }
+    if (check(sameFirst === EVALUATION_SCENARIOS.length, `The same first route as the app in every scenario (got ${sameFirst} of ${EVALUATION_SCENARIOS.length})`)) {
+      console.log("   ✅ The benchmark measures the app's own ranking.\n")
+    }
+
+    // ── Test 10: what the ablation removes was really there ────────────────
+
+    console.log("🔟 Testing each feature the ablation removes differs between routes somewhere...")
+    if (check(ablated.every((f) => differs.has(f)), `every feature but weather and missed-connection risk differs between routes in at least one scenario (got ${[...differs].join(", ")})`)) {
+      console.log("   ✅ Removing a feature removes real information.\n")
     }
   } finally {
     setMultimodalRoadLegProviderForTesting(null)

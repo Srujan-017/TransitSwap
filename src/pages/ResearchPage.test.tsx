@@ -39,6 +39,6 @@ describe("ResearchPage route-ranking benchmark", () => {
     ]) {
       expect(typeof snap[key]).toBe("number")
     }
-    expect(Object.keys(snap.ablationDecisionChangeRatePercent as object)).toHaveLength(6)
+    expect(Object.keys(snap.ablationDecisionChangeRatePercent as object)).toHaveLength(9)
   })
 })

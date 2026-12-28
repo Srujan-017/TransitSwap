@@ -12,7 +12,7 @@ const DATA = {
   agreementRateWithLeastWalkingPercent: 45,
   agreementRateWithFewestTransfersPercent: 73,
   agreementRateWithRandomPercent: 41,
-  ablationDecisionChangeRatePercent: { reliability: 27, accessibility: 18, crowd: 14, weather: 18, connectionRisk: 27, transfers: 9 },
+  ablationDecisionChangeRatePercent: { time: 32, cost: 23, walking: 36, reliability: 27, accessibility: 18, crowd: 14, weather: 18, connectionRisk: 27, transfers: 9 },
   latencyP50Ms: 6,
   latencyP95Ms: 8,
   averageComputationLatencyMs: 6.4,
@@ -31,10 +31,11 @@ describe("BenchmarkSummary", () => {
     expect(within(section).getAllByRole("listitem")).toHaveLength(5)
   })
 
-  it("shows all 6 ablation features with readable names", () => {
+  it("shows all 9 ablation features with readable names", () => {
     render(<BenchmarkSummary data={DATA} />)
     const section = screen.getByRole("region", { name: "Ablation study" })
-    expect(within(section).getAllByRole("listitem")).toHaveLength(6)
+    expect(within(section).getAllByRole("listitem")).toHaveLength(9)
+    for (const name of ["Travel time", "Fare", "Walking"]) expect(within(section).getByText(name)).toBeInTheDocument()
     expect(within(section).getByText("Missed-connection risk")).toBeInTheDocument()
     expect(within(section).getByText("Crowding")).toBeInTheDocument()
     expect(within(section).getByText("9%")).toBeInTheDocument()

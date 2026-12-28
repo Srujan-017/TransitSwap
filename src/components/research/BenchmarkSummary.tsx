@@ -17,6 +17,9 @@ const BASELINES: Array<{ key: keyof EvaluationMetrics; label: string; note: stri
 ]
 
 const FEATURE_LABELS: Record<string, string> = {
+  time: "Travel time",
+  cost: "Fare",
+  walking: "Walking",
   reliability: "Reliability",
   accessibility: "Accessibility",
   crowd: "Crowding",

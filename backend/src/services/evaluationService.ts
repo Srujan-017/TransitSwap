@@ -1,9 +1,13 @@
+import { accessibilityService } from "./accessibilityService"
+import { crowdService } from "./crowdService"
 import { multimodalService } from "./multimodalService"
 import { reliabilityService } from "./reliabilityService"
-import { transitDnaService } from "./transitDnaService"
-import { getProfileWeights } from "./ml/mlPreferenceService"
+import { calculateWeatherImpact, weatherService } from "./weatherService"
+import { getProfileWeights, matchPercent, scoreCandidates } from "./ml/mlPreferenceService"
+import { FEATURE_NAMES } from "./ml/featureExtractor"
 import { createSeededRandom } from "./ml/seededRandom"
 import { getStation, getStop } from "../data/transitData"
+import { parseLocalDateTime } from "../utils/dateTime"
 import { createTtlCache } from "../utils/ttlCache"
 import type { LogisticModelWeights } from "./ml/logisticRegression"
 import type { EnrichedRoute } from "../types/intelligence"
@@ -21,10 +25,20 @@ import type { EnrichedRoute } from "../types/intelligence"
 // finding) — never a real trade-off. Expanded to 22 scenarios built from real
 // named stations/stops but offset by a deterministic ~180-390m "nearby
 // address" (see nearbyAddress() below), added 3 new baselines (least-walking,
-// fewest-transfers, seeded-random), a 7-configuration ablation study, p50/p95
+// fewest-transfers, seeded-random), an ablation study, p50/p95
 // latency, and reproducibility is enforced by this module's own determinism
 // test (evaluationHarness.test.ts) via the existing offline road-leg provider
 // hook, not assumed.
+//
+// ── 28 Dec 2026 ───────────────────────────────────────────────────────────
+// Two faults made the numbers depend on things they should not. The trips had
+// no departure time, so bus waits, road speeds and the night auto fare came
+// from the moment the benchmark was run. And routes were compared by a score
+// cut off at 100, so in 13 of 22 scenarios two or more tied there and the
+// first in the list won; crowd, accessibility and weather were never filled
+// in. Every trip now leaves at BENCHMARK_DEPARTURE, carries the same details
+// as a rider's search, and is ranked by the app's own ranking. The ablation
+// study covers all nine ranking features, not only six of them.
 
 export interface EvaluationMetrics {
   totalScenariosEvaluated: number
@@ -47,7 +61,7 @@ export interface EvaluationMetrics {
   // Phase 9 additions — percentile latency, not just the mean.
   latencyP50Ms: number
   latencyP95Ms: number
-  // Phase 9 — ablation study: for each of 6 features, the % of scenarios
+  // Phase 9 — ablation study: for each of the 9 features, the % of scenarios
   // where removing that single feature from the ranking weights (weight: 0,
   // all others unchanged) changes which route the full model would have
   // picked. A real per-feature sensitivity measurement, not a guess.
@@ -181,17 +195,25 @@ export const EVALUATION_SCENARIOS = SCENARIO_DEFS.map((def, index) => {
   }
 })
 
-// Phase 9 — ablation study (7 configurations: the full model + these 6
-// single-feature removals), per PROJECT_MASTER_PLAN.md §39's instruction to
-// cover reliability/accessibility/crowd/weather plus the Phase 7 additions
-// (connectionRisk, transfers) that weren't in the plan's original 5-feature
-// list because they didn't exist yet when it was written.
-const ABLATION_FEATURES = ["reliability", "accessibility", "crowd", "weather", "connectionRisk", "transfers"] as const
+// Phase 9 — ablation study: the full model, then the model with one feature
+// removed, for each of the nine ranking features in turn.
+const ABLATION_FEATURES = FEATURE_NAMES
 
 const FULL_WEIGHTS: LogisticModelWeights = getProfileWeights("standard")
 
 function ablationWeights(feature: (typeof ABLATION_FEATURES)[number]): LogisticModelWeights {
   return { ...FULL_WEIGHTS, [feature]: 0 }
+}
+
+/** Every benchmark trip leaves then, a Monday in the morning rush hour, whenever the benchmark itself is run. */
+export const BENCHMARK_DEPARTURE = "2026-12-28T08:45:00"
+
+/** Best first, in the order mlPreferenceService.rankRoutes gives a rider: compared with each other, to two decimals. */
+export function rankAsTheAppDoes(routes: EnrichedRoute[], weights: LogisticModelWeights = FULL_WEIGHTS): EnrichedRoute[] {
+  return scoreCandidates(routes, weights)
+    .map(({ route, score }) => ({ route, rank: Math.round(score * 100) }))
+    .sort((a, b) => b.rank - a.rank)
+    .map(({ route }) => route)
 }
 
 // Phase 9 — fixed seed so the "random" baseline is reproducible: the same
@@ -205,8 +227,9 @@ function percentile(sortedAscending: number[], p: number): number {
 }
 
 /**
- * Generates and enriches (reliability, confidence interval, missed-connection
- * risk, full-model TransitDnaScore) every candidate route for one scenario.
+ * Generates and enriches (accessibility, crowd, clear weather, reliability,
+ * confidence interval, missed-connection risk, full-model TransitDnaScore)
+ * every candidate route for one scenario.
  * Pulled out of runEvaluation()'s loop and exported so the sensitivity-sweep
  * script (scripts/sensitivity-sweep.ts) exercises this EXACT same pipeline —
  * including whatever multimodalService.ROUTING_CONSTANTS values are current
@@ -219,18 +242,27 @@ export async function enrichScenarioRoutes(scenario: {
   const rawRoutes = await multimodalService.generateRoutes({
     origin: scenario.origin,
     destination: scenario.destination,
+    departureTime: BENCHMARK_DEPARTURE,
   })
+  const when = parseLocalDateTime(BENCHMARK_DEPARTURE) ?? undefined
+  const weather = await weatherService.getCurrent(scenario.origin.latitude, scenario.origin.longitude, { when, mode: "clear" })
+  const { feasible } = await accessibilityService.partitionRoutes(rawRoutes, "standard")
 
-  return Promise.all(
-    rawRoutes.map(async (r) => {
-      const route: EnrichedRoute = { ...r }
+  const enriched = await Promise.all(
+    feasible.map(async (r) => {
+      const otherWalks = feasible.filter((other) => other !== r).map((other) => other.totalWalkingMeters)
+      const route: EnrichedRoute = {
+        ...r,
+        weatherImpact: calculateWeatherImpact(weather ?? undefined, r.totalWalkingMeters, otherWalks),
+        crowd: await crowdService.routeSummary(r, when),
+      }
       route.reliability = reliabilityService.calculateReliability(route)
-      route.confidenceInterval = await reliabilityService.calculateConfidenceInterval(route)
+      route.confidenceInterval = await reliabilityService.calculateConfidenceInterval(route, BENCHMARK_DEPARTURE)
       route.missedConnectionRisk = await reliabilityService.calculateMissedConnectionRisk(route)
-      route.transitDnaScore = transitDnaService.scoreRoute(route)
       return route
     }),
   )
+  return scoreCandidates(enriched, FULL_WEIGHTS).map(({ route, score }) => ({ ...route, transitDnaScore: matchPercent(score, FULL_WEIGHTS) }))
 }
 
 // Phase 11 (P1) — the full 22-scenario benchmark (route generation + weather/
@@ -281,7 +313,7 @@ export const evaluationService = {
       scenarioLatenciesMs.push(Date.now() - scenarioStart)
 
       // TransitSwap: highest composite TransitDNA score (full model, standard weights)
-      const tsRecommended = [...enriched].sort((a, b) => (b.transitDnaScore ?? 0) - (a.transitDnaScore ?? 0))[0]
+      const tsRecommended = rankAsTheAppDoes(enriched)[0]
 
       // Baseline A: Shortest travel time
       const shortestTime = [...enriched].sort((a, b) => a.totalDurationSeconds - b.totalDurationSeconds)[0]
@@ -307,10 +339,7 @@ export const evaluationService = {
       // Phase 9 — ablation: does removing each single feature change which
       // route the full model would have picked for this scenario?
       for (const feature of ABLATION_FEATURES) {
-        const weights = ablationWeights(feature)
-        const ablatedTop = [...enriched].sort(
-          (a, b) => transitDnaService.scoreRoute(b, weights) - transitDnaService.scoreRoute(a, weights),
-        )[0]
+        const ablatedTop = rankAsTheAppDoes(enriched, ablationWeights(feature))[0]
         if (ablatedTop.id !== tsRecommended.id) {
           ablationDecisionChanges[feature] += 1
         }
@@ -383,9 +412,11 @@ export const evaluationService = {
       benchmarkDisclaimer:
         "SIMULATED PROTOTYPE BENCHMARK — evaluated against 22 scenarios built from real Namma Metro/BMTC " +
         "station and stop names across three of the four metro lines, both interchanges, bus-only and mixed-mode corridors. " +
+        "Every trip leaves on a Monday at 08:45 in clear weather, so the weather is the same for every route, and so is the " +
+        "missed-connection risk while there is no ride history: removing either changes nothing here. " +
         "Not a real-world measurement. Does not claim superiority over live navigation systems. Compares the " +
         "TransitSwap multi-criteria engine against 5 baselines (shortest-time, lowest-cost, least-walking, " +
-        "fewest-transfers, seeded-random) and reports a 6-feature ablation's per-feature decision-change rate.",
+        "fewest-transfers, seeded-random) and reports how often removing each of the 9 ranking features changes the first route.",
       scenarioDatasetNote:
         "Each scenario's origin/destination is a real named station/stop from transitData.ts, offset by a " +
         "deterministic 180-390m 'nearby address' (see nearbyAddress() in evaluationService.ts) rather than the " +

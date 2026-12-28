@@ -12,10 +12,11 @@
 // with each metro line's / bus route's own `frequencyMinutes` field — a
 // deliberate, documented design improvement (real transit lines don't all
 // have the same frequency), not an oversight. Those 2 named constants no
-// longer exist as standalone values to sweep. The 9 that remain — all of
+// longer exist as standalone values to sweep. The 8 that remain — all of
 // multimodalService.ts's ROUTING_CONSTANTS (named and exported specifically
 // so this script can perturb them; see that file's Phase 9 comment) — are
-// swept here instead, honestly documented as 9 rather than claiming 11.
+// swept here instead, honestly documented as 8 rather than claiming 11.
+// (Auto speed was the ninth; it now follows the hour of the day, see roadTraffic.ts.)
 //
 // For each constant: perturb it +/-20%, re-run every evaluation scenario's
 // FULL candidate generation + enrichment + full-model ranking (via
@@ -28,8 +29,7 @@
 // Run with: npm run sweep:sensitivity (from backend/)
 
 import { ROUTING_CONSTANTS, type RoutingConstants } from "../src/services/multimodalService"
-import { EVALUATION_SCENARIOS, enrichScenarioRoutes } from "../src/services/evaluationService"
-import { transitDnaService } from "../src/services/transitDnaService"
+import { EVALUATION_SCENARIOS, enrichScenarioRoutes, rankAsTheAppDoes } from "../src/services/evaluationService"
 import type { EnrichedRoute } from "../src/types/intelligence"
 
 /**
@@ -68,8 +68,7 @@ async function topRouteSignatureForEachScenario(): Promise<Map<number, string | 
       results.set(i, null)
       continue
     }
-    const top = [...enriched].sort((a, b) => transitDnaService.scoreRoute(b) - transitDnaService.scoreRoute(a))[0]
-    results.set(i, structuralSignature(top))
+    results.set(i, structuralSignature(rankAsTheAppDoes(enriched)[0]))
   }
   return results
 }

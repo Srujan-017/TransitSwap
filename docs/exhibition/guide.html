@@ -119,7 +119,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   <div class="meta">
     <div>
       <b>Team:</b> Srujan V (1DB23IS156) · Shreyas M (1DB23IS144) · B Anand (1DB23IS025) · A L Abhishek (1DB23IS001)<br>
-      <b>Guide:</b> Ms. Swathi B Patil · <b>Course:</b> Major Project (BCS786) · 2026-2027<br>
+      <b>Guide:</b> Prof. Swati B Patil · <b>Course:</b> Major Project (BCS786) · 2026-2027<br>
       Department of Information Science and Engineering, Don Bosco Institute of Technology, Bengaluru
     </div>
     <div>
@@ -211,7 +211,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
   </div>
   <div class="grid2">
     <div class="card"><h4>Security</h4><p>Passwords hashed with bcrypt; JWT sign-in tokens; helmet security headers; rate limiting (600 requests per 15 min, less for heavy ones); every input validated; users can only see their own data; admin accounts only created by a server script.</p></div>
-    <div class="card"><h4>Quality</h4><p>553 frontend tests, 70 backend test files, 12 end-to-end browser tests; GitHub Actions CI on every push. Accessibility scan of 123 screens: 0 problems. Lighthouse: accessibility 100, SEO 100.</p></div>
+    <div class="card"><h4>Quality</h4><p>554 frontend tests, 70 backend test files, 12 end-to-end browser tests; GitHub Actions CI on every push. Accessibility scan of 123 screens: 0 problems. Lighthouse: accessibility 100, SEO 100.</p></div>
   </div>
 </section>
 
@@ -247,7 +247,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="stat"><div class="v">191</div><div class="k">flood-vulnerable places in BBMP's own list (58 severe), used by Monsoon mode</div></div>
     <div class="stat"><div class="v">Rs 36 + Rs 18/km</div><div class="k">the official auto meter fare (from 1 Aug 2025), half again from 10 pm to 5 am</div></div>
     <div class="stat"><div class="v">22,600</div><div class="k">riders an hour from Majestic to Central College at 9 am on weekdays (BMRCL RTI data)</div></div>
-    <div class="stat"><div class="v">7 of 10</div><div class="k">different best routes across the ten profiles for Don Bosco IT → Majestic at 08:45</div></div>
+    <div class="stat"><div class="v">5</div><div class="k">different best routes across the ten profiles for Don Bosco IT → Majestic at 08:45</div></div>
   </div>
   <h3>Measured again on today's network (88 stations)</h3>
   <div class="stats">
@@ -278,7 +278,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <tr><td>Senior, pregnant, heavy luggage (fastest planner)</td><td class="num">3.7 % each</td></tr>
     <tr><td>Crowd rule at 08:30: wheelchair "no route" goes from 19.2 % to</td><td class="num">41.5 %</td></tr>
     <tr><td>TransitDNA held-out accuracy vs the rule baseline</td><td class="num">91.7 % vs 91.7 % (equal; the earlier model had 87.5 %)</td></tr>
-    <tr><td>Ranking benchmark: agreement with the fastest route (standard rider)</td><td class="num">95 % of 22 scenarios</td></tr>
+    <tr><td>Ranking benchmark: our first route is also the fastest one (standard rider)</td><td class="num">82 % of 22 trips</td></tr>
     <tr><td>Starting weights before learning</td><td class="num">Speed 25, Reliability 25, Walking 20, Cost 15, Access 15</td></tr>
   </table>
 </section>
@@ -425,7 +425,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="qa"><div class="q"><span class="no">17</span>What if information about a station is missing?</div><div class="a"><p>Missing never blocks a route; it shows a warning ("open-world" policy). Otherwise most routes would vanish because real data is incomplete. The trade-off: a station with a wrongly missing record could be allowed, so we warn the rider.</p></div></div>
     <div class="qa"><div class="q"><span class="no">18</span>What if a lift breaks down?</div><div class="a"><p>An admin marks it out of service and the very next search avoids that station. Our test: one lift outage at Majestic cut off 66 of 420 wheelchair trips and rerouted 56 more, so the system reacts correctly.</p></div></div>
     <div class="qa"><div class="q"><span class="no">19</span>How does the crowd rule work?</div><div class="a"><p>If a station is estimated HIGH crowd at your travel time, routes through it are removed for wheelchair, senior, pregnant, stroller and luggage riders. A reading is used only within 2 hours of your time on the same kind of day; otherwise the crowd is "unavailable" and doesn't block.</p></div></div>
-    <div class="qa tough"><div class="q"><span class="no">20</span>Who decided 1.2 km, 150 m and the stair counts?</div><div class="a"><p>We did, as design assumptions, and we say so in the report. They are configurable. In a real deployment they should be set with disability organisations and, ideally, by each rider.</p></div></div>
+    <div class="qa tough"><div class="q"><span class="no">20</span>Who decided the walking limits and the stair counts?</div><div class="a"><p>We did, as design assumptions, and we say so in the report. A wheelchair user, for example, gets at most 150 m in one stretch and 300 m in all. (Our paper used one cap of 1.2 km.) They are configurable. In a real deployment they should be set with disability organisations and, ideally, by each rider.</p></div></div>
     <div class="qa"><div class="q"><span class="no">21</span>Why separate profiles and not one "accessible" switch?</div><div class="a"><p>Needs are different. A wheelchair user needs a lift; a pregnant rider can climb stairs but should avoid packed buses; heavy luggage means an auto is best. One switch is either too strict or too loose.</p></div></div>
     <div class="qa"><div class="q"><span class="no">22</span>What about visually or hearing-impaired users?</div><div class="a"><p>They aren't separate routing profiles yet. The app supports keyboard-only use and voice guidance, and passes automated accessibility checks, but we haven't tested with screen-reader users. That is future work.</p></div></div>
     <div class="qa"><div class="q"><span class="no">23</span>Is your own app accessible?</div><div class="a"><p>Yes, as far as automated testing goes: skip links, full keyboard use, labelled controls. An axe-core scan of 123 screens at phone, tablet and laptop widths found 0 problems, and Lighthouse accessibility is 100. Not yet tested with real screen-reader users.</p></div></div>
@@ -472,7 +472,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="qa"><div class="q"><span class="no">52</span>Doesn't removing routes make journeys much longer?</div><div class="a"><p>Usually not. Most trips need no change at all; for the 17.4 % that do, the median extra time is 5.7 minutes. A slightly longer route you can use is better than a fast one you can't.</p></div></div>
     <div class="qa"><div class="q"><span class="no">53</span>What does "19.2 % have no step-free route" mean?</div><div class="a"><p>For about one wheelchair trip in five, there is no step-free route at all in the (synthetic) network. A normal planner hides that by showing an unusable route; we say it clearly, which is also useful to planners and the city.</p></div></div>
     <div class="qa tough"><div class="q"><span class="no">54</span>Did you test with real users?</div><div class="a"><p>Not yet, and we say so. A study with wheelchair users, older adults and caregivers is the first next step. What we did measure: correctness of the rules, the simulated benchmark, automated accessibility audits, and many automated tests.</p></div></div>
-    <div class="qa"><div class="q"><span class="no">55</span>How do you compare with other planners?</div><div class="a"><p>The Research page compares our top route with 5 simpler planners (fastest, cheapest, least walking, fewest transfers, random). For a standard rider we agree with the fastest route 95 % of the time, as expected; the big differences appear for accessibility profiles.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">55</span>How do you compare with other planners?</div><div class="a"><p>The Research page compares our top route with 5 simpler planners (fastest, cheapest, least walking, fewest transfers, random). For a standard rider our first route is also the fastest one in 82 % of 22 trips, as expected; the big differences appear for accessibility profiles.</p></div></div>
     <div class="qa"><div class="q"><span class="no">56</span>What is "1,680 route checks, 0 violations" on the home page?</div><div class="a"><p>An automated check: 7 profiles × 12 trips × 5 times of day × 4 kinds of weather = 1,680 searches. Every route TransitSwap recommended was checked against that profile's rules, and none broke a rule.</p></div></div>
   </div>
 
@@ -483,7 +483,7 @@ td.num { font-weight: 700; color: var(--navy); white-space: nowrap; }
     <div class="qa"><div class="q"><span class="no">59</span>Explain the architecture.</div><div class="a"><p>Three tiers: the React app in the browser calls a REST API on the Express server; the server runs the engine and reads and writes MongoDB; it also calls free services for weather, places and street paths.</p></div></div>
     <div class="qa"><div class="q"><span class="no">60</span>Why MongoDB and not MySQL?</div><div class="a"><p>Our records, such as journeys with legs and station accessibility attributes, are nested documents, which fit MongoDB naturally. Atlas also gives a free cloud database.</p></div></div>
     <div class="qa"><div class="q"><span class="no">61</span>How is it secured?</div><div class="a"><p>Passwords hashed with bcrypt, JWT tokens for sign-in, helmet security headers, rate limiting (600 requests per 15 minutes, less for heavy ones), validation of every input, users see only their own data, and admin accounts can only be created on the server.</p></div></div>
-    <div class="qa"><div class="q"><span class="no">62</span>How did you test the software?</div><div class="a"><p>553 frontend tests, 70 backend test files (unit tests plus API tests on an in-memory database) and 12 end-to-end tests that drive the real app in a browser, including a keyboard-only journey. A recording of 27 trips for 10 profiles in two kinds of weather fails the tests if any answer changes by accident. GitHub Actions runs them on every push.</p></div></div>
+    <div class="qa"><div class="q"><span class="no">62</span>How did you test the software?</div><div class="a"><p>554 frontend tests, 70 backend test files (unit tests plus API tests on an in-memory database) and 12 end-to-end tests that drive the real app in a browser, including a keyboard-only journey. A recording of 27 trips for 10 profiles in two kinds of weather fails the tests if any answer changes by accident. GitHub Actions runs them on every push.</p></div></div>
     <div class="qa"><div class="q"><span class="no">63</span>Why is it slow the first time?</div><div class="a"><p>The free Render server sleeps when idle and takes about 30 seconds to wake. The site sends a wake-up request as soon as it opens. A paid server wouldn't sleep.</p></div></div>
     <div class="qa"><div class="q"><span class="no">64</span>What if an outside service fails?</div><div class="a"><p>The app degrades gracefully: a leg the road router did not answer is marked "estimated", weather is shown as unavailable instead of invented, and stations, stops and areas can still be searched. If the Plan B check fails, the route is still there.</p></div></div>
     <div class="qa"><div class="q"><span class="no">65</span>Can it scale to the whole city or more users?</div><div class="a"><p>Yes. The search over BMTC's whole timetable takes about 20 ms, and the server used at most 224 MB with it on, inside the free server's 512 MB. The API keeps nothing between requests, so more servers can be added behind a load balancer. We would run our own street-routing server instead of the free public one.</p></div></div>
