@@ -339,6 +339,10 @@ export interface MultimodalRoute {
   departureAt?: string
   /** Travel Together: the whole group's fare for this route. */
   groupFare?: GroupFare
+  /** This is the ride by road just above it on the list, in this other vehicle. */
+  sameRideBy?: NonNullable<RouteSegment["vehicle"]>
+  /** That ride was by accessible cab: this one needs a wheelchair that folds and a rider who can move to a seat. */
+  onlyIfWheelchairFolds?: true
   /** Monsoon mode: flooding spots this route passes. */
   floodWarnings?: FloodWarning[]
   weatherImpact?: WeatherImpact

@@ -14,11 +14,13 @@ import { oncePerPlan, withPlanScope } from "../utils/planScope"
 import { describeRoute } from "../utils/routeDescription"
 import { AppError } from "../middleware/errorHandler"
 import {
-  PROFILE_POLICIES, applyProfileTiming, buildProfileFit, compareKeys, coreSignature, describePolicy, evaluatePolicy, fitKey, isPolicyProfile, metroOpenAt,
-  seatLikelihood, stationNeedVerdict, type PolicyProfile, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict,
+  PROFILE_POLICIES, applyProfileTiming, buildProfileFit, describePolicy, evaluatePolicy, isPolicyProfile, metroOpenAt, packedLeg, packedText,
+  seatLikelihood, stationNeedVerdict, withFoldingWheelchair, withSecondVehicle,
+  type PolicyProfile, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict, type Vehicle,
 } from "./profilePolicy"
+import { OPTION_RULES, describeOrder, mergeOptionRules, pickOptions, toCandidate, type OptionRule } from "./optionRules"
 import { groupFare, mergePolicies, normaliseTravellers, type GroupRule } from "./groupPolicy"
-import { applyMonsoon, describeMonsoon, FLOOD_AVOID_MAX_EXTRA_MIN, floodPlace, preferFloodFree, spotsFirstAvoids, type FloodConditions, type MonsoonReport } from "./floodService"
+import { applyMonsoon, describeMonsoon, floodPlace, preferFloodFree, spotsFirstAvoids, type FloodConditions, type MonsoonReport } from "./floodService"
 import { kannadaNameFor } from "../data/transitData"
 import { floodReportService } from "./floodReportService"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
@@ -39,7 +41,6 @@ export function toExcludedSummary(route: MultimodalRoute, evaluation: Accessibil
   }
 }
 
-const MAX_OPTIONS_SHOWN = 3
 const MAX_EXCLUDED_SHOWN = 12
 
 // Distinct excluded routes, interleaved across reason types so a long list of (say) walking exclusions
@@ -74,7 +75,6 @@ interface ProfileSelection {
   routes: Array<MultimodalRoute & { accessibility?: AccessibilityEvaluation }>
   crowd: Map<string, RouteCrowdSummary>
   excludedRoutes: ExcludedRouteSummary[]
-  suitableCount: number
   monsoon: MonsoonReport
   /** The first route is first because it avoids flooding, not because of the profile's own order. */
   movedForWater: boolean
@@ -85,12 +85,13 @@ interface ProfileSelection {
 /**
  * Candidate selection for an accessibility profile. Generates the full pool (including autos for
  * the first and last mile and a door-to-door auto), applies the station and walking rules, then the
- * profile rules (modes, walking caps, crowd, metro hours), and keeps the best option for each
- * distinct way of travelling — at most three, best first.
+ * profile rules (modes, walking caps, crowd, metro hours), and picks a real choice from what is left,
+ * best first (optionRules.ts).
  */
 async function selectForProfile(
   body: MultimodalRequest,
   policy: ProfilePolicy,
+  rule: OptionRule,
   travelTime: Date,
   badWeather: boolean,
   flood: FloodConditions,
@@ -101,7 +102,7 @@ async function selectForProfile(
     throw new AppError("No multimodal route found. The selected locations may be outside the demo transit service area.", 404)
   }
   let pool = generated
-  let selection = await chooseFromPool(pool, body, policy, travelTime, flood, memberProfiles)
+  let selection = await chooseFromPool(pool, body, policy, rule, travelTime, flood, memberProfiles)
   // Legs the road router has not answered yet are asked for once more on the chosen options; then the rules are checked and
   // the options sorted again, on the real distances (a 120 m estimate may be a 200 m walk).
   const until = Date.now() + REFINE_BUDGET_MS
@@ -109,7 +110,7 @@ async function selectForProfile(
     const refined = await multimodalService.refinePool(pool, new Set(selection.routes.map((route) => route.id)), body.departureTime, until, flood.raining || flood.reports.length > 0)
     if (refined === pool) break
     pool = refined
-    selection = await chooseFromPool(pool, body, policy, travelTime, flood, memberProfiles)
+    selection = await chooseFromPool(pool, body, policy, rule, travelTime, flood, memberProfiles)
   }
   return selection
 }
@@ -118,6 +119,7 @@ async function chooseFromPool(
   generated: MultimodalRoute[],
   body: MultimodalRequest,
   policy: ProfilePolicy,
+  rule: OptionRule,
   travelTime: Date,
   flood: FloodConditions,
   memberProfiles: PolicyProfile[],
@@ -143,7 +145,7 @@ async function chooseFromPool(
   }
 
   const withCrowd = await Promise.all(feasible.map(async (route) => ({ route, crowd: await crowdService.routeSummary(route, travelTime, { busCrowd: body.busCrowd }) })))
-  const suitable: Array<{ route: (typeof feasible)[number]; crowd: RouteCrowdSummary; key: number[]; seat: SeatLikelihood; stations: StationNeedVerdict }> = []
+  const suitable: Array<{ route: (typeof feasible)[number]; crowd: RouteCrowdSummary; seat: SeatLikelihood; stations: StationNeedVerdict }> = []
   const exclude = (route: MultimodalRoute, reasonType: ExcludedRouteSummary["reasonType"], reason: string) => excludedAll.push({
     summary: describeRoute(route),
     durationMinutes: Math.round(route.totalDurationSeconds / 60),
@@ -170,86 +172,45 @@ async function chooseFromPool(
       exclude(route, "station", stations.reason!)
       continue
     }
-    const seat = seatLikelihood(route, travelTime)
-    suitable.push({ route, crowd, seat, stations, key: fitKey(route, crowd.level, policy, { seatLikely: seat.likely, stationPenalty: stations.penalty }) })
-  }
-
-  // Pregnant and stroller riders: a MEDIUM-crowd metro/bus option is ruled out whenever a LOW-crowd one exists.
-  const usesTransit = (route: MultimodalRoute) => route.segments.some((segment) => segment.mode === "metro" || segment.mode === "bus")
-  if (policy.avoidMediumWhenLowExists && suitable.some((entry) => usesTransit(entry.route) && entry.crowd.level === "LOW")) {
-    for (let i = suitable.length - 1; i >= 0; i--) {
-      const entry = suitable[i]
-      if (usesTransit(entry.route) && entry.crowd.level === "MEDIUM") {
-        exclude(entry.route, "crowd", `MEDIUM crowd at that time — a LOW-crowd option exists, which is better for ${policy.noun} (less standing in a busy carriage).`)
-        suitable.splice(i, 1)
-      }
-    }
+    suitable.push({ route, crowd, seat: seatLikelihood(route, travelTime), stations })
   }
 
   if (suitable.length === 0) {
     throw new AppError(NO_ACCESSIBLE_ROUTE_MESSAGE, 404, { excludedRoutes: dedupeExcluded(excludedAll) })
   }
 
-  // Monsoon mode, before the best three are picked: flooded time counts, and a route through a confirmed flood or on foot
+  // Monsoon mode, before the options are picked: flooded time counts, and a route through a confirmed flood or on foot
   // through a severe spot goes when another suitable one avoids it.
   const wet = applyMonsoon(suitable.map((entry) => entry.route), flood.raining, flood.reports)
+  const factsOf = new Map(suitable.map((entry) => [entry.route.id, entry]))
+  const candidates = wet.routes.map((route) => {
+    const { crowd, seat, stations } = factsOf.get(route.id)!
+    return toCandidate(route, crowd, { seatLikely: seat.likely, stationPenalty: stations.penalty })
+  })
+  let picked = pickOptions(candidates, rule).map((candidate) => candidate.route)
+  const firstByRules = picked[0]
   if (wet.report.active) {
-    const entryOf = new Map(suitable.map((entry) => [entry.route.id, entry]))
-    suitable.length = 0
-    for (const route of wet.routes) {
-      const entry = entryOf.get(route.id)!
-      suitable.push({ ...entry, route, key: fitKey(route, entry.crowd.level, policy, { seatLikely: entry.seat.likely, stationPenalty: entry.stations.penalty }) })
-    }
+    picked = preferFloodFree(picked)
+    if (flood.raining) picked = withMetroOption(picked, wet.routes)
   }
-  // Staying dry is worth up to FLOOD_AVOID_MAX_EXTRA_MIN; a longer detour has to be better in some other way too.
-  const worthIt = (wetter: MultimodalRoute, drier: MultimodalRoute) => drier.totalDurationSeconds <= wetter.totalDurationSeconds + FLOOD_AVOID_MAX_EXTRA_MIN * 60
-  const severeSpots = (route: MultimodalRoute) => new Set((route.floodWarnings ?? []).filter((w) => w.severity === "severe").map((w) => w.spotId)).size
 
-  // Never offer a route that another suitable one beats on time, fare, walking AND crowd — e.g. an
-  // auto -> metro -> auto that is slower and dearer than a plain auto.
-  const crowdRank = (level?: string) => (level === "HIGH" ? 2 : level === "MEDIUM" ? 1 : 0)
-  const beats = (a: (typeof suitable)[number], b: (typeof suitable)[number]) => {
-    const noWorse =
-      a.route.totalDurationSeconds <= b.route.totalDurationSeconds && a.route.totalFare <= b.route.totalFare &&
-      a.route.totalWalkingMeters <= b.route.totalWalkingMeters && crowdRank(a.crowd.level) <= crowdRank(b.crowd.level) &&
-      (severeSpots(a.route) <= severeSpots(b.route) || !worthIt(a.route, b.route))
-    const better =
-      a.route.totalDurationSeconds < b.route.totalDurationSeconds || a.route.totalFare < b.route.totalFare ||
-      a.route.totalWalkingMeters < b.route.totalWalkingMeters || crowdRank(a.crowd.level) < crowdRank(b.crowd.level) ||
-      severeSpots(a.route) < severeSpots(b.route)
-    return noWorse && better
-  }
-  const allSuitable = [...suitable]
-  const undominated = suitable.filter((entry) => !suitable.some((other) => other !== entry && beats(other, entry)))
-  suitable.length = 0
-  suitable.push(...undominated)
-
-  suitable.sort((a, b) => compareKeys(a.key, b.key))
-  const bestPerOption = new Map<string, (typeof suitable)[number]>()
-  for (const entry of suitable) {
-    const core = coreSignature(entry.route)
-    if (!bestPerOption.has(core)) bestPerOption.set(core, entry)
-  }
-  let chosen = [...bestPerOption.values()].slice(0, MAX_OPTIONS_SHOWN)
-  const firstByRules = chosen[0].route
-  if (wet.report.active) {
-    let shown = preferFloodFree([...bestPerOption.values()].map((entry) => entry.route)).slice(0, MAX_OPTIONS_SHOWN)
-    if (flood.raining) shown = withMetroOption(shown, allSuitable.map((entry) => entry.route))
-    chosen = shown.map((route) => allSuitable.find((entry) => entry.route === route)!)
-  }
-  for (const entry of chosen) {
-    entry.route.profileInsights = {
+  const crowd = new Map<string, RouteCrowdSummary>()
+  const drawn = await Promise.all(picked.map(async (route) => {
+    const facts = factsOf.get(route.id)!
+    crowd.set(route.id, facts.crowd)
+    route.profileInsights = {
       walkSpeedMps: policy.walkSpeedMps,
       transferBufferMin: policy.transferBufferMin,
-      seatLikely: entry.seat.likely,
-      ...(policy.prefersSeat && entry.seat.reason ? { seatReason: entry.seat.reason } : {}),
-      ...(entry.stations.facts.length ? { stationFacts: entry.stations.facts } : {}),
+      seatLikely: facts.seat.likely,
+      ...(policy.prefersSeat && facts.seat.reason ? { seatReason: facts.seat.reason } : {}),
+      ...(facts.stations.facts.length ? { stationFacts: facts.stations.facts } : {}),
     }
+    return multimodalService.snapRouteGeometry(route)
+  }))
+  return {
+    routes: withSecondVehicle(drawn, policy, travelTime),
+    crowd, excludedRoutes: dedupeExcluded(excludedAll), monsoon: wet.report, movedForWater: picked[0] !== firstByRules, metroClosed,
   }
-
-  const routes = await Promise.all(chosen.map((entry) => multimodalService.snapRouteGeometry(entry.route)))
-  const crowd = new Map(chosen.map((entry, i) => [routes[i].id, entry.crowd] as const))
-  return { routes, crowd, excludedRoutes: dedupeExcluded(excludedAll), suitableCount: bestPerOption.size, monsoon: wet.report, movedForWater: chosen[0].route !== firstByRules, metroClosed }
 }
 
 const usesAuto = (route: MultimodalRoute) => route.segments.some((segment) => segment.mode === "auto")
@@ -340,17 +301,28 @@ export function applyObjectiveGuards<T extends MultimodalRoute>(ranked: T[], pro
   return ranked
 }
 
+const VEHICLE_NAME: Record<Vehicle, string> = { auto: "Auto", cab: "Cab", accessible_cab: "Accessible cab" }
+
 // Labels, the "why this suits you" explanation, and wheelchair-specific wording for the chosen routes.
-function decorateForProfile(routes: EnrichedRoute[], policy: ProfilePolicy, suitableCount: number) {
+function decorateForProfile(routes: EnrichedRoute[], policy: ProfilePolicy) {
   routes.forEach((route, index) => {
     const rank = index + 1
-    route.profileFit = buildProfileFit(route, rank, suitableCount, routes, policy)
+    route.profileFit = buildProfileFit(route, rank, routes, policy)
     route.labelDisplay = rank === 1 ? "Best for you" : "Also suitable"
     route.labelColor = rank === 1 ? "#0f766e" : "#475569"
-    // The first/last-mile vehicle is already set per leg (applyProfileTiming); the one-line summary says it too.
-    if (route.segments.some((segment) => segment.vehicle === "accessible_cab")) route.summary = route.summary.replace(/Auto/g, "Accessible cab")
-    else if (route.segments.some((segment) => segment.vehicle === "cab")) route.summary = route.summary.replace(/Auto/g, "Cab")
+    // The one-line summary names the vehicle of each leg (applyProfileTiming), in the order they are ridden.
+    const vehicles = route.segments.filter((segment) => segment.mode === "auto").map((segment) => segment.vehicle ?? "auto")
+    route.summary = route.summary.replace(/Auto/g, () => VEHICLE_NAME[vehicles.shift() ?? "auto"])
   })
+}
+
+/**
+ * A learned order may rearrange a rider's options, with two limits: a packed train stays behind the others, and the same
+ * ride in another vehicle stays right behind that ride.
+ */
+export function keepRulesOnTop<T extends EnrichedRoute>(ordered: T[]): T[] {
+  const own = ordered.filter((route) => !route.sameRideBy).sort((a, b) => Number(Boolean(packedLeg(a.crowd))) - Number(Boolean(packedLeg(b.crowd))))
+  return own.flatMap((route) => [route, ...ordered.filter((other) => other.sameRideBy && other.id === `${route.id}-${other.sameRideBy}`)])
 }
 
 // What the rider is told about the weather: the conditions, whether they are bad for walking, and what was done.
@@ -473,12 +445,12 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     // member's own accessibility rules. A group of adults only plans normally, with fares for the whole group.
     const travellers = normaliseTravellers(body.travellers)
     const people = travellers.reduce((n, t) => n + (t.count ?? 1), 0)
-    const group = travellers.length > 0 && (people > 1 || travellers.some((t) => isPolicyProfile(t.profile))) ? mergePolicies(travellers) : undefined
-    const policy = group?.policy ?? (isPolicyProfile(profile) ? PROFILE_POLICIES[profile] : undefined)
+    const group = travellers.length > 0 && (people > 1 || travellers.some((t) => isPolicyProfile(t.profile))) ? mergePolicies(travellers, { wheelchairFolds: body.wheelchairFolds }) : undefined
+    const single = isPolicyProfile(profile) ? PROFILE_POLICIES[profile] : undefined
+    const policy = group?.policy ?? (single && body.wheelchairFolds ? withFoldingWheelchair(single) : single)
     let accessibilityFiltered: Array<MultimodalRoute & { accessibility?: AccessibilityEvaluation }>
     let excludedRoutes: ExcludedRouteSummary[]
     const precomputedCrowd = new Map<string, RouteCrowdSummary>()
-    let suitableCount = 0
     // Monsoon mode: in rain, and wherever riders have reported flooding, routes are checked against BBMP's known flooding
     // spots and the live reports: a walk through a severe spot, or a leg through a confirmed flood, is dropped when another
     // route avoids it; buses and autos through a severe spot in rain lose time (an assumption); each route lists the
@@ -489,17 +461,17 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     let movedForWater = false
     let metroClosed = false
 
+    const optionRule = group?.policy ? mergeOptionRules(group.memberProfiles.map((member) => OPTION_RULES[member])) : OPTION_RULES[profile]
     if (policy) {
       // A group searches as its strictest member (so buses and first/last-mile vehicles follow the group's rules).
       const selection = group?.policy
-        ? await selectForProfile({ ...body, profile: policy.profile }, policy, travelTime, weatherAssessment.bad, flood, group.memberProfiles)
-        : await selectForProfile(body, policy, travelTime, weatherAssessment.bad, flood)
+        ? await selectForProfile({ ...body, profile: policy.profile }, policy, optionRule, travelTime, weatherAssessment.bad, flood, group.memberProfiles)
+        : await selectForProfile(body, policy, optionRule, travelTime, weatherAssessment.bad, flood)
       monsoonReport = selection.monsoon
       movedForWater = selection.movedForWater
       metroClosed = selection.metroClosed
       accessibilityFiltered = selection.routes
       excludedRoutes = selection.excludedRoutes
-      suitableCount = selection.suitableCount
       for (const [id, crowd] of selection.crowd) precomputedCrowd.set(id, crowd)
     } else {
       // Autos for the first/last mile are offered to "fastest" and "comfort" (and to "standard" as one extra, clearly
@@ -588,9 +560,10 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
           enrichedRoute.crowd?.source !== "UNAVAILABLE" &&
           enrichedRoute.accessibility
         ) {
-          enrichedRoute.accessibility.warnings.push(
-            `This route passes through a HIGH-crowd station — may be uncomfortable or difficult to navigate for your selected profile.`,
-          )
+          const packed = packedLeg(enrichedRoute.crowd)
+          enrichedRoute.accessibility.warnings.push(packed
+            ? `${packedText(packed)}: ${packed.label}, ${packed.from} → ${packed.to}. You will probably have to stand.`
+            : "This route passes through a very crowded station: it may be hard to move around there.")
         }
 
         // Rule-based prototype reliability estimate (not a calibrated ML model)
@@ -638,7 +611,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     const ranking = policy
       ? {
           rankedRoutes: crowdFiltered,
-          statusMessage: `${policy.label} profile rules: autos and metro first, limited walking, no crowded metro, buses only where allowed`,
+          statusMessage: `${policy.label} profile rules: limited walking, ${policy.bus === "never" ? "no buses" : "only quiet buses"}, ${policy.packedTrain === "never" ? "no packed trains" : "packed trains last"}`,
           isPersonalized: false,
         }
       : await mlPreferenceService.rankRoutes(authUserId, crowdFiltered, profile, userPreferences)
@@ -684,7 +657,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       if (status.isPersonalized) {
         const ruleOrder = rankedRoutes.map((route) => route.id)
         const scored = scoreCandidates(rankedRoutes, status.weights, userPreferences).sort((a, b) => b.score - a.score)
-        rankedRoutes = scored.map(({ route, breakdown }) => ({ ...route, scoreBreakdown: breakdown, defaultRank: ruleOrder.indexOf(route.id) + 1 }))
+        rankedRoutes = keepRulesOnTop(scored.map(({ route, breakdown }) => ({ ...route, scoreBreakdown: breakdown, defaultRank: ruleOrder.indexOf(route.id) + 1 })))
         if (rankedRoutes.length >= 2) rankedRoutes[0].whyFirst = explainFirst(rankedRoutes[0], rankedRoutes[1], true)
         movedForWater = false
         isPersonalized = true
@@ -705,7 +678,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       rankedRoutes[0].whyFirst = [`Listed first because it stays clear of flooding at ${keptDry.slice(0, 2).map(floodPlace).join(" and ")}${slowerBy > 0 ? `, for ${slowerBy} min more` : ""}.`]
     }
 
-    if (policy) decorateForProfile(rankedRoutes, policy, suitableCount)
+    if (policy) decorateForProfile(rankedRoutes, policy)
 
     // Attach plain-language explainability reasons and an honest personalization
     // status to each route (Problem 23 — surfaced in the UI as a badge, distinct
@@ -779,9 +752,9 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
     const profileRules = group && group.rules.length > 0
       ? [
           ...group.rules.map((r) => `${r.rule}${r.for.length > 0 && !r.for.includes("everyone") ? ` — for ${r.for.join(", ")}` : ""}.`),
-          ...(group.policy ? [] : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)),
+          ...(group.policy ? [describeOrder(optionRule, group.policy.bus !== "never")] : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)),
         ]
-      : policy ? describePolicy(policy) : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)
+      : policy ? [...describePolicy(policy), describeOrder(optionRule, policy.bus !== "never")] : (GENERAL_PROFILE_RULES[profile] ?? GENERAL_PROFILE_RULES.standard)
 
     // Travel Together: what the whole group pays for each option (tickets each; autos and cabs shared).
     if (group && group.people > 1) {
@@ -899,7 +872,7 @@ export function explainDifference(profile: string, route: ComparedRoute, standar
     const standardBus = standard.legs.some((leg) => leg.startsWith("Bus"))
     const thisBus = route.legs.some((leg) => leg.startsWith("Bus"))
     if (standardBus && !thisBus && policy?.bus === "never") out.push(`No bus: buses are never suggested for ${policy.noun}.`)
-    else if (standardBus && !thisBus && policy) out.push("No bus: Standard's bus was too crowded at that time for this profile (only LOW-crowd buses are allowed).")
+    else if (standardBus && !thisBus && policy) out.push("No bus: Standard's bus is too crowded or too far on foot for this profile.")
     const cab = route.legs.find((leg) => /^(Accessible cab|Cab|Auto) /.test(leg))
     if (cab && !standard.legs.some((leg) => /^(Accessible cab|Cab|Auto) /.test(leg))) out.push(`${cab.split(" ")[0] === "Accessible" ? "A wheelchair-accessible cab" : cab.startsWith("Cab") ? "An app cab" : "An auto"} covers the first/last mile (${cab.replace(/^(Accessible cab|Cab|Auto) /, "")}).`)
     out.push(`${route.durationMinutes} min (${signed(route.durationMinutes - standard.durationMinutes, " min")}), Rs ${route.fare} (${signed(route.fare - standard.fare, "")}), ${route.walkingMeters} m walking (Standard ${standard.walkingMeters} m).`)

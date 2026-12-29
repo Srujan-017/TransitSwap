@@ -1,7 +1,7 @@
-import type { CrowdLevel } from "../types/intelligence"
+import type { CrowdLevel, RouteCrowdSummary } from "../types/intelligence"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 import { FLOOD_AVOID_MAX_EXTRA_MIN } from "./floodService"
-import { coreSignature } from "./profilePolicy"
+import { coreSignature, countChanges } from "./profilePolicy"
 
 /**
  * Which options a rider is offered, and in what order — for every profile, in one place (profile rules plan, December 2026).
@@ -95,6 +95,39 @@ export interface Candidate {
   severeSpots: number
 }
 
+/** The strictest of several riders' rules, for a group that travels together. */
+export function mergeOptionRules(rules: OptionRule[]): OptionRule {
+  const highest = (value: (rule: OptionRule) => number) => Math.max(...rules.map(value))
+  const lowest = (value: (rule: OptionRule) => number) => Math.min(...rules.map(value))
+  return {
+    order: "score",
+    rsPerMinute: highest((r) => r.rsPerMinute),
+    per100mWalk: highest((r) => r.per100mWalk),
+    perChange: highest((r) => r.perChange),
+    perLineChange: highest((r) => r.perLineChange),
+    crowd: { LOW: highest((r) => r.crowd.LOW), MEDIUM: highest((r) => r.crowd.MEDIUM), HIGH: highest((r) => r.crowd.HIGH) },
+    noSeat: highest((r) => r.noSeat),
+    bus: highest((r) => r.bus),
+    leadMinutes: lowest((r) => r.leadMinutes),
+    leadBelowFull: lowest((r) => r.leadBelowFull),
+    // A likely seat helps only when it is enough for every one of them.
+    ...(rules.every((r) => r.seatIsEnough) ? { seatIsEnough: true as const } : {}),
+    packedTrain: rules.some((r) => r.packedTrain === "never") ? "never" : "last",
+    maxOptions: 4,
+  }
+}
+
+/** How the list is put in order, in one sentence for the rider. */
+export function describeOrder(rule: OptionRule, buses: boolean): string {
+  const what = buses && !rule.onlyMetroLeads ? "A metro or bus route" : "A metro route"
+  const when =
+    rule.leadMinutes > 0 ? `quicker than the ride by road, or cheaper and at most ${rule.leadMinutes} minutes slower`
+    : rule.leadMinutes === 0 ? "at least as quick as the ride by road"
+    : `at least ${-rule.leadMinutes} minutes quicker than the ride by road`
+  const room = Number.isFinite(rule.leadBelowFull) ? `, and its train is less than ${rule.leadBelowFull}% full${rule.seatIsEnough ? " or a seat is likely" : ""}` : ""
+  return `${what} is listed first when it is ${when}${room}. Otherwise the ride by road is first. The others follow by time, fare, walking, changes and crowding together.`
+}
+
 const STATION_PENALTY_MIN = 3
 /** A train without real numbers counts as half full. */
 const UNKNOWN_TRAIN_FULL = 50
@@ -106,6 +139,28 @@ const DEARER_MUST_SAVE_MIN = 5
 /** A detour: still more than this share of the direct ride's kilometres by auto. */
 const DETOUR_ROAD_SHARE = 0.9
 const CROWD_RANK: Record<CrowdLevel, number> = { LOW: 1, MEDIUM: 2, HIGH: 3 }
+
+/** The facts the rules weigh, read from a route that is already timed for this rider. */
+export function toCandidate(route: MultimodalRoute, crowd: RouteCrowdSummary | undefined, { seatLikely = true, stationPenalty = 0 } = {}): Candidate {
+  const legOf = (id: string) => crowd?.legs?.find((leg) => leg.segmentId === id)
+  const trains = route.segments.filter((segment) => segment.mode === "metro")
+  const { vehicles, lines } = countChanges(route.segments)
+  return {
+    route,
+    minutes: route.totalDurationSeconds / 60,
+    fare: route.totalFare,
+    walkMeters: route.totalWalkingMeters,
+    changes: vehicles,
+    lineChanges: lines,
+    roadMeters: route.segments.reduce((sum, segment) => sum + (segment.mode === "auto" ? segment.distanceMeters : 0), 0),
+    // A leg nobody has data for is neither quiet nor packed.
+    crowd: route.segments.filter((segment) => segment.mode === "metro" || segment.mode === "bus").map((segment) => legOf(segment.id)?.level ?? "MEDIUM"),
+    ...(trains.length > 0 ? { fullest: Math.max(...trains.map((segment) => legOf(segment.id)?.fullPercent ?? UNKNOWN_TRAIN_FULL)) } : {}),
+    seatLikely,
+    stationPenalty,
+    severeSpots: new Set((route.floodWarnings ?? []).filter((spot) => spot.severity === "severe").map((spot) => spot.spotId)).size,
+  }
+}
 
 export function routeKind(route: MultimodalRoute): RouteKind {
   const uses = (mode: string) => route.segments.some((segment) => segment.mode === mode)

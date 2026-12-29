@@ -153,6 +153,14 @@ function LegStrip({ route, size = "md" }: { route: MultimodalRoute; size?: "md" 
   )
 }
 
+/** The same ride by road in another vehicle: what is different about it. */
+function useSameRideNote(route: MultimodalRoute): string | null {
+  const { t } = useT()
+  if (!route.sameRideBy) return null
+  if (route.onlyIfWheelchairFolds) return t("card.onlyIfFolds")
+  return t(route.sameRideBy === "auto" ? "card.sameByAuto" : route.sameRideBy === "cab" ? "card.sameByCab" : "card.sameByAccessibleCab")
+}
+
 /** Each leg's share of the time, in the colours the map draws it in. */
 function JourneyBar({ route, className = "" }: { route: MultimodalRoute; className?: string }) {
   return (
@@ -200,6 +208,7 @@ function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute;
 function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare, failSafe }: { route: MultimodalRoute; durationMin: number; arriveBy: string | null; heroLabel?: string; groupFare?: Props["groupFare"]; failSafe?: FailSafeReport }) {
   const { t } = useT()
   const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
+  const sameRide = useSameRideNote(route)
   return (
     <article aria-label={`${heroLabel ?? route.labelDisplay}: ${formatDuration(durationMin)}`} className="rounded-sheet border border-brand-200 bg-white p-5 shadow-float">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -232,6 +241,7 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare, fai
 
       <LegStrip route={route} />
       <JourneyBar route={route} className="mb-4 mt-3" />
+      {sameRide && <p className="mb-4 text-sm font-medium text-navy-700">{sameRide}</p>}
 
       {route.segments.some((seg) => seg.mode === "bus") && (
         <div className="mb-4 space-y-2">
@@ -283,11 +293,12 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
   const { t } = useT()
   const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
   const score = failSafeScore(failSafe, t)
+  const sameRide = useSameRideNote(route)
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`Option ${index + 1}: ${route.labelDisplay}, ${formatDuration(durationMin)}, ${groupFare && groupFare.people > 1 ? `Rs ${groupFare.total} for ${groupFare.people} people` : `Rs ${route.totalFare}`}.${score ? ` ${score}.` : ""} Show this route.`}
+      aria-label={`Option ${index + 1}: ${route.labelDisplay}, ${formatDuration(durationMin)}, ${groupFare && groupFare.people > 1 ? `Rs ${groupFare.total} for ${groupFare.people} people` : `Rs ${route.totalFare}`}.${sameRide ? ` ${sameRide}` : ""}${score ? ` ${score}.` : ""} Show this route.`}
       className="flex w-full items-center gap-3 rounded-panel border border-navy-100 bg-white px-4 py-3 text-left shadow-card transition-all hover:border-navy-300 hover:shadow-float"
     >
       <div className="w-20 flex-shrink-0">
@@ -300,6 +311,7 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
           {translateWord(t, "label", route.labelDisplay)} · {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
           {crowdLevel ? ` · ${t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}` : ""}
         </p>
+        {sameRide && <p className="text-xs font-medium text-navy-800">{sameRide}</p>}
         {score && (
           <p className="flex items-center gap-1 text-xs font-medium text-brand-800">
             <LifeBuoy className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" /> {score}
@@ -322,6 +334,7 @@ export default function RouteCard({ route, selected, onSelect, index, variant = 
   const durationMin = Math.round(route.totalDurationSeconds / 60)
   const departure = route.departureAt ? new Date(route.departureAt) : null
   const arriveBy = departure && !Number.isNaN(departure.getTime()) ? formatClock(new Date(departure.getTime() + route.totalDurationSeconds * 1000)) : null
+  const sameRide = useSameRideNote(route)
 
   if (variant === "compact") return <CompactRouteRow route={route} index={index} onSelect={onSelect} durationMin={durationMin} arriveBy={arriveBy} groupFare={groupFare} failSafe={failSafe} />
   if (variant === "hero") return <HeroRouteCard route={route} durationMin={durationMin} arriveBy={arriveBy} heroLabel={heroLabel} groupFare={groupFare} failSafe={failSafe} />
@@ -372,6 +385,8 @@ export default function RouteCard({ route, selected, onSelect, index, variant = 
           </div>
         ))}
       </div>
+
+      {sameRide && <p className="mb-2.5 text-xs font-medium text-navy-800">{sameRide}</p>}
 
       {/* Each leg's share of the time, in the colours the map draws it in */}
       <div className="mb-3 flex h-1.5 items-center gap-0.5 overflow-hidden rounded-full" aria-hidden="true">

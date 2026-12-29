@@ -136,6 +136,10 @@ export const en = {
   "ask.folds": "My wheelchair folds and I can sit in an auto",
   "card.saidQuiet": "You said the buses are not crowded",
   "card.saidCrowded": "You said the buses are crowded",
+  "card.onlyIfFolds": "Same ride by auto. Only if your wheelchair folds and you can move to a seat.",
+  "card.sameByAuto": "Same ride by auto: open at the sides.",
+  "card.sameByCab": "Same ride by cab: closed, and with more room for bags.",
+  "card.sameByAccessibleCab": "Same ride by accessible cab: booked about 15 minutes ahead.",
 
   // ── Companions ──
   "with.senior": "Senior",

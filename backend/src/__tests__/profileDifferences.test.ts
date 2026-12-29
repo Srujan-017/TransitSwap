@@ -13,7 +13,7 @@ import type { NormalizedRoute } from "../types/routing"
 /**
  * Judge-demo plan, phase 3 — the accessibility profiles really differ (the no-bus rule for wheelchair, pregnant and
  * stroller riders is kept): own walking pace, extra minutes at every change, lift / step-free / no-stairs station needs,
- * MEDIUM crowd ruled out when a LOW option exists (pregnant, stroller), seats, interchanges, and the first/last mile by
+ * packed trains never for pregnant and stroller riders, seats, changes, and the first/last mile by
  * auto, app cab or wheelchair-accessible cab. And one trip can be compared across all ten profiles.
  */
 let passed = 0
@@ -110,11 +110,11 @@ async function run() {
   assert(wc.profileRules.some((r) => /step-free/.test(r)) && wc.profileRules.length >= 6, "wheelchair: the plan lists its rules")
   assert(wc.rankedRoutes.every((r) => !r.segments.some((s) => s.mode === "bus")), "wheelchair: no bus (rule kept)")
   const lug = await planTrip({ origin: DBIT, destination: MAJESTIC, profile: "luggage", departureTime: WHEN })
-  assert(lug.rankedRoutes.flatMap((r) => r.segments.filter((s) => s.mode === "auto")).every((s) => s.vehicle === "cab"), "luggage: the first/last mile is an app cab")
+  const byRoad = lug.rankedRoutes.filter((r) => r.segments.every((s) => s.mode === "auto")).map((r) => r.segments[0].vehicle)
+  assert(byRoad.join() === "auto,cab", `luggage: the ride by road is offered by auto and by cab (${byRoad.join()})`)
   for (const profile of ["pregnant", "stroller"] as const) {
     const plan = await planTrip({ origin: DBIT, destination: MAJESTIC, profile, departureTime: WHEN })
-    const transit = plan.rankedRoutes.filter((r) => r.segments.some((s) => s.mode === "metro" || s.mode === "bus"))
-    assert(!(transit.some((r) => r.crowd?.level === "LOW") && transit.some((r) => r.crowd?.level === "MEDIUM")), `${profile}: never MEDIUM next to a LOW-crowd option`)
+    assert(plan.rankedRoutes.every((r) => !r.crowd?.legs?.some((l) => l.mode === "metro" && l.level === "HIGH")), `${profile}: no packed train`)
   }
   const senior2 = await planTrip({ origin: DBIT, destination: MAJESTIC, profile: "senior", departureTime: WHEN })
   assert(Boolean(senior2.rankedRoutes[0].profileInsights) && senior2.rankedRoutes[0].profileInsights!.walkSpeedMps === 0.9, "senior: the chosen route carries its profile insights")

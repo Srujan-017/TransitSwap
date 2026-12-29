@@ -60,15 +60,18 @@ export const TIMES = [
 export const PROFILES = ["wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility", "standard"] as const
 
 // ── Independent rule checker (the rules exactly as the rider stated them) ─────
-interface Limits { maxWalkTotal: number; maxWalkLeg: number; bus: "never" | "lowCrowd" | "any"; highMetro: boolean }
+// packed: a HIGH-crowd train is never offered, offered only after everything else, or treated like any other.
+// most: how many options at most. In rain one more, because a metro route is then always kept on the list.
+interface Limits { maxWalkTotal: number; maxWalkLeg: number; bus: "never" | "lowCrowd" | "any"; packed: "never" | "last" | "any"; most: number }
 const RULES: Record<string, Limits> = {
-  wheelchair: { maxWalkTotal: 300, maxWalkLeg: 150, bus: "never", highMetro: false },
-  senior: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "lowCrowd", highMetro: false },
-  pregnant: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "never", highMetro: false },
-  stroller: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "never", highMetro: false },
-  luggage: { maxWalkTotal: 400, maxWalkLeg: 300, bus: "lowCrowd", highMetro: false },
-  reduced_mobility: { maxWalkTotal: 400, maxWalkLeg: 300, bus: "lowCrowd", highMetro: false },
+  wheelchair: { maxWalkTotal: 300, maxWalkLeg: 150, bus: "never", packed: "last", most: 4 },
+  senior: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "lowCrowd", packed: "last", most: 4 },
+  pregnant: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "never", packed: "never", most: 3 },
+  stroller: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "never", packed: "never", most: 3 },
+  luggage: { maxWalkTotal: 300, maxWalkLeg: 150, bus: "never", packed: "never", most: 3 },
+  reduced_mobility: { maxWalkTotal: 300, maxWalkLeg: 200, bus: "lowCrowd", packed: "last", most: 4 },
 }
+const hasPackedTrain = (route: { crowd?: { legs?: Array<{ mode: string; level?: string }> } }) => route.crowd?.legs?.some((leg) => leg.mode === "metro" && leg.level === "HIGH") ?? false
 
 const weatherArg = process.argv.indexOf("--weather")
 const WEATHER = (weatherArg >= 0 ? process.argv[weatherArg + 1] : undefined) as "clear" | "rain" | "heavy_rain" | "heat" | undefined
@@ -90,7 +93,7 @@ export function checkIntegrity(route: MultimodalRoute, from: { latitude: number;
 }
 
 export function checkRoute(route: MultimodalRoute & { crowd?: { legs?: Array<{ segmentId: string; mode: string; level?: string }> } }, profile: string, departureAt?: string): string[] {
-  const rule = RULES[profile] ?? (BAD_WEATHER ? { maxWalkTotal: Infinity, maxWalkLeg: Infinity, bus: "any" as const, highMetro: true } : undefined)
+  const rule = RULES[profile] ?? (BAD_WEATHER ? { maxWalkTotal: Infinity, maxWalkLeg: Infinity, bus: "any" as const, packed: "any" as const, most: Infinity } : undefined)
   if (!rule) return []
   const problems: string[] = []
   // The metro runs about 05:00-23:00: no accessibility profile is sent onto it outside those hours.
@@ -117,8 +120,22 @@ export function checkRoute(route: MultimodalRoute & { crowd?: { legs?: Array<{ s
       if (rule.bus === "never") problems.push("contains a bus")
       else if (rule.bus === "lowCrowd" && legs.find((l) => l.segmentId === seg.id)?.level !== "LOW") problems.push("bus that is not LOW crowd")
     }
-    if (!rule.highMetro && seg.mode === "metro" && legs.find((l) => l.segmentId === seg.id)?.level === "HIGH") problems.push("HIGH-crowd metro leg")
   }
+  if (rule.packed === "never" && hasPackedTrain(route)) problems.push("HIGH-crowd metro leg")
+  return problems
+}
+
+/** What must hold for the whole list: a real choice, not too long, and packed trains after everything else. */
+export function checkList(routes: Array<{ crowd?: { legs?: Array<{ mode: string; level?: string }> } }>, profile: string): string[] {
+  const rule = RULES[profile]
+  if (!rule) return []
+  const problems: string[] = []
+  const most = rule.most + (BAD_WEATHER ? 1 : 0)
+  if (routes.length > most) problems.push(`${routes.length} options (at most ${most})`)
+  if (routes.length < 2) problems.push("no choice: a single option")
+  const packed = routes.map(hasPackedTrain)
+  // In rain, staying clear of flooded roads comes before standing in a full train.
+  if (rule.packed === "last" && !BAD_WEATHER && packed.includes(true) && packed.indexOf(true) < packed.lastIndexOf(false)) problems.push("a packed train before a quieter option")
   return problems
 }
 
@@ -163,7 +180,7 @@ async function main() {
             for (const p of checkRoute(route as never, profile, time.at)) cell.violations.push(label + p)
             for (const p of checkIntegrity(route as unknown as MultimodalRoute, trip.from, trip.to)) cell.violations.push(label + p)
           })
-          if (RULES[profile] && plan.rankedRoutes.length > 3) cell.violations.push(`${plan.rankedRoutes.length} routes returned (at most 3 for an accessibility profile)`)
+          cell.violations.push(...checkList(plan.rankedRoutes, profile))
           if (BAD_WEATHER) {
             // The weather rule holds for every route shown, not only the best one.
             for (const other of plan.rankedRoutes.slice(1)) {

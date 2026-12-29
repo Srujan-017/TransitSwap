@@ -65,6 +65,26 @@ describe("RouteCard bus leg", () => {
     expect(screen.getByText("You said the buses are crowded")).toBeInTheDocument()
   })
 
+  it("says what the same ride in another vehicle is good for, on every kind of card", () => {
+    const notes = [
+      [{ sameRideBy: "auto", onlyIfWheelchairFolds: true }, "Same ride by auto. Only if your wheelchair folds and you can move to a seat."],
+      [{ sameRideBy: "auto" }, "Same ride by auto: open at the sides."],
+      [{ sameRideBy: "cab" }, "Same ride by cab: closed, and with more room for bags."],
+      [{ sameRideBy: "accessible_cab" }, "Same ride by accessible cab: booked about 15 minutes ahead."],
+    ] as const
+    for (const variant of ["default", "hero", "compact"] as const) {
+      for (const [fields, note] of notes) {
+        const { unmount } = render(<RouteCard variant={variant} route={{ ...route(true), ...fields }} selected={false} onSelect={() => {}} index={1} />)
+        expect(screen.getByText(note), `${variant}: ${note}`).toBeInTheDocument()
+        if (variant === "compact") expect(screen.getByRole("button").getAttribute("aria-label")).toContain(note)
+        unmount()
+      }
+      const { unmount } = render(<RouteCard variant={variant} route={route(true)} selected={false} onSelect={() => {}} index={1} />)
+      expect(screen.queryByText(/Same ride/), variant).toBeNull()
+      unmount()
+    }
+  })
+
   it("shows nothing bus-specific for a route without a bus", () => {
     const r = route(true)
     r.segments = r.segments.filter((s) => s.mode !== "bus")

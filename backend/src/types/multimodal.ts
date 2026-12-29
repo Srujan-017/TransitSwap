@@ -112,6 +112,10 @@ export interface MultimodalRoute {
   floodWarnings?: Array<{ spotId: string; name: string; kind: "known_spot" | "rider_report"; severity: "severe" | "moderate"; segmentIndex: number; mode: MultimodalMode; source: string }>
   /** Travel Together: what the whole group pays for this route (tickets each; autos and cabs shared). */
   groupFare?: { people: number; total: number; perPerson: number; breakdown: string }
+  /** This is the ride by road just above it on the list, in this other vehicle. */
+  sameRideBy?: NonNullable<RouteSegment["vehicle"]>
+  /** That ride was by accessible cab: this one needs a wheelchair that folds and a rider who can move to a seat. */
+  onlyIfWheelchairFolds?: true
   profileInsights?: ProfileInsights
   label: RouteLabel
   labelDisplay: string

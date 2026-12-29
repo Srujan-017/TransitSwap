@@ -1,4 +1,4 @@
-import { ACCESSIBLE_CAB_FARE, CAB_FARE, PROFILE_POLICIES, isPolicyProfile, type PolicyProfile, type ProfilePolicy } from "./profilePolicy"
+import { ACCESSIBLE_CAB_FARE, CAB_FARE, PROFILE_POLICIES, isPolicyProfile, withFoldingWheelchair, type PolicyProfile, type ProfilePolicy } from "./profilePolicy"
 import type { MultimodalRoute } from "../types/multimodal"
 
 /**
@@ -7,8 +7,8 @@ import type { MultimodalRoute } from "../types/multimodal"
  *
  * The group's rules are the strictest combination of each member's own profile rules (profilePolicy.ts): the shortest
  * walking limits and slowest pace, the largest buffer at changes, the most demanding station need (step-free > lift >
- * lift preferred > lift or escalator), buses only if every member may take one, every member's crowd, seat and
- * interchange rules, and the most capable vehicle for the first and last mile. Every rule remembers WHO it is for, so the
+ * lift preferred > lift or escalator), buses only if every member may take one, every member's crowd and seat
+ * rules, and the most capable vehicle for the first and last mile. Every rule remembers WHO it is for, so the
  * explanation can say "a lift at every station — for the stroller". The chosen route is also checked against every
  * member's own accessibility rules (tripPlanner runs accessibilityService for each member), so no one is left out.
  *
@@ -37,6 +37,8 @@ export const TRAVELLER_NOUN: Record<string, string> = {
 
 const NEED_STRICTNESS: Record<ProfilePolicy["stationNeed"], number> = { lift_or_escalator: 0, lift_preferred: 1, lift: 2, step_free: 3 }
 const VEHICLE_RANK: Record<ProfilePolicy["firstLastMile"], number> = { auto: 0, cab: 1, accessible_cab: 2 }
+// The usual vehicle decides; between equals, the member with the more capable second vehicle (a wheelchair that folds).
+const vehicleStrictness = (p: ProfilePolicy) => VEHICLE_RANK[p.firstLastMile] * 3 + VEHICLE_RANK[p.secondVehicle]
 
 export interface GroupRule {
   rule: string
@@ -79,7 +81,7 @@ export function normaliseTravellers(input: Traveller[] | undefined): Traveller[]
   return out
 }
 
-export function mergePolicies(travellersInput: Traveller[]): GroupPolicy {
+export function mergePolicies(travellersInput: Traveller[], { wheelchairFolds = false }: { wheelchairFolds?: boolean } = {}): GroupPolicy {
   const travellers = normaliseTravellers(travellersInput)
   const people = travellers.reduce((n, t) => n + (t.count ?? 1), 0)
   const memberProfiles = travellers.map((t) => t.profile).filter(isPolicyProfile)
@@ -88,7 +90,7 @@ export function mergePolicies(travellersInput: Traveller[]): GroupPolicy {
   if (memberProfiles.length === 0) {
     return { memberProfiles, people, description, rules: people > 1 ? [{ rule: `Fares for ${people} people: metro and bus tickets each; an auto or cab is shared.`, for: ["everyone"] }] : [] }
   }
-  const policies = memberProfiles.map((p) => PROFILE_POLICIES[p])
+  const policies = memberProfiles.map((p) => (wheelchairFolds ? withFoldingWheelchair(PROFILE_POLICIES[p]) : PROFILE_POLICIES[p]))
   const nounOf = (p: ProfilePolicy) => TRAVELLER_NOUN[p.profile]
   const minBy = <K extends keyof ProfilePolicy>(key: K) => Math.min(...policies.map((p) => p[key] as unknown as number))
   const maxBy = <K extends keyof ProfilePolicy>(key: K) => Math.max(...policies.map((p) => p[key] as unknown as number))
@@ -99,7 +101,7 @@ export function mergePolicies(travellersInput: Traveller[]): GroupPolicy {
   const walkSpeedMps = minBy("walkSpeedMps")
   const transferBufferMin = maxBy("transferBufferMin")
   const strictNeed = policies.reduce((best, p) => (NEED_STRICTNESS[p.stationNeed] > NEED_STRICTNESS[best.stationNeed] ? p : best), policies[0])
-  const vehicle = policies.reduce((best, p) => (VEHICLE_RANK[p.firstLastMile] > VEHICLE_RANK[best.firstLastMile] ? p : best), policies[0])
+  const vehicle = policies.reduce((best, p) => (vehicleStrictness(p) > vehicleStrictness(best) ? p : best), policies[0])
   const bus: ProfilePolicy["bus"] = policies.some((p) => p.bus === "never") ? "never" : "lowCrowdOnly"
   // The member whose rules represent the group where the code needs one profile: the strictest station need, and a
   // no-bus member when buses are ruled out.
@@ -113,17 +115,16 @@ export function mergePolicies(travellersInput: Traveller[]): GroupPolicy {
     maxWalkLegM,
     maxWalkTotalM,
     bus,
-    autoIsFirstChoice: policies.some((p) => p.autoIsFirstChoice),
-    preferLowCrowd: policies.some((p) => p.preferLowCrowd),
-    autoLabel: vehicle.firstLastMile === "accessible_cab" ? "accessible cab" : vehicle.firstLastMile === "cab" ? "cab" : "auto",
+    packedTrain: policies.some((p) => p.packedTrain === "never") ? "never" : "last",
     walkSpeedMps,
     transferBufferMin,
     stationNeed: strictNeed.stationNeed,
-    avoidMediumWhenLowExists: policies.some((p) => p.avoidMediumWhenLowExists),
     prefersSeat: policies.some((p) => p.prefersSeat),
-    avoidsInterchanges: policies.some((p) => p.avoidsInterchanges),
     firstLastMile: vehicle.firstLastMile,
     cabFromM,
+    secondVehicle: vehicle.secondVehicle,
+    // An accessible cab has room for the bags too.
+    ...(vehicle.firstLastMile !== "accessible_cab" && policies.some((p) => p.bothVehicles) ? { bothVehicles: true as const } : {}),
   }
 
   const stationRule = {
@@ -139,8 +140,8 @@ export function mergePolicies(travellersInput: Traveller[]): GroupPolicy {
     bus === "never"
       ? { rule: "No buses", for: whoHas((p) => p.bus === "never") }
       : { rule: "Buses only when they are not crowded", for: whoHas((p) => p.bus === "lowCrowdOnly") },
-    { rule: "No packed (HIGH-crowd) trains" + (policy.avoidMediumWhenLowExists ? "; a quieter train whenever there is one" : ""), for: whoHas((p) => p.avoidMediumWhenLowExists || p.preferLowCrowd).concat(policy.avoidMediumWhenLowExists || policy.preferLowCrowd ? [] : ["everyone"]) },
-    { rule: `${transferBufferMin} extra minutes at every change` + (policy.avoidsInterchanges ? "; as few line changes as possible" : ""), for: whoHas((p) => p.transferBufferMin === transferBufferMin || p.avoidsInterchanges) },
+    { rule: policy.packedTrain === "never" ? "No packed (HIGH-crowd) trains" : "Packed (HIGH-crowd) trains only at the end of the list", for: whoHas((p) => p.packedTrain === policy.packedTrain) },
+    { rule: `${transferBufferMin} extra minutes at every change`, for: whoHas((p) => p.transferBufferMin === transferBufferMin) },
     ...(policy.prefersSeat ? [{ rule: "Board where a seat is likely", for: whoHas((p) => p.prefersSeat) }] : []),
     {
       rule: policy.firstLastMile === "accessible_cab"

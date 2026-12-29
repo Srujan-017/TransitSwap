@@ -4,14 +4,15 @@ import { AppError } from "../middleware/errorHandler"
 import { accessibilityService } from "../services/accessibilityService"
 import { DEMO_ACCESSIBILITY_DATA } from "../data/accessibilityData"
 import {
-  PROFILE_POLICIES, POLICY_PROFILES, evaluatePolicy, fitKey, compareKeys, coreSignature, suitabilityTier, isPolicyProfile,
+  PROFILE_POLICIES, POLICY_PROFILES, evaluatePolicy, countChanges, coreSignature, isPolicyProfile,
 } from "../services/profilePolicy"
 import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
 import type { LegCrowd, RouteCrowdSummary } from "../types/intelligence"
 import type { NormalizedRoute } from "../types/routing"
 
 /**
- * Feature-upgrade phase 3 — the travel rules for accessibility profiles.
+ * Feature-upgrade phase 3 — the travel rules for accessibility profiles (renewed December 2026: no bus and shorter walks
+ * with luggage, shorter walks with reduced mobility, packed trains never or last, up to four options).
  *
  * Part A tests the rules themselves on hand-built routes. Part B runs the real planning pipeline
  * (offline road model, no database) over several Bengaluru trips and times for every profile and
@@ -75,9 +76,10 @@ const TRIPS = [
   { id: "Banashankari -> Jayanagar", from: P("Banashankari", 12.9254, 77.5468), to: P("Jayanagar", 12.9293, 77.583) },
 ]
 const TIMES = ["2026-11-16T08:30", "2026-11-16T14:30", "2026-11-16T22:00"]
-const LIMITS: Record<string, { leg: number; total: number; bus: "never" | "low" }> = {
-  wheelchair: { leg: 150, total: 300, bus: "never" }, senior: { leg: 300, total: 500, bus: "low" }, pregnant: { leg: 300, total: 500, bus: "never" },
-  stroller: { leg: 300, total: 500, bus: "never" }, luggage: { leg: 300, total: 400, bus: "low" }, reduced_mobility: { leg: 300, total: 400, bus: "low" },
+const LIMITS: Record<string, { leg: number; total: number; bus: "never" | "low"; packed: "never" | "last"; most: number }> = {
+  wheelchair: { leg: 150, total: 300, bus: "never", packed: "last", most: 4 }, senior: { leg: 300, total: 500, bus: "low", packed: "last", most: 4 },
+  pregnant: { leg: 300, total: 500, bus: "never", packed: "never", most: 3 }, stroller: { leg: 300, total: 500, bus: "never", packed: "never", most: 3 },
+  luggage: { leg: 150, total: 300, bus: "never", packed: "never", most: 3 }, reduced_mobility: { leg: 200, total: 300, bus: "low", packed: "last", most: 4 },
 }
 
 async function run() {
@@ -86,22 +88,23 @@ async function run() {
   console.log("1️⃣ The policy table matches the agreed rules...")
   assert(POLICY_PROFILES.length === 6 && POLICY_PROFILES.every(isPolicyProfile), "six accessibility profiles")
   assert(!isPolicyProfile("standard") && !isPolicyProfile("fastest") && !isPolicyProfile(undefined), "standard / fastest / undefined are not policy profiles")
-  assert(PROFILE_POLICIES.wheelchair.bus === "never" && PROFILE_POLICIES.pregnant.bus === "never" && PROFILE_POLICIES.stroller.bus === "never", "no buses for wheelchair, pregnant, stroller")
-  assert(PROFILE_POLICIES.senior.bus === "lowCrowdOnly" && PROFILE_POLICIES.luggage.bus === "lowCrowdOnly" && PROFILE_POLICIES.reduced_mobility.bus === "lowCrowdOnly", "buses only when LOW for senior, luggage, reduced mobility")
-  assert(PROFILE_POLICIES.wheelchair.maxWalkLegM === 150 && PROFILE_POLICIES.senior.maxWalkTotalM === 500 && PROFILE_POLICIES.luggage.maxWalkTotalM === 400, "walking caps")
-  assert(PROFILE_POLICIES.luggage.autoIsFirstChoice && !PROFILE_POLICIES.senior.autoIsFirstChoice, "autos are first choice only for luggage")
-  assert(PROFILE_POLICIES.wheelchair.autoLabel.includes("accessible cab"), "wheelchair autos are called accessible cabs")
+  assert(PROFILE_POLICIES.wheelchair.bus === "never" && PROFILE_POLICIES.pregnant.bus === "never" && PROFILE_POLICIES.stroller.bus === "never" && PROFILE_POLICIES.luggage.bus === "never", "no buses for wheelchair, pregnant, stroller, luggage")
+  assert(PROFILE_POLICIES.senior.bus === "lowCrowdOnly" && PROFILE_POLICIES.reduced_mobility.bus === "lowCrowdOnly", "buses only when LOW for senior, reduced mobility")
+  for (const p of POLICY_PROFILES) assert(PROFILE_POLICIES[p].maxWalkLegM === LIMITS[p].leg && PROFILE_POLICIES[p].maxWalkTotalM === LIMITS[p].total, `${p}: walking caps ${LIMITS[p].leg} m / ${LIMITS[p].total} m`)
+  for (const p of POLICY_PROFILES) assert(PROFILE_POLICIES[p].packedTrain === LIMITS[p].packed, `${p}: a packed train ${LIMITS[p].packed === "never" ? "is never offered" : "comes last"}`)
+  assert(POLICY_PROFILES.filter((p) => PROFILE_POLICIES[p].bothVehicles).join() === "luggage", "only heavy luggage always gets an auto and a cab")
+  assert(PROFILE_POLICIES.wheelchair.firstLastMile === "accessible_cab" && PROFILE_POLICIES.wheelchair.secondVehicle === "auto", "wheelchair: an accessible cab, an auto only as the second vehicle")
   console.log("   ✅ table\n")
 
   console.log("2️⃣ evaluatePolicy — buses...")
   {
     const bus = seg("bus", "A", "B", 3000, 15)
     const r = routeOf(bus)
-    for (const p of ["wheelchair", "pregnant", "stroller"] as const) {
+    for (const p of ["wheelchair", "pregnant", "stroller", "luggage"] as const) {
       const v = evaluatePolicy(r, crowdFor(r, { [bus.id]: "LOW" }), WHEN, PROFILE_POLICIES[p])
       assert(v.blocked && v.reasonType === "mode", `${p}: a LOW-crowd bus is still blocked (mode)`)
     }
-    for (const p of ["senior", "luggage", "reduced_mobility"] as const) {
+    for (const p of ["senior", "reduced_mobility"] as const) {
       assert(!evaluatePolicy(r, crowdFor(r, { [bus.id]: "LOW" }), WHEN, PROFILE_POLICIES[p]).blocked, `${p}: a LOW-crowd bus is allowed`)
       const med = evaluatePolicy(r, crowdFor(r, { [bus.id]: "MEDIUM" }), WHEN, PROFILE_POLICIES[p])
       assert(med.blocked && med.reasonType === "crowd", `${p}: a MEDIUM-crowd bus is blocked (crowd)`)
@@ -120,18 +123,22 @@ async function run() {
     assert(!evaluatePolicy(w(300), undefined, WHEN, PROFILE_POLICIES.senior).blocked, "senior: a 300 m walk is allowed")
     assert(evaluatePolicy(w(301), undefined, WHEN, PROFILE_POLICIES.senior).blocked, "senior: a 301 m walk is blocked")
     const two = routeOf(seg("walking", "A", "B", 280, 4), seg("metro", "B", "C", 4000, 12), seg("walking", "C", "D", 280, 4))
-    const total = evaluatePolicy(two, undefined, WHEN, PROFILE_POLICIES.luggage)
-    assert(total.blocked && /400 m/.test(total.reason ?? ""), "luggage: two 280 m walks (560 m) exceed the 400 m total")
+    const three = routeOf(seg("walking", "A", "B", 120, 2), seg("metro", "B", "C", 4000, 12), seg("walking", "C", "D", 120, 2), seg("metro", "D", "E", 4000, 12), seg("walking", "E", "F", 120, 2))
+    const total = evaluatePolicy(three, undefined, WHEN, PROFILE_POLICIES.luggage)
+    assert(total.blocked && /300 m/.test(total.reason ?? ""), "luggage: three 120 m walks (360 m) exceed the 300 m total")
+    assert(evaluatePolicy(w(201), undefined, WHEN, PROFILE_POLICIES.reduced_mobility).blocked && !evaluatePolicy(w(200), undefined, WHEN, PROFILE_POLICIES.reduced_mobility).blocked, "reduced mobility: 200 m at a time, not 201 m")
     assert(evaluatePolicy(two, undefined, WHEN, PROFILE_POLICIES.senior).blocked, "senior: two 280 m walks (560 m) exceed the 500 m total")
   }
   console.log("   ✅ walking\n")
 
-  console.log("4️⃣ evaluatePolicy — crowded metro, and metro hours...")
+  console.log("4️⃣ evaluatePolicy — packed trains, and metro hours...")
   {
     const metro = seg("metro", "A", "B", 5000, 15)
     const r = routeOf(metro)
     for (const p of POLICY_PROFILES) {
-      assert(evaluatePolicy(r, crowdFor(r, { [metro.id]: "HIGH" }), WHEN, PROFILE_POLICIES[p]).blocked, `${p}: a HIGH-crowd metro leg is blocked`)
+      const packed = evaluatePolicy(r, crowdFor(r, { [metro.id]: "HIGH" }), WHEN, PROFILE_POLICIES[p])
+      assert(packed.blocked === (LIMITS[p].packed === "never"), `${p}: a HIGH-crowd metro leg is ${LIMITS[p].packed === "never" ? "blocked" : "not blocked (it is listed last)"}`)
+      if (packed.blocked) assert(packed.reasonType === "crowd" && /^Very crowded at this time/.test(packed.reason ?? ""), `${p}: and the reason says how crowded it is (${packed.reason})`)
       assert(!evaluatePolicy(r, crowdFor(r, { [metro.id]: "MEDIUM" }), WHEN, PROFILE_POLICIES[p]).blocked, `${p}: a MEDIUM-crowd metro leg is allowed`)
     }
     const wheel = PROFILE_POLICIES.wheelchair
@@ -149,36 +156,20 @@ async function run() {
   }
   console.log("   ✅ crowd and hours\n")
 
-  console.log("5️⃣ Ordering: tier, then crowd, changes, walking, time, fare...")
+  console.log("5️⃣ Changes, and which routes are the same option (the order of the list: optionRules.test.ts)...")
   {
-    const senior = PROFILE_POLICIES.senior
-    const metroRoute = routeOf(seg("metro", "A", "B", 5000, 30))
-    const autoRoute = routeOf(seg("auto", "A", "B", 5000, 12))
-    const busRoute = routeOf(seg("bus", "A", "B", 5000, 20))
-    assert(suitabilityTier(metroRoute, senior) < suitabilityTier(autoRoute, senior), "metro ranks above a door-to-door auto")
-    assert(suitabilityTier(autoRoute, senior) < suitabilityTier(busRoute, senior), "a door-to-door auto ranks above a bus")
-    assert(suitabilityTier(autoRoute, PROFILE_POLICIES.luggage) === suitabilityTier(metroRoute, PROFILE_POLICIES.luggage), "for heavy luggage a door-to-door auto is as good a first choice as metro")
-    assert(compareKeys(fitKey(metroRoute, "LOW", senior), fitKey(metroRoute, "MEDIUM", senior)) < 0, "lower crowd ranks first")
-    const fast = routeOf(seg("metro", "A", "B", 5000, 20))
-    assert(compareKeys(fitKey(fast, "LOW", senior), fitKey(metroRoute, "LOW", senior)) < 0, "faster ranks first when all else is equal")
     const viaAuto = routeOf(seg("auto", "H", "A", 2000, 8), seg("metro", "A", "B", 5000, 20), seg("auto", "B", "D", 2000, 8))
     const viaWalk = routeOf(seg("walking", "H", "A", 280, 4), seg("metro", "A", "B", 5000, 20), seg("walking", "B", "D", 280, 4))
-    assert(compareKeys(fitKey(viaAuto, "LOW", senior), fitKey(viaWalk, "LOW", senior)) < 0, "an auto covering the first/last mile beats a 560 m walk")
-    const wheel = PROFILE_POLICIES.wheelchair
-    assert(compareKeys(fitKey(metroRoute, "LOW", wheel), fitKey(metroRoute, "MEDIUM", wheel)) === 0, "wheelchair: LOW and MEDIUM crowd are not told apart in the ordering (HIGH is excluded anyway)")
-    for (const p of ["pregnant", "stroller", "senior"] as const) {
-      assert(compareKeys(fitKey(metroRoute, "LOW", PROFILE_POLICIES[p]), fitKey(metroRoute, "MEDIUM", PROFILE_POLICIES[p])) < 0, `${p}: LOW crowd ranks above MEDIUM`)
-    }
-    // Cost weighs fare and time together: 2 minutes faster is not worth three times the fare.
-    const cheapSlow = routeOf(seg("metro", "A", "B", 5000, 18, { estimatedFare: 36 }))
-    const dearFast = routeOf(seg("metro", "A", "B", 5000, 16, { estimatedFare: 97 }))
-    assert(compareKeys(fitKey(cheapSlow, "LOW", wheel), fitKey(dearFast, "LOW", wheel)) < 0, "a route 2 min slower but Rs 61 cheaper ranks first")
-    const lug = PROFILE_POLICIES.luggage
-    assert(compareKeys(fitKey(dearFast, "LOW", lug), fitKey(cheapSlow, "LOW", lug)) < 0, "heavy luggage still ranks the quicker route first")
+    const changes = (...segments: RouteSegment[]) => { const { vehicles, lines } = countChanges(segments); return `${vehicles} ${lines}` }
+    assert(changes(...viaAuto.segments) === "2 0", "auto, metro, auto: two changes of vehicle")
+    assert(changes(...viaWalk.segments) === "0 0", "walking to and from one train is no change")
+    assert(changes(seg("bus", "A", "B", 3000, 15), seg("walking", "B", "C", 100, 2), seg("metro", "C", "D", 5000, 12)) === "1 0", "bus, walk, metro: one change")
+    const line = { lineName: "Purple Line + Green Line", lineColor: "#7c3aed", stopCount: 9, stops: ["A", "B"], waitMinutes: 5, lineChanges: [{ station: "Majestic Metro", toLine: "Green Line" }] }
+    assert(changes(seg("metro", "A", "B", 9000, 25, { transitDetails: line })) === "0 1", "a change of metro line inside one ride counts as a line change")
     assert(coreSignature(viaAuto) === coreSignature(viaWalk), "same metro leg = same option")
-    assert(coreSignature(autoRoute) === "auto-only", "door-to-door auto is its own option")
+    assert(coreSignature(routeOf(seg("auto", "A", "B", 5000, 12))) === "auto-only", "door-to-door auto is its own option")
   }
-  console.log("   ✅ ordering\n")
+  console.log("   ✅ changes\n")
 
   console.log("6️⃣ The pipeline: every profile gets an answer, and the answer obeys the rules...")
   setMultimodalRoadLegProviderForTesting(offline)
@@ -197,17 +188,18 @@ async function run() {
             continue
           }
           const routes = plan.rankedRoutes
-          assert(routes.length >= 1 && routes.length <= 3, `${tag}: 1-3 routes (got ${routes.length})`)
+          const limit = LIMITS[profile]
+          assert(routes.length >= 1 && routes.length <= limit.most, `${tag}: 1-${limit.most} routes (got ${routes.length})`)
           assert(routes[0].profileFit?.isBest === true && routes[0].profileFit?.rank === 1 && routes[0].labelDisplay === "Best for you", `${tag}: first route is the best one`)
           assert(routes.slice(1).every((r, i) => r.profileFit?.rank === i + 2 && !r.profileFit.isBest), `${tag}: the others are ranked 2, 3`)
           assert((routes[0].profileFit?.reasons.length ?? 0) >= 2, `${tag}: the best route is explained`)
-          const limit = LIMITS[profile]
+          const packed = routes.map((r) => r.crowd?.legs?.some((l) => l.mode === "metro" && l.level === "HIGH") ?? false)
+          assert(limit.packed === "never" ? !packed.includes(true) : !packed.includes(true) || packed.indexOf(true) > packed.lastIndexOf(false), `${tag}: a packed train ${limit.packed === "never" ? "is never offered" : "only after everything else"}`)
           for (const route of routes) {
             const walks = route.segments.filter((s) => s.mode === "walking")
             assert(walks.every((s) => s.distanceMeters <= limit.leg), `${tag}: no walking leg over ${limit.leg} m`)
             assert(walks.reduce((n, s) => n + s.distanceMeters, 0) <= limit.total, `${tag}: walking within ${limit.total} m`)
             const legs = route.crowd?.legs ?? []
-            assert(!legs.some((l) => l.mode === "metro" && l.level === "HIGH"), `${tag}: no HIGH-crowd metro leg`)
             for (const s of route.segments.filter((x) => x.mode === "bus")) {
               assert(limit.bus === "low" && legs.find((l) => l.segmentId === s.id)?.level === "LOW", `${tag}: bus only when allowed and LOW`)
             }

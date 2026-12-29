@@ -52,12 +52,14 @@ async function run() {
   console.log("   ✅ weather\n")
 
   console.log("2️⃣ The day's crowd curve on every metro leg...")
+  // (In the afternoon a quiet bus may be first for a senior, so this looks at the first route with a train.)
+  const byMetro = (p: Awaited<ReturnType<typeof planTrip>>) => p.rankedRoutes.find((r) => r.segments.some((s) => s.mode === "metro"))
   for (const time of ["2026-12-07T08:45", "2026-12-07T09:15", "2026-12-07T14:30"]) {
     const plan = await planTrip({ ...TRIP, profile: "senior", departureTime: time, weather: "clear" })
-    const leg = plan.rankedRoutes[0].crowd?.legs?.find((l) => l.mode === "metro")
+    const route = byMetro(plan)
+    const leg = route?.crowd?.legs?.find((l) => l.mode === "metro")
     assert(Boolean(leg) && leg!.hourlyLoads?.length === 24, `${time.slice(11)}: the metro leg has a 24-hour curve`)
-    if (leg?.hourlyLoads) {
-      const route = plan.rankedRoutes[0]
+    if (route && leg?.hourlyLoads) {
       let seconds = 0
       for (const s of route.segments) { if (s.id === leg.segmentId) break; seconds += s.durationSeconds }
       const hour = new Date(new Date(route.departureAt!).getTime() + seconds * 1000).getHours()
@@ -66,7 +68,7 @@ async function run() {
   }
   const morning = await planTrip({ ...TRIP, profile: "senior", departureTime: "2026-12-07T09:15", weather: "clear" })
   const afternoon = await planTrip({ ...TRIP, profile: "senior", departureTime: "2026-12-07T14:30", weather: "clear" })
-  const levelOf = (p: typeof morning) => p.rankedRoutes[0].crowd?.legs?.find((l) => l.mode === "metro")?.level
+  const levelOf = (p: typeof morning) => byMetro(p)?.crowd?.legs?.find((l) => l.mode === "metro")?.level
   assert(levelOf(morning) !== "LOW" && levelOf(afternoon) === "LOW", `leaving later changes the crowd (09:15 ${levelOf(morning)}, 14:30 ${levelOf(afternoon)})`)
   console.log("   ✅ crowd\n")
 

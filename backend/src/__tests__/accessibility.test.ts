@@ -344,7 +344,7 @@ async function runAccessibilityTests() {
 
   const rmLongWalk = await accessibilityService.evaluateRoute(longWalkRoute, "reduced_mobility")
   assert(rmLongWalk.blocked === true, "1500m walking route IS blocked for reduced_mobility")
-  assert(rmLongWalk.rejectionReason!.includes("400 m limit for a rider with reduced mobility"), `and says that profile's own limit (got: ${rmLongWalk.rejectionReason})`)
+  assert(rmLongWalk.rejectionReason!.includes("300 m limit for a rider with reduced mobility"), `and says that profile's own limit (got: ${rmLongWalk.rejectionReason})`)
 
   const strollerLongWalk = await accessibilityService.evaluateRoute(longWalkRoute, "stroller")
   assert(strollerLongWalk.blocked === true, "1500m walking route IS blocked for stroller")
