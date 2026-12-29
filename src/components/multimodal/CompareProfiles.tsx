@@ -48,7 +48,7 @@ export default function CompareProfiles({ onCompare }: Props) {
           type="button"
           onClick={run}
           disabled={state === "loading"}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
         >
           {state === "loading" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
           {state === "done" ? t("res.compareAgain") : t("res.compareAll")}

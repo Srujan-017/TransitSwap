@@ -1,5 +1,5 @@
 process.env.WEATHER_SOURCE = "clear"
-import { OPTION_RULES, describeOrder, explainPlace, optionScore, pickOptions, routeKind, type Candidate, type RouteKind, type RoutingProfile } from "../services/optionRules"
+import { OPTION_RULES, describeOrder, explainPlace, inAHurry, mergeOptionRules, optionScore, pickOptions, routeKind, type Candidate, type RouteKind, type RoutingProfile } from "../services/optionRules"
 import type { MultimodalMode, MultimodalRoute, RouteSegment } from "../types/multimodal"
 
 /**
@@ -156,6 +156,41 @@ function run() {
   console.log("8️⃣ The score...")
   const c = option("bus+metro", 40, 60, { walkMeters: 250, changes: 2, lineChanges: 1, crowd: ["LOW", "MEDIUM"], seatLikely: false, stationPenalty: 2 })
   assert(Math.abs(optionScore(c, OPTION_RULES.senior) - (40 + 24 + 5 + 12 + 6 + 4 + 5 - 6 + 6)) < 1e-9, `senior: 40 min + Rs 60 at 2.5 + walk 5 + changes 12 + line 6 + crowd 4 + no seat 5 - bus 6 + stations 6 (${optionScore(c, OPTION_RULES.senior)})`)
+
+  console.log("9️⃣ Several riders' rules in one, for a group...")
+  const rules = (...profiles: RoutingProfile[]) => mergeOptionRules(profiles.map((profile) => OPTION_RULES[profile]))
+  const bags = rules("wheelchair", "luggage")
+  assert(bags.leadMinutes === -20 && bags.leadBelowFull === 60 && bags.packedTrain === "never" && bags.maxOptions === 4,
+    "wheelchair and luggage: the metro first only 20 minutes quicker and under 60% full, no packed train, up to four options")
+  assert(bags.rsPerMinute === 6 && bags.per100mWalk === 10 && bags.perChange === 8 && bags.perLineChange === 12 && bags.crowd.MEDIUM === 8 && bags.crowd.HIGH === 99,
+    "and the highest points of the two for everything that is hard")
+  const family = rules("senior", "stroller")
+  assert(family.leadMinutes === 25 && family.leadBelowFull === 60 && family.packedTrain === "never" && family.noSeat === 5 && family.bus === 0, "senior and stroller: the stroller's 60%, the senior's seat")
+  const trainAt = (fullest: number) => option("metro", 45, 100, { crowd: ["MEDIUM"], fullest, seatLikely: false })
+  assert(kinds(pickOptions([trainAt(59), cab()], family)) === "metro,road" && kinds(pickOptions([trainAt(60), cab()], family)) === "road,metro", "a train that is 59% full goes first, one that is 60% full does not")
+  assert(rules("pregnant", "pregnant").seatIsEnough === true && rules("pregnant", "senior").seatIsEnough === undefined, "a likely seat makes up for a full train only when it does for everyone")
+  assert(rules("senior", "reduced_mobility").packedTrain === "last", "packed trains stay on the list, last, when nobody rules them out")
+
+  console.log("🔟 Running late: the quickest option that keeps to the rider's own rules...")
+  const late = (profile: RoutingProfile, ...all: Candidate[]) => pickOptions(all, inAHurry(OPTION_RULES[profile]))
+  const slowMetro = option("metro", 42, 60, { fullest: 30 }), quickRide = cab(26, 200)
+  assert(kinds(pick("stroller", slowMetro, quickRide)) === "metro,road" && kinds(late("stroller", slowMetro, quickRide)) === "road,metro", "a cheaper but slower metro is first on a normal day, and second when late")
+  const tenQuicker = option("metro", 40, 150, { fullest: 30 })
+  assert(kinds(pick("luggage", tenQuicker, cab())) === "road,metro" && kinds(late("luggage", tenQuicker, cab())) === "metro,road", "luggage: a metro 10 minutes quicker than the auto is first when late")
+  const easy = option("metro", 45, 60, { fullest: 30 }), quick = option("metro", 38, 260, { fullest: 30, changes: 2, lineChanges: 1 })
+  assert(late("wheelchair", easy, quick, cab())[0] === quick, "of two metro routes the quicker one, not the one with the better score")
+  const packedTrain = option("metro", 30, 60, { crowd: ["HIGH"], fullest: 97 })
+  assert(kinds(late("senior", packedTrain, cab(45, 200), option("bus", 60, 25))) === "road,bus,metro", "a packed train is still last, however quick it is")
+  const fullTrain = option("metro", 30, 60, { crowd: ["MEDIUM"], fullest: 65 })
+  assert(kinds(late("stroller", fullTrain, cab(45, 200))) === "road,metro", "and one that is too full to go first still does not")
+  assert(kinds(late("comfort", option("bus", 20, 25), cab(45, 200))) === "road,bus", "comfort: a bus is never first, late or not")
+  assert(late("reduced_mobility", packedTrain).length === 1, "and there is always an answer")
+  assert(explainPlace(late("stroller", slowMetro, quickRide), inAHurry(OPTION_RULES.stroller), "Stroller") === "Listed first because it is the quickest option.", "the reason: it is the quickest")
+  const beforeFull = explainPlace(late("stroller", fullTrain, cab(45, 200)), inAHurry(OPTION_RULES.stroller), "Stroller")
+  assert(beforeFull === "Listed first because the quicker metro is too full to put it first: 65% full.", `or what is wrong with the quicker one ("${beforeFull}")`)
+  const beforePacked = explainPlace(late("senior", packedTrain, cab(45, 200)), inAHurry(OPTION_RULES.senior), "Senior")
+  assert(beforePacked === "Listed first because the quicker metro is very crowded at that time: 97% full.", `("${beforePacked}")`)
+  assert(/^The quickest option is listed first, because you are running late/.test(describeOrder(inAHurry(OPTION_RULES.stroller), false)) && /less than 60% full/.test(describeOrder(inAHurry(OPTION_RULES.stroller), false)), "and the rules say so")
 
   console.log(failed === 0 ? `\n🎉 ALL ${passed} OPTION-RULE CHECKS PASSED!` : `\n⚠️  ${passed} PASSED, ${failed} FAILED`)
   process.exit(failed === 0 ? 0 : 1)

@@ -51,6 +51,8 @@ export interface OptionRule {
   /** A train that is packed (HIGH): not offered, offered last, or treated like any other. */
   packedTrain: "never" | "last" | "any"
   maxOptions: number
+  /** Running late (inAHurry). */
+  hurry?: true
 }
 
 const NEVER = 99 // for a crowd level that is not offered at all
@@ -126,8 +128,15 @@ export function mergeOptionRules(rules: OptionRule[]): OptionRule {
   }
 }
 
+/** The same rules for a rider who is running late: nothing more is allowed, but the quickest option comes first. */
+export const inAHurry = (rule: OptionRule): OptionRule => ({ ...rule, hurry: true })
+
 /** How the list is put in order, in one sentence for the rider. */
 export function describeOrder(rule: OptionRule, buses: boolean): string {
+  if (rule.hurry) {
+    const room = Number.isFinite(rule.leadBelowFull) ? `; a train only when it is less than ${rule.leadBelowFull}% full${rule.seatIsEnough ? " or a seat is likely" : ""}` : ""
+    return `The quickest option is listed first, because you are running late${room}. The others follow by time.`
+  }
   const what = buses && !rule.onlyMetroLeads ? "A metro or bus route" : "A metro route"
   const when =
     rule.leadMinutes > 0 ? `quicker than the ride by road, or cheaper (by a rupee or more for every extra minute) and at most ${rule.leadMinutes} minutes slower`
@@ -245,6 +254,12 @@ function withoutAuto(list: Candidate[], rule: OptionRule): Candidate | undefined
   return list.find((c) => c.roadMeters === 0 && c.minutes <= quickest + rule.onFootFirstWithinMin!)
 }
 
+/** For a rider who is late: the quickest option whose bus or train may go first at all. `list` is in order of time. */
+function quickestFirst(list: Candidate[], rule: OptionRule): Candidate[] {
+  const first = list.find((c) => !isTransit(c) || !leadBlock(c, undefined, rule)) ?? list[0]
+  return first ? [first, ...list.filter((c) => c !== first)] : []
+}
+
 function notFarSlower(list: Candidate[]): Candidate[] {
   const quickest = Math.min(...list.map((c) => c.minutes))
   return list.filter((c) => c.minutes <= Math.max(quickest * MUCH_SLOWER, quickest + MUCH_SLOWER_MIN))
@@ -280,7 +295,7 @@ function ladder(options: Candidate[], rule: OptionRule): Candidate[] {
 export function pickOptions(all: Candidate[], rule: OptionRule): Candidate[] {
   const facts = new Map(all.map((c) => [c, {
     kind: routeKind(c.route),
-    rank: rule.order === "minutes" ? [Math.round(c.minutes), c.fare] : rule.order === "fare" ? [c.fare, c.minutes] : [optionScore(c, rule)],
+    rank: rule.order === "minutes" || rule.hurry ? [Math.round(c.minutes), c.fare] : rule.order === "fare" ? [c.fare, c.minutes] : [optionScore(c, rule)],
     legs: c.route.segments.map((s) => `${s.mode}:${s.from.name}>${s.to.name}`).join("|"),
   }]))
   const kindOf = (c: Candidate) => facts.get(c)!.kind
@@ -312,6 +327,7 @@ export function pickOptions(all: Candidate[], rule: OptionRule): Candidate[] {
   if (rule.packedTrain === "last") list.sort((a, b) => Number(isPacked(a)) - Number(isPacked(b)))
 
   // 6. First place.
+  if (rule.hurry) return quickestFirst(list, rule)
   const ride = list.find((c) => kindOf(c) === "road")
   // A walk that scores best needs no ride at all.
   const walk = list[0] && kindOf(list[0]) === "walk" ? list[0] : undefined
@@ -337,6 +353,13 @@ export function explainPlace(shown: Candidate[], rule: OptionRule, profile: stri
   }
 
   const [first] = shown
+  if (rule.hurry) {
+    const quicker = shown.find((c) => Math.round(c.minutes) < Math.round(first.minutes))
+    if (!quicker) return because("it is the quickest option")
+    const what = routeKind(quicker.route).includes("metro") ? "metro" : "bus"
+    const full = quicker.fullest === undefined ? "" : `: ${quicker.fullest}% full`
+    return because(isPacked(quicker) ? `the quicker ${what} is very crowded at that time${full}` : `the quicker ${what} is ${what === "bus" ? "not as comfortable" : `too full to put it first${full}`}`)
+  }
   const ride = shown.find((c) => routeKind(c.route) === "road")
   if (first === withoutAuto(shown, rule)) {
     const quicker = shown.filter((c) => c.minutes < first.minutes)

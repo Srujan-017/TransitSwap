@@ -2,10 +2,12 @@ process.env.WEATHER_SOURCE = process.env.WEATHER_SOURCE || "clear"
 import request from "supertest"
 import app from "../app"
 import { planTrip } from "../services/tripPlanner"
-import { planSwap, applySwapReason } from "../services/swapService"
+import { planSwap, applySwapReason, type SwapRequest } from "../services/swapService"
+import { OPTION_RULES } from "../services/optionRules"
 import { multimodalService, setMultimodalRoadLegProviderForTesting } from "../services/multimodalService"
 import type { RoadLegProvider } from "../services/multimodalService"
 import type { MultimodalRoute } from "../types/multimodal"
+import type { EnrichedRoute } from "../types/intelligence"
 
 /**
  * Swap Now (5-day plan, phase 3): when the plan breaks, one tap plans again from where the rider is, avoiding exactly
@@ -24,6 +26,8 @@ function assert(condition: boolean, msg: string): boolean {
 const offline = { async getRoute() { throw new Error("offline") } } as unknown as RoadLegProvider
 const DBIT = { name: "Don Bosco Institute of Technology", latitude: 12.88226, longitude: 77.44494 }
 const MAJESTIC = { name: "Majestic", latitude: 12.9767, longitude: 77.5713 }
+const JAYANAGAR = { name: "Jayanagar", latitude: 12.9293, longitude: 77.583 }
+const MG_ROAD = { name: "MG Road", latitude: 12.9757, longitude: 77.6079 }
 const WHEN = "2026-12-23T08:45"
 
 const busLegs = (route: MultimodalRoute) => route.segments.filter((s) => s.mode === "bus")
@@ -76,6 +80,7 @@ async function run() {
     const rain = await planSwap({ ...trip, profile: "standard", reason: "raining" })
     assert(rain.plan.weather.bad === true && /rain/i.test(rain.plan.weather.kind ?? ""), `the plan is for rain (${rain.plan.weather.kind})`)
     assert(rain.plan.rankedRoutes.every((r) => r.segments.every((s) => s.mode !== "walking" || s.distanceMeters <= 300)) || Boolean(rain.plan.weather.note), "no walk over 300 m (or it says why)")
+    assert(/an auto or cab for the first and last mile/.test(rain.swap.applied), `an auto or cab, whichever suits the rider ("${rain.swap.applied}")`)
     console.log("   ✅ rain\n")
 
     console.log("5️⃣ Running late: the quickest option...")
@@ -85,6 +90,39 @@ async function run() {
     assert(late.plan.rankedRoutes[0].totalDurationSeconds <= quickest(normal.rankedRoutes), "the Plan B is at least as quick as anything the normal plan offered")
     const wheelchairLate = applySwapReason({ ...trip, profile: "wheelchair", reason: "running_late" })
     assert(wheelchairLate.request.profile === "wheelchair", "an accessibility profile keeps its rules when late")
+
+    console.log("   With rules of your own: the quickest option that keeps them, for every profile...")
+    let looked = 0
+    for (const profile of ["wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility", "comfort"] as const) {
+      const rule = OPTION_RULES[profile]
+      for (const place of [trip, { ...trip, origin: JAYANAGAR, destination: MG_ROAD }, { ...trip, origin: MG_ROAD, departureTime: "2026-12-23T18:30" }]) {
+        const { plan, swap } = await planSwap({ ...place, profile, reason: "running_late" })
+        const [first, ...others] = plan.rankedRoutes
+        const name = `${profile}, ${place.origin.name} → ${place.destination.name}`
+        // A train that is too full to go first on a normal day does not go first now.
+        const tooFull = (route: EnrichedRoute) => route.crowd?.legs?.some((leg) => leg.level === "HIGH" || (leg.mode === "metro" && (leg.fullPercent ?? 0) >= rule.leadBelowFull)) ?? false
+        const quicker = others.filter((route) => !tooFull(route) && Math.round(route.totalDurationSeconds / 60) < Math.round(first.totalDurationSeconds / 60))
+        assert(quicker.length === 0, `${name}: the first is the quickest (${Math.round(first.totalDurationSeconds / 60)} min, but also ${quicker.map((route) => Math.round(route.totalDurationSeconds / 60)).join(", ")})`)
+        assert(!tooFull(first) || others.every(tooFull), `${name}: and not on a train that is too full`)
+        if (rule !== OPTION_RULES.senior && rule !== OPTION_RULES.reduced_mobility && rule !== OPTION_RULES.comfort) assert(plan.rankedRoutes.every((route) => busLegs(route).length === 0), `${name}: still no bus`)
+        if (rule.packedTrain === "never") assert(plan.rankedRoutes.every((route) => !route.crowd?.legs?.some((leg) => leg.level === "HIGH")), `${name}: still no packed train`)
+        assert(swap.applied === "Planned the quickest option that still keeps your profile's rules.", `${name}: "${swap.applied}"`)
+        looked += others.length
+      }
+    }
+    assert(looked >= 21, `(sanity) there was a choice: ${looked} other options`)
+    const cheapestLate = applySwapReason({ ...trip, profile: "cheapest", reason: "running_late" })
+    assert(cheapestLate.request.profile === "fastest" && /autos allowed/.test(cheapestLate.applied), "standard and cheapest have no limits, so for them it is simply the fastest")
+
+    console.log("   Travelling together...")
+    const together = { ...trip, profile: "standard" as const, travellers: [{ profile: "standard", count: 2 }, { profile: "stroller", count: 1 }] }
+    const familyLate = await planSwap({ ...together, reason: "running_late" })
+    assert(familyLate.swap.applied === "Planned the quickest option that still keeps everyone's rules.", `the sentence is about the group ("${familyLate.swap.applied}")`)
+    const [familyFirst, ...familyOthers] = familyLate.plan.rankedRoutes
+    assert(familyOthers.every((route) => Math.round(route.totalDurationSeconds / 60) >= Math.round(familyFirst.totalDurationSeconds / 60)), "and the group's first route is the quickest of its list")
+    assert(familyLate.plan.rankedRoutes.every((route) => busLegs(route).length === 0), "without a bus, because of the stroller")
+    const adultsLate = applySwapReason({ ...trip, profile: "standard", travellers: [{ profile: "standard", count: 3 }], reason: "running_late" })
+    assert(adultsLate.request.profile === "fastest" && /autos allowed/.test(adultsLate.applied), "three adults have no limits")
     console.log("   ✅ running late\n")
 
     console.log("6️⃣ A lift is out: a wheelchair Plan B avoids that station...")
@@ -96,6 +134,9 @@ async function run() {
       assert(!touches(lift.plan.rankedRoutes, wcMetro!.to.name), `no wheelchair route uses ${wcMetro!.to.name} while its lift is out`)
       assert(/lift/.test(lift.swap.applied), `the reply says so ("${lift.swap.applied}")`)
     }
+    const broken = (more: Partial<SwapRequest>) => applySwapReason({ ...trip, profile: "standard", reason: "lift_broken", context: { stationId: "pl-12" }, ...more }).applied
+    assert(/stairs and escalators still work for you/.test(broken({})), "somebody without a need can take the stairs")
+    assert(/routes that need it are avoided/.test(broken({ travellers: [{ profile: "standard" }, { profile: "stroller" }] })), "but not when a stroller comes along")
     console.log("   ✅ lift out\n")
 
     console.log("7️⃣ What changed, compared with the plan the rider was on...")

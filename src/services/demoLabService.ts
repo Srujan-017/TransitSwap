@@ -1,5 +1,5 @@
 import api from "./api"
-import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, QuieterTime, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
 
 export interface Place { name: string; latitude: number; longitude: number }
 
@@ -35,6 +35,7 @@ export interface DemoPlan {
   profileRules: string[]
   group?: GroupInfo
   monsoon?: MonsoonInfo
+  quieterTime?: QuieterTime
 }
 
 /** The Demo Lab's calls: the real planner (with demo weather, a chosen time, or a what-if outage), coverage, learning lab. */
@@ -65,6 +66,7 @@ export const demoLabService = {
       profileRules?: string[]
       group?: GroupInfo
       monsoon?: MonsoonInfo
+      quieterTime?: QuieterTime
     }>(
       "/routes/multimodal",
       {
@@ -77,7 +79,7 @@ export const demoLabService = {
       },
       { timeout: 60000 },
     )
-    return { routes: data.data, weather: data.weather, weatherEffect: data.weatherEffect, excludedRoutes: data.excludedRoutes ?? [], profileRules: data.profileRules ?? [], group: data.group, monsoon: data.monsoon }
+    return { routes: data.data, weather: data.weather, weatherEffect: data.weatherEffect, excludedRoutes: data.excludedRoutes ?? [], profileRules: data.profileRules ?? [], group: data.group, monsoon: data.monsoon, quieterTime: data.quieterTime }
   },
 
   /** Swap Now: a Plan B after something went wrong (nothing is stored). */

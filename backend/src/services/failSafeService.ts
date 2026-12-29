@@ -5,8 +5,7 @@ import { parseLocalDateTime } from "../utils/dateTime"
 import { accessibilityService } from "./accessibilityService"
 import { nextBuses } from "./busTimetable"
 import { isFullBus, nextFullBuses } from "./fullBus"
-import { groupFare, mergePolicies, normaliseTravellers } from "./groupPolicy"
-import { isPolicyProfile, PROFILE_POLICIES } from "./profilePolicy"
+import { groupFare, whoTravels } from "./groupPolicy"
 import { multimodalService } from "./multimodalService"
 import { idForName } from "./swapService"
 import { withPlanScope } from "../utils/planScope"
@@ -118,8 +117,7 @@ async function checkWithin(request: FailSafeRequest, options: { userId?: string 
   // What the rider was promised: the arrival on the route's card, or the timetable's when that is later.
   const promised = Math.max(clock.end, start + legs.reduce((s, l) => s + l.durationSeconds, 0) * 1000)
 
-  const travellers = normaliseTravellers(trip.travellers)
-  const people = travellers.reduce((n, t) => n + (t.count ?? 1), 0)
+  const { people, policy } = whoTravels(trip)
   const fareOf = (segments: Array<Pick<RouteSegment, "mode" | "estimatedFare" | "vehicle">>) =>
     people > 1 ? groupFare({ segments: segments as RouteSegment[] }, people).total : Math.round(segments.reduce((s, l) => s + l.estimatedFare, 0))
   const planned = fareOf(legs)
@@ -163,9 +161,6 @@ async function checkWithin(request: FailSafeRequest, options: { userId?: string 
     })
   })
 
-  const policy = travellers.length > 0 && (people > 1 || travellers.some((t) => isPolicyProfile(t.profile)))
-    ? mergePolicies(travellers).policy
-    : isPolicyProfile(trip.profile) ? PROFILE_POLICIES[trip.profile] : undefined
   if (policy) {
     const seen = new Set<string>()
     for (const [legIndex, leg] of legs.entries()) {

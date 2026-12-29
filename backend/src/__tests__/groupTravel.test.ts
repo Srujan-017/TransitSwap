@@ -105,7 +105,58 @@ async function run() {
   }
   console.log("   ✅ every member\n")
 
-  console.log("4️⃣ The API: travellers accepted and validated...")
+  console.log("4️⃣ Each group gets its own options...")
+  setMultimodalRoadLegProviderForTesting(offline)
+  try {
+    const legs = (route: MultimodalRoute, mode: string) => route.segments.filter((s) => s.mode === mode)
+    const byRoad = (route: MultimodalRoute) => route.segments.every((s) => s.mode === "auto" || s.mode === "walking")
+    const minutes = (route: MultimodalRoute) => route.totalDurationSeconds / 60
+    const fullest = (route: MultimodalRoute & { crowd?: { legs?: Array<{ mode: string; level?: string; fullPercent?: number }> } }) => Math.max(0, ...(route.crowd?.legs ?? []).filter((l) => l.mode === "metro").map((l) => l.fullPercent ?? 50))
+    const packed = (route: MultimodalRoute & { crowd?: { legs?: Array<{ level?: string }> } }) => route.crowd?.legs?.some((l) => l.level === "HIGH") ?? false
+    let metroFirst = 0, metroListed = 0
+    for (const trip of TRIPS) {
+      for (const time of ["08:45", "10:30", "18:30"]) {
+        const at = `${trip.origin.name} -> ${trip.destination.name}, ${time}`
+        const plan = (travellers: Array<{ profile: string; count?: number }>, more = {}) => planTrip({ ...trip, departureTime: `2026-12-23T${time}`, weather: "clear", profile: "standard", travellers, ...more }, { skipPaths: true })
+
+        const bags = (await plan([{ profile: "wheelchair" }, { profile: "luggage" }])).rankedRoutes
+        assert(bags.every((r) => legs(r, "bus").length === 0 && !packed(r)), `${at}, wheelchair + luggage: no bus, no packed train`)
+        // (The one auto is the copy of a lone ride by road, and its card says it is only for a wheelchair that folds.)
+        assert(bags.every((r) => legs(r, "auto").every((s) => s.vehicle === "accessible_cab") || r.onlyIfWheelchairFolds), `${at}, wheelchair + luggage: accessible cabs`)
+        assert(!bags[0].onlyIfWheelchairFolds && bags.every((r) => legs(r, "auto").every((s) => s.vehicle !== "cab")), `${at}, wheelchair + luggage: no second cab for the bags`)
+        const ride = bags.find(byRoad)
+        if (legs(bags[0], "metro").length > 0) {
+          metroFirst++
+          assert(!ride || minutes(ride) - minutes(bags[0]) >= 20, `${at}, wheelchair + luggage: the metro is first only when it is 20 minutes quicker (${ride && Math.round(minutes(ride) - minutes(bags[0]))})`)
+        }
+        metroListed += bags.filter((r) => legs(r, "metro").length > 0).length
+
+        const family = (await plan([{ profile: "senior" }, { profile: "stroller" }])).rankedRoutes
+        assert(family.every((r) => legs(r, "bus").length === 0 && !packed(r)), `${at}, senior + stroller: no bus, no packed train`)
+        assert(legs(family[0], "metro").length === 0 || fullest(family[0]) < 60, `${at}, senior + stroller: a train under 60% full to go first (${fullest(family[0])}%)`)
+
+        const five = (await plan([{ profile: "standard", count: 4 }, { profile: "luggage" }])).rankedRoutes
+        const auto = five.find((r) => byRoad(r) && legs(r, "auto").every((s) => (s.vehicle ?? "auto") === "auto"))!
+        assert(auto?.groupFare?.total === 2 * auto.totalFare && /^2 autos per ride/.test(auto.groupFare!.breakdown), `${at}, five with luggage: two autos, and the fare for both (${auto?.groupFare?.total}, ${auto?.groupFare?.breakdown})`)
+        const cab = five.find((r) => byRoad(r) && legs(r, "auto").some((s) => s.vehicle === "cab"))
+        assert(cab?.groupFare?.breakdown === "2 cabs per ride", `${at}, five with luggage: the cab too (${cab?.groupFare?.breakdown})`)
+
+        const folds = await plan([{ profile: "standard" }, { profile: "wheelchair" }], { wheelchairFolds: true })
+        assert(folds.rankedRoutes.every((r) => legs(r, "bus").length === 0) && folds.rankedRoutes.flatMap((r) => legs(r, "auto")).some((s) => (s.vehicle ?? "auto") === "auto"), `${at}, a wheelchair that folds: an auto will do`)
+        assert(folds.group!.rules.some((r) => /step-free/.test(r.rule)), `${at}: and every station is still step-free`)
+      }
+    }
+    assert(metroFirst > 0 && metroListed > metroFirst, `(sanity) the metro is sometimes first (${metroFirst}) and more often listed (${metroListed})`)
+    const { firstLastMile: a1, secondVehicle: a2, cabFromM: a3, ...rolling } = mergePolicies([{ profile: "senior" }, { profile: "wheelchair" }]).policy!
+    const { firstLastMile: b1, secondVehicle: b2, cabFromM: b3, ...folding } = mergePolicies([{ profile: "senior" }, { profile: "wheelchair" }], { wheelchairFolds: true }).policy!
+    assert(JSON.stringify(rolling) === JSON.stringify(folding), "a folding wheelchair changes nothing in the group's rules but the vehicle")
+    assert(a1 === "accessible_cab" && b1 === "auto" && b2 === "accessible_cab" && a2 !== undefined && a3 !== undefined && b3 !== undefined, `the vehicle: ${a1} becomes ${b1}, with the ${b2} second`)
+  } finally {
+    setMultimodalRoadLegProviderForTesting(null)
+  }
+  console.log("   ✅ options\n")
+
+  console.log("5️⃣ The API: travellers accepted and validated...")
   setMultimodalRoadLegProviderForTesting(offline)
   try {
     const ok = await request(app).post("/api/routes/multimodal").send({ ...TRIPS[0], departureTime: WHEN, weather: "clear", travellers: GROUPS[0] })

@@ -6,6 +6,8 @@ import CompareProfiles from "../components/multimodal/CompareProfiles"
 import WeatherEffect from "../components/multimodal/WeatherEffect"
 import CrowdCurve from "../components/multimodal/CrowdCurve"
 import FailSafePanel from "../components/multimodal/FailSafePanel"
+import { useT } from "../i18n/I18nProvider"
+import { formatClock } from "../navigation/clock"
 import { multimodalService } from "../services/multimodalService"
 import { demoLabService, type CoverageData, type DemoPlan, type LearningLabResult, type Place } from "../services/demoLabService"
 import type { FailSafeReport, MultimodalRoute, SwapInfo, WeatherMode } from "../types/multimodal"
@@ -58,7 +60,7 @@ function Card({ icon, title, what, children }: { icon: ReactNode; title: string;
 function Chip({ active, onClick, children, disabled }: { active?: boolean; onClick: () => void; children: ReactNode; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
-      className={`min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${active ? "bg-brand-600 text-white" : "bg-navy-100 text-navy-700 hover:bg-navy-200"}`}>
+      className={`min-h-11 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${active ? "bg-brand-600 text-white" : "bg-navy-100 text-navy-700 hover:bg-navy-200"}`}>
       {children}
     </button>
   )
@@ -91,6 +93,7 @@ const FEATURES = ["time", "cost", "walking", "crowd", "transfers", "reliability"
  * the data source of each experiment stated. Every experiment calls the production planner; nothing is mocked or stored.
  */
 export default function DemoLabPage() {
+  const { t: say } = useT()
   const [tripId, setTripId] = useState("dbit")
   const trip = TRIPS.find((t) => t.id === tripId)!
 
@@ -110,6 +113,7 @@ export default function DemoLabPage() {
 
   useEffect(() => { void coverage.run(() => demoLabService.coverage()) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const quieter = crowd.data?.quieterTime
   const crowdLeg = crowd.data?.routes[0]?.crowd?.legs?.find((l) => l.mode === "metro")
   const crowdHour = (() => {
     const r = crowd.data?.routes[0]
@@ -145,7 +149,7 @@ export default function DemoLabPage() {
       </Card>
 
       <Card icon={<Users className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="2. Same trip, every profile"
-        what="The ten profiles planned on the same trip at 08:45. Each row shows what it chose, the rules it used and how it differs from Standard.">
+        what="The ten profiles planned on the same trip at 08:45. Each row shows the route that comes first, the rule that put it there, and how it differs from Standard.">
         <CompareProfiles key={tripId} onCompare={() => multimodalService.compareProfiles({ ...trip.origin, address: trip.origin.name }, { ...trip.destination, address: trip.destination.name }, `${DAY}T08:45`, "clear")} />
       </Card>
 
@@ -169,9 +173,9 @@ export default function DemoLabPage() {
       </Card>
 
       <Card icon={<Clock className="h-5 w-5 text-brand-700" aria-hidden="true" />} title="4. Time of day and crowding"
-        what="A senior rider on the same trip at different times. Train crowding comes from BMRCL's hourly ridership (RTI, 2025); seniors avoid HIGH-crowd metro and prefer LOW.">
+        what="A senior rider on the same trip at different times. A packed train never goes first for a senior, and a bus is offered only when it is quiet. Train crowding comes from BMRCL's hourly ridership (RTI, 2025); bus crowding is sample data.">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Departure time">
-          {["08:45", "09:15", "14:30", "21:00"].map((t) => (
+          {["08:45", "09:15", "14:30", "18:30", "21:00"].map((t) => (
             <Chip key={t} active={crowd.data !== undefined && crowdTime === t} disabled={crowd.loading}
               onClick={() => { setCrowdTime(t); void crowd.run(() => demoLabService.plan(trip.origin, trip.destination, { profile: "senior", departureTime: `${DAY}T${t}`, weather: "clear" })) }}>
               {t}
@@ -182,12 +186,14 @@ export default function DemoLabPage() {
         {crowd.data && (
           <div className="space-y-1 text-sm text-navy-800">
             <p><strong>Best route at {crowdTime}:</strong> {legsOf(crowd.data.routes[0])} <span className="text-navy-500">({totals(crowd.data.routes[0])})</span></p>
+            {crowd.data.routes[0]?.whyFirst?.map((why) => <p key={why}>{why}</p>)}
+            {quieter && <p>{say("res.quieter", { now: quieter.nowPercent, time: formatClock(new Date(quieter.leaveAtIso)), full: quieter.fullPercent })}</p>}
             {crowdLeg ? (
               <>
                 <p className="text-xs text-navy-700">Metro crowd: <strong>{crowdLeg.level}</strong>{crowdLeg.onboardRidersPerHour !== undefined && <> · ~{crowdLeg.onboardRidersPerHour.toLocaleString("en-IN")} riders an hour on {crowdLeg.busiestStretch}</>}</p>
                 {crowdLeg.hourlyLoads && <CrowdCurve loads={crowdLeg.hourlyLoads} hour={crowdHour} label={crowdLeg.label} />}
               </>
-            ) : <p className="text-xs text-navy-600">No metro leg at this time (the metro was crowded or not running, so a door-to-door ride was chosen).</p>}
+            ) : <p className="text-xs text-navy-600">No metro on this route.</p>}
           </div>
         )}
       </Card>

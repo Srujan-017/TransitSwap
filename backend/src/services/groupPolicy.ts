@@ -1,5 +1,5 @@
 import { ACCESSIBLE_CAB_FARE, CAB_FARE, PROFILE_POLICIES, isPolicyProfile, withFoldingWheelchair, type PolicyProfile, type ProfilePolicy, type StationNeed } from "./profilePolicy"
-import type { MultimodalRoute } from "../types/multimodal"
+import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 
 /**
  * Travel Together (5-day plan, phase 4): one route that suits EVERYONE in a group — say you, your grandmother (senior)
@@ -153,6 +153,18 @@ export function mergePolicies(travellersInput: Traveller[], { wheelchairFolds = 
   for (const rule of rules) rule.for = [...new Set(rule.for.filter(Boolean))]
   if (people > 1) rules.push({ rule: `Fares for ${people} people: metro and bus tickets each; an auto or cab is shared`, for: ["everyone"] })
   return { policy, memberProfiles, people, description, rules }
+}
+
+/**
+ * Who a trip is for: the combined rules of a group, or the one rider's own. `policy` is absent when nobody has special needs.
+ * (A group of adults has a group fare and no rules.)
+ */
+export function whoTravels(trip: Pick<MultimodalRequest, "profile" | "travellers" | "wheelchairFolds">): { people: number; group?: GroupPolicy; policy?: ProfilePolicy } {
+  const travellers = normaliseTravellers(trip.travellers)
+  const people = travellers.reduce((n, t) => n + (t.count ?? 1), 0)
+  const group = people > 1 || travellers.some((t) => isPolicyProfile(t.profile)) ? mergePolicies(travellers, { wheelchairFolds: trip.wheelchairFolds }) : undefined
+  const single = isPolicyProfile(trip.profile) ? PROFILE_POLICIES[trip.profile] : undefined
+  return { people, group, policy: group?.policy ?? (single && trip.wheelchairFolds ? withFoldingWheelchair(single) : single) }
 }
 
 /** How many people one vehicle takes (stated assumptions: Bengaluru autos are licensed for 3 passengers; a cab takes 4). */

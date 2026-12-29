@@ -1,5 +1,5 @@
 import { planTrip, compareRoute, type ComparedRoute, type TripPlan } from "./tripPlanner"
-import { isPolicyProfile } from "./profilePolicy"
+import { whoTravels } from "./groupPolicy"
 import { getStation, getStop, BUS_ROUTES, BUS_STOPS, METRO_STATIONS } from "../data/transitData"
 import type { MultimodalRequest } from "../types/multimodal"
 
@@ -55,7 +55,6 @@ function busLabel(context: SwapContext | undefined): string {
   return number ? `bus ${number}` : "that bus"
 }
 
-/** The same trip, re-shaped by what went wrong. */
 /** A station or stop id from the name the app shows ("Majestic Metro", "Kumbalagodu"). */
 export function idForName(name: string | undefined): string | undefined {
   if (!name) return undefined
@@ -64,11 +63,14 @@ export function idForName(name: string | undefined): string | undefined {
     BUS_STOPS.find((s) => s.name.toLowerCase() === wanted)?.id
 }
 
-export function applySwapReason(request: SwapRequest): { request: MultimodalRequest; applied: string } {
+/** The same trip, re-shaped by what went wrong. `hurry`: the quickest option first, within the rider's own rules. */
+export function applySwapReason(request: SwapRequest): { request: MultimodalRequest; applied: string; hurry?: true } {
   const { reason, context: given, ...base } = request
   const context: SwapContext | undefined = given ? { ...given, stationId: given.stationId ?? idForName(given.stationName) } : undefined
   const avoid = { busRoutes: [...(base.avoid?.busRoutes ?? [])], stations: [...(base.avoid?.stations ?? [])] }
   const station = stationName(context?.stationId)
+  // The rules of the rider, or of everyone in the group.
+  const { group, policy } = whoTravels(base)
   switch (reason) {
     case "bus_no_show": {
       const ids = [context?.busRouteId, context?.busNumber].filter((x): x is string => Boolean(x))
@@ -88,7 +90,7 @@ export function applySwapReason(request: SwapRequest): { request: MultimodalRequ
     case "raining":
       return {
         request: { ...base, weather: base.weather === "heavy_rain" ? "heavy_rain" : "rain" },
-        applied: "Planned for rain: no walk over 300 m, autos for the first and last mile, known flooding spots avoided.",
+        applied: "Planned for rain: no walk over 300 m, an auto or cab for the first and last mile, known flooding spots avoided.",
       }
     case "lift_broken": {
       const outages = [...(base.simulate?.outages ?? [])]
@@ -96,7 +98,7 @@ export function applySwapReason(request: SwapRequest): { request: MultimodalRequ
       return {
         request: { ...base, simulate: { ...base.simulate, outages } },
         applied: station
-          ? `Planned as if the lift at ${station} is out of service${isPolicyProfile(base.profile) ? " — routes that need it are avoided" : " (stairs and escalators still work for you)"}.`
+          ? `Planned as if the lift at ${station} is out of service${policy ? " — routes that need it are avoided" : " (stairs and escalators still work for you)"}.`
           : "Planned again from where you are.",
       }
     }
@@ -110,12 +112,10 @@ export function applySwapReason(request: SwapRequest): { request: MultimodalRequ
       }
     }
     case "running_late":
-      return {
-        request: { ...base, profile: isPolicyProfile(base.profile) ? base.profile : "fastest" },
-        applied: isPolicyProfile(base.profile)
-          ? "Planned the quickest option that still keeps your profile's rules."
-          : "Planned the quickest option, autos allowed.",
-      }
+      // Being late does not make a crowded train or a flight of stairs possible: riders with limits keep them.
+      return policy || base.profile === "comfort"
+        ? { request: base, hurry: true, applied: `Planned the quickest option that still keeps ${group?.policy ? "everyone's" : "your profile's"} rules.` }
+        : { request: { ...base, profile: "fastest" }, applied: "Planned the quickest option, autos allowed." }
     case "missed_stop":
     default:
       return { request: { ...base, avoid }, applied: "Planned again from where you are now." }
@@ -128,8 +128,8 @@ function signed(n: number, unit: string, more: string, less: string): string {
 }
 
 export async function planSwap(request: SwapRequest, options: { userId?: string } = {}): Promise<SwapResult> {
-  const { request: shaped, applied } = applySwapReason(request)
-  const plan = await planTrip(shaped, { ...options })
+  const { request: shaped, applied, hurry } = applySwapReason(request)
+  const plan = await planTrip(shaped, { ...options, hurry })
   const best = plan.rankedRoutes[0]
   const after = best ? compareRoute(best) : undefined
   const before = request.context?.current

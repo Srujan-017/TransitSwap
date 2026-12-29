@@ -207,6 +207,15 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "This link has ended" })).toBeVisible({ timeout: 15_000 })
     await capture(page, vp.name, "follow-ended")
 
+    // ── The Demo Lab, with all ten profiles compared and a senior's evening trip ──
+    await page.goto("/demo-lab")
+    await page.getByRole("button", { name: en["res.compareAll"] }).click()
+    await expect(page.getByRole("list", { name: "Best route for each profile" })).toBeVisible({ timeout: 90_000 })
+    await page.getByRole("button", { name: "18:30", exact: true }).click()
+    await expect(page.getByText("Best route at 18:30:")).toBeVisible({ timeout: 45_000 })
+    await openAllDetails(page)
+    await capture(page, vp.name, "demo-lab")
+
     // ── Kannada, as a guest: the landing page, the planner and a real result, so the Kannada text is scanned too ──
     await page.evaluate(() => localStorage.setItem("ts_lang", "kn"))
     await page.goto("/")

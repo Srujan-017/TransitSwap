@@ -44,6 +44,17 @@ describe("DemoLabPage", () => {
     expect(screen.getByText(/Auto → Metro Challaghatta→Majestic/)).toBeInTheDocument()
   })
 
+  it("time of day: says by which rule the senior's first route is first, and when the train is quieter", async () => {
+    plan.mockResolvedValue({ routes: [{ ...route([{ mode: "auto", from: "A", to: "B" }]), whyFirst: ["Listed first because the metro is very crowded at that time: 97% full."] }], excludedRoutes: [], profileRules: [],
+      quieterTime: { leaveAtIso: "2026-12-28T17:45:00", fullPercent: 72, nowPercent: 97 } })
+    setup()
+    fireEvent.click(screen.getByRole("button", { name: "18:30" }))
+    await waitFor(() => expect(screen.getByText("Listed first because the metro is very crowded at that time: 97% full.")).toBeInTheDocument())
+    expect(plan.mock.calls[0][2]).toMatchObject({ profile: "senior", departureTime: expect.stringMatching(/T18:30$/) })
+    expect(screen.getByText("At your time the train is 97% full. Leave at 5:45 PM and it is about 72% full.")).toBeInTheDocument()
+    expect(screen.queryByText(/crowded or not running/)).not.toBeInTheDocument()
+  })
+
   it("simulates a lift outage without storing anything and shows both routes", async () => {
     plan.mockImplementation((_o: unknown, _d: unknown, opts: { outages?: unknown[] }) => Promise.resolve(opts.outages
       ? { routes: [route([{ mode: "auto", from: "A", to: "B", vehicle: "auto" }])], excludedRoutes: [{ reason: "Majestic Metro has no working lift (simulated outage for this demonstration).", reasonType: "station", summary: "", durationMinutes: 1, walkingMeters: 0 }], profileRules: [] }

@@ -1,6 +1,7 @@
 process.env.WEATHER_SOURCE = "clear"
 import { BUS_ROUTES, METRO_STATIONS, getStop } from "../data/transitData"
 import { nextBuses } from "../services/busTimetable"
+import { crowdService } from "../services/crowdService"
 import { BUS_GRACE_MIN, SURVIVE_WITHIN_MIN, checkFailSafe, type FailSafeLeg, type FailSafeReport, type PlanB } from "../services/failSafeService"
 import { multimodalService, setMultimodalRoadLegProviderForTesting, type RoadLegProvider } from "../services/multimodalService"
 import { planTrip } from "../services/tripPlanner"
@@ -109,6 +110,26 @@ async function run() {
   assert(walking.tested === 1 && walking.plans[0].kind === "heavy_rain", `a walk gets one check (got ${walking.tested})`)
   const wet = await checkFailSafe({ ...trip, weather: "heavy_rain", legs })
   assert(only(wet, "heavy_rain").length === 0, "a trip planned in rain is not tested for rain again")
+
+  console.log("   A Plan B keeps to the rider's own rules...")
+  let switched = 0
+  for (const who of [{ profile: "stroller" }, { profile: "wheelchair" }, { profile: "pregnant" }, { profile: "luggage" }, { travellers: [{ profile: "standard", count: 1 }, { profile: "stroller", count: 1 }] }] as Array<Partial<MultimodalRequest>>) {
+    for (const leave of ["2026-12-28T08:45", "2026-12-28T18:30"]) {
+      const mine = { ...trip, origin: SILK_BOARD, departureTime: leave, ...who }
+      const plan = await planTrip(mine, { skipWeatherEffect: true, skipPaths: true })
+      const byMetro = plan.rankedRoutes.find((r) => r.modes.includes("metro"))
+      if (!byMetro) continue
+      const name = `${who.profile ?? "with a stroller"}, ${leave.slice(11)}`
+      for (const p of (await checkFailSafe({ ...mine, legs: legsOf(byMetro) })).plans) {
+        if (!p.route) continue
+        switched++
+        assert(p.route.segments.every((s) => s.mode !== "bus"), `${name}: Plan B for ${p.kind} has no bus`)
+        const crowd = await crowdService.routeSummary(p.route, new Date(p.route.departureAt ?? leave))
+        assert(who.profile === "wheelchair" || !crowd.legs?.some((l) => l.level === "HIGH"), `${name}: Plan B for ${p.kind} has no packed train`)
+      }
+    }
+  }
+  assert(switched >= 12, `(sanity) many Plan Bs were looked at: ${switched}`)
 
   console.log("5️⃣ No Plan B is an answer, not an error...")
   const far = { name: "Nowhere", latitude: 20, longitude: 80 }

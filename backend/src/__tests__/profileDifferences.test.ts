@@ -51,6 +51,8 @@ const station = (stationId: string, stationName: string, f: Partial<CheckedAcces
 const P = (name: string, latitude: number, longitude: number) => ({ name, latitude, longitude })
 const DBIT = P("Don Bosco Institute of Technology", 12.88226, 77.44494)
 const MAJESTIC = P("Majestic", 12.9767, 77.5713)
+const MG_ROAD = P("MG Road", 12.9757, 77.6079)
+const SILK_BOARD = P("Silk Board", 12.9172, 77.6232)
 const WHEN = "2026-12-07T08:45"
 
 async function run() {
@@ -146,6 +148,38 @@ async function run() {
   assert(cmp.rows.find((r) => r.profile === "wheelchair")!.best!.legs.some((l) => l.startsWith("Accessible cab")), "wheelchair's legs name the accessible cab")
   assert(Date.now() - t0 < 20000, `comparison runs in reasonable time (${Date.now() - t0} ms)`)
   console.log(`   ✅ ${cmp.distinctBestRoutes} different best routes across 10 profiles\n`)
+
+  console.log("6️⃣ The differences are explained by the rules that made them...")
+  const linesOf = (comparison: typeof cmp, profile: string) => comparison.rows.find((r) => r.profile === profile)!.differsFromStandard
+  const morning = await compareProfiles({ origin: DBIT, destination: MAJESTIC, departureTime: "2026-12-28T08:45", weather: "clear" })
+  const evening = await compareProfiles({ origin: MG_ROAD, destination: MAJESTIC, departureTime: "2026-12-28T18:30", weather: "clear" })
+  const afternoon = await compareProfiles({ origin: SILK_BOARD, destination: MAJESTIC, departureTime: "2026-12-28T14:30", weather: "clear" })
+  for (const [name, comparison] of Object.entries({ morning, evening, afternoon })) {
+    for (const row of comparison.rows.slice(1)) {
+      const lines = row.differsFromStandard
+      const byRoad = row.best!.legs.every((leg) => /^(Auto|Cab|Accessible cab|Walk) /.test(leg))
+      assert(lines.length >= 1 && lines.length <= 5 && new Set(lines).size === lines.length, `${name}, ${row.label}: one to five lines (${lines.length})`)
+      assert(lines.some((l) => /^Listed first because |^The only option/.test(l)), `${name}, ${row.label}: says why its first route is first`)
+      assert(!byRoad || lines.every((l) => !/first\/last mile/.test(l)), `${name}, ${row.label}: a ride all the way is not called a first or last mile (${lines.join(" / ")})`)
+      assert(!byRoad || (lines.every((l) => !/crowd instead of/.test(l)) && row.best!.crowdLevel === undefined), `${name}, ${row.label}: a ride by road has no crowd to compare`)
+    }
+  }
+  assert(linesOf(morning, "fastest").includes("Listed first because it is the quickest option."), "fastest: because it is the quickest")
+  assert(linesOf(morning, "cheapest").includes("Listed first because it has the lowest fare."), "cheapest: because it has the lowest fare")
+  const seniorBus = linesOf(morning, "senior").find((l) => /^No bus: /.test(l)) ?? ""
+  assert(/bus 226-NA is HIGH crowd/.test(seniorBus), `senior, morning: names the bus and what is wrong with it ("${seniorBus}")`)
+  assert(linesOf(evening, "senior").some((l) => /^An auto all the way \([\d.]+ km\)\.$/.test(l)) && linesOf(evening, "wheelchair").some((l) => /^A wheelchair-accessible cab all the way \(/.test(l)), `evening: a ride all the way (${linesOf(evening, "senior").join(" / ")})`)
+  assert(linesOf(evening, "senior").some((l) => /the metro is very crowded at that time: \d+% full/.test(l)), "evening: the senior's auto is first because the train is packed")
+  assert(linesOf(afternoon, "reduced_mobility").includes("No bus: the bus stop at Kempegowda Bus Station(Majestic/KBS) is marked not accessible."), `afternoon, reduced mobility: the bus is quiet, it is the stop that is the problem (${linesOf(afternoon, "reduced_mobility").join(" / ")})`)
+  const shortTrip = { origin: P("Koramangala", 12.9352, 77.6245), destination: P("Indiranagar", 12.9719, 77.6412), departureTime: "2026-12-28T14:30", weather: "clear" as const }
+  const listed = await planTrip({ ...shortTrip, profile: "senior" })
+  const short = await compareProfiles(shortTrip)
+  if (assert(short.rows[0].best!.legs.some((l) => l.startsWith("Bus")) && !listed.rankedRoutes[0].modes.includes("bus") && listed.rankedRoutes.some((r) => r.modes.includes("bus")), "(sanity) Standard takes a bus here, and the senior has one on the list, but not first")) {
+    const lines = linesOf(short, "senior")
+    assert(lines.every((l) => !/^No bus/.test(l)) && lines.some((l) => /^Listed first because the bus /.test(l)), `a bus that is on the list is not called missing: the reason says why it is not first (${lines.join(" / ")})`)
+  }
+  assert(linesOf(afternoon, "stroller").includes("No bus: buses are never suggested for a rider with a stroller."), "stroller: never a bus")
+  console.log("   ✅ reasons\n")
 
   console.log("═══════════════════════════════════════════════════════")
   console.log(failed === 0 ? `🎉 ALL ${passed} PROFILE-DIFFERENCE TESTS PASSED!` : `⚠️  ${passed} PASSED, ${failed} FAILED`)
