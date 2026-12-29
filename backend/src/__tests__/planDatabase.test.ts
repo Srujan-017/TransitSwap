@@ -4,6 +4,8 @@ import { compareProfiles, planTrip } from "../services/tripPlanner"
 import { setMultimodalRoadLegProviderForTesting } from "../services/multimodalService"
 import { oncePerPlan, withPlanScope } from "../utils/planScope"
 import { ensureDbConnected } from "./helpers/testApp"
+import { FloodReport } from "../models/FloodReport"
+import { User } from "../models/User"
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { offlineProvider } = require("../../scripts/generate-accessibility-paper-data")
@@ -66,6 +68,9 @@ async function run() {
     departureTime: "2026-12-28T08:45", weather: "clear" as const,
   }
   await planTrip({ ...trip, profile: "standard" }) // builds the stop graph and the indexes
+  // A flood report on the map asks one question more: who reported it. (This file must not depend on what others left behind.)
+  const rider = await User.create({ name: "Plan database", email: `plan-database-${Date.now()}@test.local`, password: "not-a-real-password-1" })
+  const report = await FloodReport.create({ userId: rider._id, latitude: 13.05, longitude: 77.5, placeName: "Plan database test" })
   const restore = slowDatabase()
   try {
     for (const profile of ["standard", "wheelchair"] as const) {
@@ -79,7 +84,11 @@ async function run() {
     asked.length = 0
     await compareProfiles({ ...trip, profile: "standard" })
     assert(new Set(asked).size === asked.length, `comparing all profiles asks each question once (${asked.length} asked, ${new Set(asked).size} different)`)
-  } finally { restore() }
+  } finally {
+    restore()
+    await FloodReport.deleteOne({ _id: report._id })
+    await User.deleteOne({ _id: rider._id })
+  }
   console.log(failed === 0 ? `\n🎉 ALL ${passed} PLAN DATABASE CHECKS PASSED!` : `\n⚠️  ${passed} PASSED, ${failed} FAILED`)
   process.exit(failed === 0 ? 0 : 1)
 }
