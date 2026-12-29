@@ -30,11 +30,11 @@ export function voiceInputSupported(): boolean {
 export type VoiceState = "idle" | "listening" | "unheard" | "error"
 
 /**
- * Speak a place: listens once and hands the words to `onText`. `language` picks the recogniser: "en-IN" or "kn-IN" (Kannada).
+ * Speak a place: listens once and hands the words to `onText`, with the browser's other guesses (up to four more). `language` picks the recogniser: "en-IN" or "kn-IN" (Kannada).
  * The audio goes to the browser's own speech service, not to TransitSwap; nothing is stored. Resolves to "unheard" when
  * nothing was recognised and "error" when the service is blocked or unavailable (the rider can always type instead).
  */
-export function useVoiceInput(language: "en-IN" | "kn-IN", onText: (text: string) => void) {
+export function useVoiceInput(language: "en-IN" | "kn-IN", onText: (text: string, otherGuesses: string[]) => void) {
   const [state, setState] = useState<VoiceState>("idle")
   const recognitionRef = useRef<Recognition | null>(null)
   const heardRef = useRef(false)
@@ -52,14 +52,15 @@ export function useVoiceInput(language: "en-IN" | "kn-IN", onText: (text: string
     const recognition = new Ctor()
     recognition.lang = language
     recognition.interimResults = false
-    recognition.maxAlternatives = 1
+    recognition.maxAlternatives = 5
     recognition.continuous = false
     heardRef.current = false
     recognition.onresult = (event) => {
-      const text = event.results[0]?.[0]?.transcript?.trim()
+      const heard = event.results[0]
+      const [text, ...others] = Array.from({ length: heard?.length ?? 0 }, (_, i) => heard[i]?.transcript?.trim()).filter(Boolean)
       if (text) {
         heardRef.current = true
-        onTextRef.current(text)
+        onTextRef.current(text, others)
       }
     }
     recognition.onerror = (event) => {

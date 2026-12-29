@@ -463,6 +463,15 @@ export default function PlanTripPage() {
     return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}:00`
   }
 
+  // "Find routes" in the talk box: once the spoken trip is in the form, the same search as the button's.
+  const [searchSpoken, setSearchSpoken] = useState(false)
+  useEffect(() => {
+    if (!searchSpoken || !origin || !destination) return
+    setSearchSpoken(false)
+    void handleSearch({ preventDefault() {} } as React.FormEvent)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchSpoken, origin, destination])
+
   // "Try another time": once the new time is in state, run the same search again.
   useEffect(() => {
     if (retimeTo && time === retimeTo && date) {
@@ -544,7 +553,7 @@ export default function PlanTripPage() {
             {routingMode === "multimodal" && (
               <TalkToPlan
                 origin={origin}
-                onFill={(trip) => {
+                onFill={(trip, searchNow) => {
                   if (trip.origin) setOrigin(trip.origin)
                   setDestination(trip.destination)
                   if (trip.companions.length > 0) setCompanions(trip.companions)
@@ -555,6 +564,9 @@ export default function PlanTripPage() {
                     setTime(trip.time ?? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`)
                   }
                   clearResults()
+                  if (searchNow) setSearchSpoken(true)
+                  // Only the start is missing: put the rider there.
+                  else if (!trip.origin && !origin) requestAnimationFrame(() => document.querySelector<HTMLInputElement>("form [role=combobox]")?.focus())
                 }}
               />
             )}

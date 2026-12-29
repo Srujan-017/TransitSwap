@@ -70,24 +70,45 @@ const NUMBER: Record<string, number> = { a: 1, an: 1, my: 1, our: 1, one: 1, two
 /** The first that fits a person wins: "friend who uses a wheelchair" is a wheelchair user, "old father" a senior. */
 const PEOPLE: Array<[RegExp, string]> = [
   [/wheel ?chair/, "wheelchair"],
-  [/pregnant/, "pregnant"],
+  [/pregnant|expecting/, "pregnant"],
+  [/\b(one|two|three|[123])[ -]years?[ -]old|months?[ -]old|new ?born/, "stroller"],
   [/grand ?(mother|father|ma|pa|parents?)|grann(y|ies)|elderly|senior|old (mother|father|parents?|man|woman|people|lady)/, "senior"],
   [/bab(y|ies)|infant|toddler|stroller|pram/, "stroller"],
-  [/friends?|wife|husband|mother|father|mom|mum|dad|parents?|brothers?|sisters?|sons?|daughters?|colleagues?|people|adults?|cousins?|uncle|aunt/, "standard"],
+  [/friends?|wife|husband|mother|father|mom|mum|dad|parents?|brothers?|sisters?|kids?|child(?:ren)?|sons?|daughters?|colleagues?|people|adults?|cousins?|uncle|aunt/, "standard"],
 ]
 
 function englishCompanions(phrase: string): Companion[] {
   return phrase.split(/\s*(?:,|\band\b|&)\s*/).flatMap((part) => {
     const kind = PEOPLE.find(([words]) => words.test(part))
     if (!kind) return []
-    const said = part.match(/\b(\d+|a|an|my|our|one|two|three|four|five)\b/)?.[1] ?? "a"
+    const said = part.replace(/\b\w+[ -](years?|months?)[ -]old/, "").match(/\b(\d+|a|an|my|our|one|two|three|four|five)\b/)?.[1] ?? "a"
     const both = /parents\b/.test(part) ? 2 : 1
     return [{ profile: kind[1], count: Math.max(both, NUMBER[said] ?? Number(said)) }]
   })
 }
 
+const HOURS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+const HOUR_WORD = `(\\d{1,2}|${HOURS.join("|")})`
+const hourOf = (said: string) => HOURS.indexOf(said.toLowerCase()) + 1 || Number(said)
+/** "Half past five", "quarter to nine", "at six thirty", "ten o'clock": as digits. */
+const timesInDigits = (text: string) => text
+  .replace(new RegExp(`\\bhalf past ${HOUR_WORD}\\b`, "gi"), (_, h: string) => `at ${hourOf(h)}:30`)
+  .replace(new RegExp(`\\bquarter past ${HOUR_WORD}\\b`, "gi"), (_, h: string) => `at ${hourOf(h)}:15`)
+  .replace(new RegExp(`\\bquarter to ${HOUR_WORD}\\b`, "gi"), (_, h: string) => `at ${hourOf(h) === 1 ? 12 : hourOf(h) - 1}:45`)
+  .replace(new RegExp(`\\b(at|by|around|before) (${HOURS.join("|")})( thirty)?\\b`, "gi"), (_, word: string, h: string, half?: string) => `${word} ${hourOf(h)}${half ? ":30" : ""}`)
+  .replace(new RegExp(`\\b(${HOURS.join("|")})(?= ?(o'?clock|am|pm|a\\.m|p\\.m)\\b)`, "gi"), (h) => String(hourOf(h)))
+
+/** What riders say instead of the name of a profile. */
+const NEEDS: Array<[RegExp, SpokenProfile]> = [
+  [/\b(leg|foot|ankle|knee|hip)s?\s+(is |are )?(broken|fractured|injured|hurt|hurting|paining|sprained)\b|\b(broken|fractured|injured|sprained)\s+(leg|foot|ankle|knee|hip)\b|\b(can't|cannot|can not|unable to)\s+walk( much| far| long)?\b|\b(on )?crutches\b/i, "reduced_mobility"],
+  [/\b(two|three|four|\d|many|big|heavy|large)\s+(big |heavy |large )?(bags?|suitcases?|luggage|baggage)\b/i, "luggage"],
+  [/\b(getting|running|am|are|i'm) late\b|\b(in a )?hurry\b|\burgent(ly)?\b|\bas soon as possible\b|\bquickly\b/i, "fastest"],
+  [/\b(don't|do not|dont) (want|like|wish) to (spend|pay)( too)?( much| a lot| more)?\b|\b(low budget|less money|save money)\b/i, "cheapest"],
+  [/\b(don't|do not|dont) (want|like)( a| any| the| too much)? crowds?(ed)?\b|\bavoid( the)? crowds?\b|\b(no|without) crowds?\b|\bnot crowded\b/i, "comfort"],
+]
+
 function readEnglish(text: string, now: Date): TripRequest {
-  let rest = ` ${text} `
+  let rest = ` ${timesInDigits(text)} `
   const take = (pattern: RegExp): RegExpMatchArray | null => {
     const match = rest.match(pattern)
     if (match) rest = rest.replace(pattern, " ; ")
@@ -103,7 +124,13 @@ function readEnglish(text: string, now: Date): TripRequest {
   const said = clock?.[3]?.toLowerCase()
   const half: Half = said?.startsWith("a") ? "am" : said?.startsWith("p") ? "pm" : part === "morning" ? "am" : part ? "pm" : undefined
   const time = clock ? clockTime(Number(clock[1]), Number(clock[2] ?? 0), half) : undefined
-  const at = when(now, dayAfter ? 2 : tomorrow ? 1 : today && !/now/i.test(today[0]) ? 0 : undefined, time)
+  let at = when(now, dayAfter ? 2 : tomorrow ? 1 : today && !/now/i.test(today[0]) ? 0 : undefined, time)
+  const soon = take(/\b(?:in|after)\s+(half an|an?|one|two|three|\d{1,3})\s+(minutes?|mins?|hours?|hrs?)\b/i)
+  if (soon) {
+    const many = /half/i.test(soon[1]) ? 0.5 : (NUMBER[soon[1].toLowerCase()] ?? Number(soon[1]))
+    const then = new Date(now.getTime() + many * (/^h/i.test(soon[2]) ? 60 : 1) * 60_000)
+    at = { date: dayOf(then, 0), time: `${pad(then.getHours())}:${pad(then.getMinutes())}` }
+  }
 
   // Who: the rider's own needs first, then "with ..."
   let profile: SpokenProfile | undefined
@@ -111,8 +138,16 @@ function readEnglish(text: string, now: Date): TripRequest {
   else if (take(/\b(i am|i'm)\s+pregnant\b/i)) profile = "pregnant"
   else if (take(/\b(i am|i'm)\s+(a |an )?(senior|elderly|old)\b( citizen\b| person\b)?/i)) profile = "senior"
   else if (take(/\b(with|have|carrying)\s+(?:\w+\s+){0,2}?(luggage|bags|suitcases?|baggage)\b/i)) profile = "luggage"
+  const family: Companion[] = []
+  const age = take(/\bmy (?:\w+ ){1,2}is (\d{2})\b(?: years?(?: old)?)?/i)
+  if (age && Number(age[1]) >= 60) family.push({ profile: "senior", count: 1 })
+  if (take(/\bmy \w+ is (expecting|pregnant)\b/i)) family.push({ profile: "pregnant", count: 1 })
+  // "Me and my friend want to ...", "my wife and I are ..."
+  const together = take(/\bme and (my (?:\w+ ){0,3}?\w+)(?=\s(?:want|need|are|have|would|will|wish|to|from)\b)/i) ?? take(/\b(my (?:\w+ ){0,2}?\w+) and (?:i|me)\b/i)
+  if (together) family.push(...englishCompanions(together[1].toLowerCase()))
+  profile ??= NEEDS.find(([words]) => take(words))?.[1]
   const withWho = take(/\bwith\s+(.*?)(?=\s(?:to|from)\s|\s;|[.?!]|$)/i)
-  const companions = withWho ? englishCompanions(withWho[1].toLowerCase()) : []
+  const companions = [...family, ...(withWho ? englishCompanions(withWho[1].toLowerCase()) : [])]
   if (!profile) {
     if (take(/\b(cheapest|cheap|lowest (fare|cost)|least expensive)\b/i)) profile = "cheapest"
     else if (take(/\b(fastest|quickest|fast|quick)\b/i)) profile = "fastest"

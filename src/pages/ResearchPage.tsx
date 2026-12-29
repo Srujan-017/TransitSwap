@@ -11,6 +11,8 @@ import failSafeStudy from "../data/failSafeStudy.json"
 import userStudy from "../data/userStudy.json"
 import RideAccuracyCard from "../components/research/RideAccuracyCard"
 import UserStudyCard, { type UserStudy } from "../components/research/UserStudyCard"
+import TalkStudyCard from "../components/research/TalkStudyCard"
+import talkStudy from "../data/talkStudy.json"
 import FailSafeCard, { type FailSafeStudy } from "../components/research/FailSafeCard"
 import LearningStudyCard, { type LearningStudy } from "../components/research/LearningStudyCard"
 import learningStudy from "../data/learningStudy.json"
@@ -47,6 +49,7 @@ export default function ResearchPage() {
 
       <RideAccuracyCard />
       <UserStudyCard data={userStudy as UserStudy | null} />
+      <TalkStudyCard data={talkStudy.team} />
       <MLStatusCard />
       <FailSafeCard data={failSafeStudy as FailSafeStudy} />
       <AccessibilityStudyCard data={accessibilityStudy} />

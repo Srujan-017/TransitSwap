@@ -402,6 +402,13 @@ export const en = {
   "talk.same": "The start and the end are the same place. Say both, like: From Silk Board to Majestic.",
   "talk.offline": "The place search is not available right now. You can fill the form yourself.",
   "talk.filled": "The form is filled. Check it, then tap Find Routes.",
+  "talk.search": "Find routes",
+  "talk.didYouMean": "Which place did you mean?",
+  "talk.whichFirst": "You named two places. Where do you want to go first?",
+  "talk.none": "None of these",
+  "talk.needStart": "Where do you start? Fill the form, then choose your start.",
+  "talk.needEnd": "From {place}. Where do you want to go?",
+  "talk.arriveBy": "You want to arrive by {time}. Choose when to leave.",
 
   // ── Family link ──
   "share.button": "Share",

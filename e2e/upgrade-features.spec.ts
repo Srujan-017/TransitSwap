@@ -69,6 +69,21 @@ test("the accessibility map works while the server cannot be reached", async ({ 
   await expect(page.locator(".leaflet-marker-icon")).toHaveCount(221)
 })
 
+test("a sentence with wrongly heard names: asks only where it is unsure, then one tap finds the routes", async ({ page }) => {
+  await page.goto("/plan")
+  const sentence = page.getByRole("textbox", { name: "Your trip in one sentence" })
+  await sentence.fill("take me to magestic from silk bored, my leg is broken")
+  await sentence.press("Enter")
+  await page.getByRole("group", { name: "Which place did you mean?" }).getByRole("button", { name: "Silk Board", exact: true }).click()
+  const heard = page.getByRole("group", { name: "I understood:" })
+  await expect(heard).toContainText("From Silk Board")
+  await expect(heard).toContainText("To Majestic")
+  await expect(heard).toContainText("Travelling as: Reduced Mobility")
+  await heard.getByRole("button", { name: "Find routes" }).click()
+  await expect(page.getByRole("button", { name: "Start Journey" })).toBeVisible({ timeout: 40_000 })
+  await expect(heard).toHaveCount(0)
+})
+
 test("a trip in one sentence, in Kannada, fills the form only when confirmed; then family follow it from a link", async ({ page, browser }) => {
   test.setTimeout(150_000)
   await page.goto("/plan")

@@ -1,0 +1,13 @@
+{
+  "first": {
+    "sentences": 38,
+    "placesRight": 38,
+    "everythingRight": 38
+  },
+  "fresh": {
+    "sentences": 20,
+    "placesRight": 20,
+    "everythingRight": 19
+  },
+  "team": null
+}

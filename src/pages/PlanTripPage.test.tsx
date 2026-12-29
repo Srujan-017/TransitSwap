@@ -212,6 +212,19 @@ describe("PlanTripPage", () => {
     expect(screen.queryByRole("button", { name: /^Plan for/ })).toBeNull()
   })
 
+  it("a sentence and one tap on Find routes: the form is filled and the search runs with it", async () => {
+    const user = userEvent.setup()
+    const getRoutes = vi.mocked(multimodalService.getRoutes)
+    getRoutes.mockReset()
+    getRoutes.mockResolvedValue({ routes: [] } as never)
+    vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+    renderPlanTripPage()
+    await user.type(screen.getByRole("textbox", { name: "Your trip in one sentence" }), "from kora mangala to magestic, my leg is broken{Enter}")
+    await user.click(await screen.findByRole("button", { name: "Find routes" }))
+    await vi.waitFor(() => expect(getRoutes).toHaveBeenCalledTimes(1))
+    expect(getRoutes.mock.calls[0].slice(0, 3)).toEqual([expect.objectContaining({ name: "Koramangala" }), expect.objectContaining({ name: "Majestic" }), "reduced_mobility"])
+  })
+
   describe("Fail-Safe Routes", () => {
     const loc = (name: string) => ({ name, latitude: 12.97, longitude: 77.6 })
     const route = {

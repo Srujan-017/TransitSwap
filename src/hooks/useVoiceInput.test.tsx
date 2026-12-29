@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { render, screen, act, waitFor } from "@testing-library/react"
+import { render, renderHook, screen, act, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import LocationSearch from "../components/routing/LocationSearch"
 import { I18nProvider } from "../i18n/I18nProvider"
+import { useVoiceInput } from "./useVoiceInput"
 
 vi.mock("../services/mapService", () => ({ mapService: { search: vi.fn().mockResolvedValue([]), reverse: vi.fn() } }))
 import { mapService } from "../services/mapService"
@@ -26,7 +27,7 @@ class FakeRecognition {
   start() { this.started = true }
   stop() { this.onend?.() }
   abort() {}
-  hear(text: string) { this.onresult?.({ results: [[{ transcript: text }]] }); this.onend?.() }
+  hear(...guesses: string[]) { this.onresult?.({ results: [guesses.map((transcript) => ({ transcript }))] }); this.onend?.() }
 }
 
 afterEach(() => {
@@ -47,6 +48,17 @@ const renderSearch = () =>
   )
 
 describe("voice search", () => {
+  it("asks the browser for up to five guesses and hands them on, the best first", () => {
+    ;(window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRecognition
+    const heard = vi.fn()
+    const { result } = renderHook(() => useVoiceInput("en-IN", heard))
+    act(() => result.current.start())
+    expect(FakeRecognition.last!.maxAlternatives).toBe(5)
+    act(() => FakeRecognition.last!.hear("take me to magic stick", " take me to majestic ", ""))
+    expect(heard).toHaveBeenCalledWith("take me to magic stick", ["take me to majestic"])
+    expect(result.current.state).toBe("idle")
+  })
+
   it("is not offered where the browser cannot recognise speech", () => {
     renderSearch()
     expect(screen.queryByRole("button", { name: /Speak a place/ })).toBeNull()

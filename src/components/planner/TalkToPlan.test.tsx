@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { PLACES as KNOWN } from "../../voice/placeNames"
 import TalkToPlan from "./TalkToPlan"
 
 const search = vi.hoisted(() => vi.fn())
@@ -27,12 +28,13 @@ describe("TalkToPlan", () => {
   it("says what it understood, and fills the form only after the rider taps", async () => {
     const { user, onFill } = await say("From Silk Board to Majestic with my grandmother")
     const heard = await screen.findByRole("group", { name: "I understood:" })
-    expect(heard).toHaveTextContent("From Silk Board Metro")
-    expect(heard).toHaveTextContent("To Majestic Metro")
+    expect(heard).toHaveTextContent("From Silk Board")
+    expect(heard).toHaveTextContent("To Majestic")
     expect(heard).toHaveTextContent("With: 1 Senior")
     expect(onFill).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "Fill the form" }))
-    expect(onFill).toHaveBeenCalledWith({ origin: PLACES["Silk Board"][0], destination: PLACES.Majestic[0], companions: [{ profile: "senior", count: 1 }] })
+    expect(onFill).toHaveBeenCalledWith({ origin: expect.objectContaining({ name: "Silk Board" }), destination: expect.objectContaining({ name: "Majestic" }), companions: [{ profile: "senior", count: 1 }] })
+    expect(search).not.toHaveBeenCalled() // both names are on the phone's own list
     expect(screen.getByRole("status")).toHaveTextContent("The form is filled")
   })
 
@@ -56,14 +58,72 @@ describe("TalkToPlan", () => {
   })
 
   it("notices that the place is where the form already starts", async () => {
-    await say("take me to Majestic", vi.fn(), PLACES.Majestic[0])
+    await say("take me to Majestic", vi.fn(), { address: "", ...KNOWN.find((p) => p.name === "Majestic")! })
     expect(await screen.findByText(/same place/)).toBeInTheDocument()
   })
 
   it("says so when the place search is down", async () => {
     search.mockRejectedValue(new Error("down"))
-    await say("take me to Majestic")
+    await say("take me to Nowhere")
     expect(await screen.findByText(/not available right now/)).toBeInTheDocument()
+  })
+
+  it("understands a known place without the internet, however it is spelt, and searches with one tap", async () => {
+    search.mockRejectedValue(new Error("down"))
+    const { user, onFill } = await say("take me to magestic from silkboard")
+    await user.click(await screen.findByRole("button", { name: "Find routes" }))
+    expect(onFill).toHaveBeenCalledWith({ origin: expect.objectContaining({ name: "Silk Board" }), destination: expect.objectContaining({ name: "Majestic" }), companions: [] }, true)
+  })
+
+  it("asks about a name that is only close, and goes on with the answer", async () => {
+    const { user, onFill } = await say("take me to cuban park")
+    const ask = await screen.findByRole("group", { name: "Which place did you mean?" })
+    expect(within(ask).getAllByRole("button").length).toBeLessThanOrEqual(4)
+    expect(onFill).not.toHaveBeenCalled()
+    await user.click(within(ask).getByRole("button", { name: "Cubbon Park" }))
+    expect(await screen.findByRole("group", { name: "I understood:" })).toHaveTextContent("To Cubbon Park")
+    expect(screen.getByText(/Where do you start/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Find routes" })).not.toBeInTheDocument()
+  })
+
+  it("two trips in one sentence: asks which comes first, and leaves the form alone", async () => {
+    const { user, onFill } = await say("take me to Majestic and then Indiranagar")
+    const ask = await screen.findByRole("group", { name: /two places/ })
+    await user.click(within(ask).getByRole("button", { name: "Majestic" }))
+    expect(await screen.findByRole("group", { name: "I understood:" })).toHaveTextContent("To Majestic")
+    expect(onFill).not.toHaveBeenCalled()
+  })
+
+  it("asks only for the part that is missing", async () => {
+    const { user } = await say("from Silk Board")
+    expect(await screen.findByText("From Silk Board. Where do you want to go?")).toBeInTheDocument()
+    const box = screen.getByRole("textbox", { name: "Your trip in one sentence" })
+    await user.clear(box)
+    await user.type(box, "Majestic{Enter}")
+    const heard = await screen.findByRole("group", { name: "I understood:" })
+    expect(heard).toHaveTextContent("From Silk Board")
+    expect(heard).toHaveTextContent("To Majestic")
+  })
+
+  it("a time to be there fills in no time to leave", async () => {
+    const { user, onFill } = await say("from Silk Board to Majestic by 9 am")
+    expect(await screen.findByText(/You want to arrive by 9:00 AM.*Choose when to leave/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Find routes" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Fill the form" }))
+    expect(Object.keys(onFill.mock.calls[0][0])).toEqual(["origin", "destination", "companions"])
+  })
+
+  it("asks the full search first when the rider says more than a known place, and falls back to that place", async () => {
+    const mall = place("Forum Mall", 12.934, 77.611)
+    search.mockImplementation(async (q: string) => (q === "forum mall koramangala" ? [mall] : []))
+    await say("take me to forum mall koramangala")
+    expect(await screen.findByRole("group", { name: "I understood:" })).toHaveTextContent("To Forum Mall")
+    expect(search).toHaveBeenCalledTimes(1)
+  })
+
+  it("falls back to the known place when the full search finds nothing", async () => {
+    await say("take me to something clinic koramangala")
+    expect(await screen.findByRole("group", { name: "I understood:" })).toHaveTextContent("To Koramangala")
   })
 
   it("Enter reads the sentence without submitting the form around it", async () => {
