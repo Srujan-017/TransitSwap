@@ -456,13 +456,13 @@ export function planTrip(body: MultimodalRequest, options: PlanOptions = {}): Pr
 
 async function planWithin(body: MultimodalRequest, options: PlanOptions): Promise<TripPlan> {
   {
-    // What every plan needs from the database, asked for together at the start (see utils/planScope.ts); used further down.
-    void Promise.allSettled([floodReportService.liveFloods(), accessibilityService.getInactiveStationIds(), accessibilityService.listStations(), accessibilityService.liveStatus()])
     const profile = body.profile ?? "standard"
     // The time the rider will actually be at the stations — the chosen departure
     // time, or now — against which historical crowd data is matched (B4).
     const chosenTime = parseLocalDateTime(body.departureTime)
     const travelTime = chosenTime ?? currentTime()
+    // What every plan needs from the database, asked for together at the start (see utils/planScope.ts); used further down.
+    void Promise.allSettled([floodReportService.liveFloods(), accessibilityService.getInactiveStationIds(), accessibilityService.listStations(), accessibilityService.liveStatus(), crowdService.askForReports(travelTime)])
     // Weather where the trip starts, at the chosen departure hour (forecast) or now (current conditions).
     const weather = await weatherService.getCurrent(body.origin.latitude, body.origin.longitude, { when: chosenTime ?? undefined, mode: body.weather, seen: body.weatherSeen })
     const weatherAssessment = assessWeather(weather)

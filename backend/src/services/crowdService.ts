@@ -254,6 +254,11 @@ export const crowdService = {
     })
   },
 
+  /** Asks for the riders' recent reports early in a plan, together with its other questions; routeSummary uses the answer. */
+  async askForReports(leaveAt: Date): Promise<void> {
+    if (mongoose.connection.readyState === 1 && reportsApplyTo(leaveAt)) await recentReports()
+  },
+
   // `when` is the time the rider will actually be at the station (a chosen
   // departure time, or now) — the historical demo baseline is matched to it.
   async stationEstimate(stationId: string, stationName?: string, when = currentTime()): Promise<CrowdStationEstimate> {
