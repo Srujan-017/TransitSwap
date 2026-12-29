@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test"
  */
 
 const TRIPS = [
-  { chip: "Whitefield → Baiyappanahalli", origin: "Whitefield Metro Station", destination: "Baiyappanahalli Metro Station" },
+  { chip: "Whitefield → Baiyappanahalli", origin: "Whitefield", destination: "Baiyappanahalli Metro Station" },
   { chip: "Hoodi → MG Road", origin: "Hoodi Metro Station", destination: "MG Road Metro Station" },
   { chip: "Silk Board → Majestic", origin: "Silk Board Junction", destination: "Majestic Kempegowda Bus Station" },
   { chip: "MG Road → Majestic", origin: "MG Road Metro Station", destination: "Majestic Metro Station" },

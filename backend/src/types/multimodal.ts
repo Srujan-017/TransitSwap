@@ -49,8 +49,8 @@ export interface TransitDetails {
   // Where each stop on this leg is (same order as `stops`), so a navigation screen can tell how many stops
   // are left from the rider's position. Buses and metro.
   stopPoints?: Array<{ name: string; latitude: number; longitude: number }>
-  // Metro only: where the rider changes to another line, e.g. at Majestic to the Green Line.
-  lineChanges?: Array<{ station: string; toLine: string }>
+  // Metro only: where the rider changes to another line, e.g. at Majestic to the Green Line, and about how long that takes.
+  lineChanges?: Array<{ station: string; toLine: string; minutes?: number }>
   // The same boarding/arrival times as estimatedBoardingTime/estimatedArrivalTime, as ISO timestamps,
   // so a live screen can count down to the bus. Set together with them.
   boardingAtIso?: string
@@ -159,9 +159,10 @@ export interface MultimodalRequest {
   simulate?: { outages?: SimulatedOutage[] }
   /**
    * Swap Now (5-day plan, phase 3): what this one search must not use — a bus route the rider waited for in vain (route id
-   * or the number on the bus), or a station they cannot board at (too crowded, flooded). Never stored.
+   * or the number on the bus), or a station they cannot board at (too crowded, flooded). Never stored. `roadOnly`: those of
+   * the stations where only the road outside is the problem, so that changing trains inside is still possible.
    */
-  avoid?: { busRoutes?: string[]; stations?: string[] }
+  avoid?: { busRoutes?: string[]; stations?: string[]; roadOnly?: string[] }
   /**
    * Travel Together (5-day plan, phase 4): everyone in the group, the rider included — "standard" (an adult) or an
    * accessibility profile, with how many. The route then suits every one of them, and fares are for the whole group.

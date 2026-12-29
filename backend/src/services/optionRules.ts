@@ -335,6 +335,15 @@ export function pickOptions(all: Candidate[], rule: OptionRule): Candidate[] {
   return first ? [first, ...list.filter((c) => c !== first)] : []
 }
 
+const howFull = (c: Candidate) => (c.fullest === undefined ? "" : `: ${c.fullest}% full`)
+
+/** What is packed on a route: the train, and how full it is, or the bus. */
+function whatIsPacked(c: Candidate): string {
+  const rides = c.route.segments.filter((segment) => segment.mode === "metro" || segment.mode === "bus")
+  const train = rides.some((ride, i) => ride.mode === "metro" && c.crowd[i] === "HIGH")
+  return train ? `metro is very crowded at that time${howFull(c)}` : "bus is very crowded at that time"
+}
+
 /**
  * Why the first route is first, in one sentence, for when the rules decided it (not what was learned about the rider). It is
  * compared with the ride by road, the one choice every rider knows. `noMetro`: why the list has no metro route.
@@ -357,8 +366,7 @@ export function explainPlace(shown: Candidate[], rule: OptionRule, profile: stri
     const quicker = shown.find((c) => Math.round(c.minutes) < Math.round(first.minutes))
     if (!quicker) return because("it is the quickest option")
     const what = routeKind(quicker.route).includes("metro") ? "metro" : "bus"
-    const full = quicker.fullest === undefined ? "" : `: ${quicker.fullest}% full`
-    return because(isPacked(quicker) ? `the quicker ${what} is very crowded at that time${full}` : `the quicker ${what} is ${what === "bus" ? "not as comfortable" : `too full to put it first${full}`}`)
+    return because(`the quicker ${isPacked(quicker) ? whatIsPacked(quicker) : what === "bus" ? "bus is not as comfortable" : `metro is too full to put it first${howFull(quicker)}`}`)
   }
   const ride = shown.find((c) => routeKind(c.route) === "road")
   if (first === withoutAuto(shown, rule)) {
@@ -375,10 +383,9 @@ export function explainPlace(shown: Candidate[], rule: OptionRule, profile: stri
   if (!other) return because(noMetro ?? allInAll)
   const what = routeKind(other.route).includes("metro") ? "metro" : "bus"
   const slower = Math.round(other.minutes - first.minutes)
-  const full = other.fullest === undefined ? "" : `: ${other.fullest}% full`
   switch (leadBlock(other, first, rule)) {
-    case "packed": return because(`the ${what} is very crowded at that time${full}`)
-    case "full": return because(`the train is too full to put it first${full}`)
+    case "packed": return because(`the ${whatIsPacked(other)}`)
+    case "full": return because(`the train is too full to put it first${howFull(other)}`)
     case "slower": return because(rule.leadMinutes < 0
       ? `the ${what} goes first only when it saves at least ${-rule.leadMinutes} min, and here it ${slower < 0 ? `saves ${-slower}` : `takes ${slower} min longer`}`
       : `the ${what} takes ${slower} min longer`)

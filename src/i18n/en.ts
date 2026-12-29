@@ -237,6 +237,8 @@ export const en = {
   "step.bus": "Take bus {number} from {from} to {to}",
   "step.board": "Board at {place}",
   "step.getOff": "Get off at {place} after {stops}",
+  "step.changeLine": "Change to the {line} at {station}",
+  "step.changeLineMin": "Change to the {line} at {station}, about {n} min",
   "step.stops1": "1 stop",
   "step.stops": "{n} stops",
   "step.towards": "Towards {place}",
@@ -449,7 +451,7 @@ export const en = {
   // ── Demo weather ──
   "demo.trips": "Demo trips",
   "demo.trip.dbit-majestic": "Bus, metro or auto across the city",
-  "demo.trip.whitefield-baiyappanahalli": "Metro, Purple Line",
+  "demo.trip.whitefield-baiyappanahalli": "On foot, by bus or by auto to the Purple Line",
   "demo.trip.hoodi-mg-road": "Metro; switch to Wheelchair to see routes excluded and why",
   "demo.trip.silk-board-majestic": "Bus and metro",
   "demo.trip.mg-road-majestic": "Metro through the city centre",

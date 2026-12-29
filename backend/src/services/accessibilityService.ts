@@ -69,9 +69,10 @@ function extractTransitStations(route: MultimodalRoute, records: AccessibilityRe
   const stationMap = new Map<string, AccessibilityRecord>()
   for (const segment of route.segments) {
     if (segment.mode !== "metro" && segment.mode !== "bus") continue
-    for (const endpoint of [segment.from, segment.to]) {
-      const match = matchRecordByName(endpoint.name, records)
-      const record = match ?? unrecordedStationPlaceholder(endpoint.name, segment.mode)
+    // Where the rider gets on, changes line and gets off: a broken lift matters at each.
+    for (const name of [segment.from.name, ...(segment.transitDetails?.lineChanges ?? []).map((change) => change.station), segment.to.name]) {
+      const match = matchRecordByName(name, records)
+      const record = match ?? unrecordedStationPlaceholder(name, segment.mode)
       stationMap.set(record.stationId, record)
     }
   }

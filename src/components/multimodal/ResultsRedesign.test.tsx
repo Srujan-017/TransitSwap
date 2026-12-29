@@ -80,7 +80,9 @@ describe("Results that explain themselves", () => {
   it("the facts on the card: how full, with the source, a lift at the stations it uses, and the walk", () => {
     const full = [{ segmentId: "a-m", mode: "metro", label: "Purple Line", from: "Whitefield Metro", to: "MG Road Metro", level: "MEDIUM", onboardLevel: "MEDIUM", source: "HISTORICAL_DATA", fullPercent: 46 }]
     const crowd = { level: "MEDIUM", source: "HISTORICAL_DATA", summary: "", stations: [], legs: full } as unknown as MultimodalRoute["crowd"]
-    const facts = { crowd, accessibility: checked(station("Whitefield Metro"), station("MG Road Metro"), station("Some Bus Stop", { hasLift: null })) }
+    const [walk, metro] = makeRoute("a").segments
+    const straight = [walk, { ...metro, transitDetails: { ...metro.transitDetails!, lineChanges: [] } }] // one line all the way
+    const facts = { crowd, segments: straight, accessibility: checked(station("Whitefield Metro"), station("MG Road Metro"), station("Some Bus Stop", { hasLift: null })) }
     const { rerender } = renderResults([makeRoute("a", { ...facts, profileFit: fit("x") })])
     expect(glance()).toEqual(expect.arrayContaining(["Walk 300 m", "Train 46% full (BMRCL)", "Lift at both stations"]))
     const show = (over: Partial<MultimodalRoute>) => rerender(<MultimodalResults routes={[makeRoute("a", over)]} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} />)
@@ -92,9 +94,15 @@ describe("Results that explain themselves", () => {
     show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("MG Road Metro", broken)) })
     expect(glance().join()).not.toContain("Lift") // someone has just said that one is broken
     show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("Majestic Metro"), station("MG Road Metro")), segments: [
-      ...makeRoute("a").segments.slice(0, 1), { ...makeRoute("a").segments[1], to: loc("Majestic Metro") }, { ...makeRoute("a").segments[1], id: "a-m2", from: loc("Majestic Metro") },
+      walk, { ...straight[1], to: loc("Majestic Metro") }, { ...straight[1], id: "a-m2", from: loc("Majestic Metro") },
     ] })
     expect(glance()).toContain("Lift at all 3 stations")
+    // A change of line on one ticket: the rider needs the lift there as well.
+    const changing = [walk, { ...metro, transitDetails: { ...metro.transitDetails!, lineChanges: [{ station: "Majestic Metro", toLine: "Green Line" }] } }]
+    show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("Majestic Metro"), station("MG Road Metro")), segments: changing })
+    expect(glance()).toContain("Lift at all 3 stations")
+    show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("Majestic Metro", broken), station("MG Road Metro")), segments: changing })
+    expect(glance().join()).not.toContain("Lift")
   })
 
   it("a list with only autos says why the metro is missing, once", () => {

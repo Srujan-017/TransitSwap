@@ -163,9 +163,11 @@ function useSameRideNote(route: MultimodalRoute): string | null {
   return t(route.sameRideBy === "auto" ? "card.sameByAuto" : route.sameRideBy === "cab" ? "card.sameByCab" : "card.sameByAccessibleCab")
 }
 
-/** How many metro stations the route uses, when each has a lift and nobody has reported it as broken. Otherwise 0. */
+/** How many metro stations the route uses (changes of line too), when each has a lift and nobody has reported it as broken. Otherwise 0. */
 function stationsWithLift(route: MultimodalRoute): number {
-  const names = new Set(route.segments.flatMap((seg) => (seg.mode === "metro" ? [seg.from.name, seg.to.name] : [])))
+  const names = new Set(route.segments.flatMap((seg) => (
+    seg.mode === "metro" ? [seg.from.name, ...(seg.transitDetails?.lineChanges ?? []).map((change) => change.station), seg.to.name] : []
+  )))
   const works = (name: string) =>
     route.accessibility?.checkedStations?.some((s) => s.stationName === name && s.hasLift === true && !s.liveIssues?.some((issue) => issue.issueType === "lift_unavailable"))
   return [...names].every(works) ? names.size : 0

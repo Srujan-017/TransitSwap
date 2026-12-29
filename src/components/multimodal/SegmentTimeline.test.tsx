@@ -53,6 +53,34 @@ describe("SegmentTimeline crowd", () => {
   })
 })
 
+describe("SegmentTimeline: a change of line", () => {
+  const changing = (minutes?: number) => ({
+    ...ROUTE,
+    segments: ROUTE.segments.map((s) => (s.id === "s1" ? { ...s, transitDetails: { ...s.transitDetails!, lineChanges: [{ station: "Majestic Metro", toLine: "Green Line", ...(minutes ? { minutes } : {}) }] } } : s)),
+  }) as MultimodalRoute
+  const open = () => userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))
+
+  it("says where, to which line, and about how long it takes", async () => {
+    const { rerender } = render(<SegmentTimeline route={changing(6)} />)
+    await open()
+    expect(screen.getByText("Change to the Green Line at Majestic Metro, about 6 min")).toBeInTheDocument()
+    rerender(<SegmentTimeline route={changing()} />) // a journey saved before the minutes were counted
+    expect(screen.getByText("Change to the Green Line at Majestic Metro")).toBeInTheDocument()
+  })
+
+  it("says it in Kannada too", async () => {
+    localStorage.setItem("ts_lang", "kn")
+    try {
+      render(<I18nProvider><SegmentTimeline route={changing(6)} /></I18nProvider>)
+      await userEvent.click(screen.getAllByRole("button")[0])
+      expect(screen.queryByText(/Change to the/)).toBeNull()
+      expect(screen.getByText(/Majestic Metro.*Green Line.*6 ನಿಮಿಷ/)).toBeInTheDocument()
+    } finally {
+      localStorage.removeItem("ts_lang")
+    }
+  })
+})
+
 describe("SegmentTimeline with the whole BMTC network", () => {
   it("names the other buses that make the same ride, and says when the fare is an estimate", async () => {
     const segments = ROUTE.segments.map((s) => (s.id === "s2" ? { ...s, transitDetails: { ...s.transitDetails!, alsoBuses: ["290-E", "293"], fareEstimated: true as const } } : s))

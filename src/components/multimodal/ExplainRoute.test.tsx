@@ -29,6 +29,12 @@ describe("ExplainRoute", () => {
     }
     expect(legSource({ id: "c", mode: "auto", vehicle: "accessible_cab", estimated: true } as never)).toMatch(/Wheelchair-accessible cab: assumed fare.*road service did not answer/)
   })
+  it("says how the time on the train is worked out, and at a change", () => {
+    const metro = (lineChanges: object[]) => legSource({ id: "m", mode: "metro", transitDetails: { lineChanges } } as never)
+    expect(metro([])).toMatch(/ride time from the published 82 minutes for the whole Purple Line \(about 2.3 a station\)/)
+    expect(metro([])).not.toMatch(/change of line/)
+    expect(metro([{ station: "Majestic Metro", toLine: "Green Line", minutes: 6 }])).toMatch(/3 minutes from platform to platform \(assumed\) and half the gap between trains at each change of line/)
+  })
   it("labels buses as BMTC data with approximate times", () => {
     expect(legSource({ id: "b", mode: "bus", transitDetails: { routeNumber: "226-NA" } } as never)).toMatch(/Bus 226-NA: .*BMTC's data.*approximate/)
   })

@@ -51,7 +51,11 @@ export const ROUTING_CONSTANTS = {
   MAX_WALK_TO_METRO_M: 2000,
   MAX_WALK_TO_BUS_M: 1200,
   WALK_SPEED_MPS: 1.4,
-  METRO_MIN_PER_STOP: 2.5,
+  // The published end-to-end times: the whole Purple Line (36 rides from station to station) in 82 minutes, the whole
+  // Yellow Line (15) in 32 to 35. Until 29 Dec 2026 this was a guess of 2.5, and changing trains took no time at all.
+  METRO_MIN_PER_STOP: 2.3,
+  // Assumed: from one platform to the other. On top of it comes half the gap between trains (see changeMinutes).
+  METRO_CHANGE_WALK_MIN: 3,
   // Phase 5 — METRO_WAIT_SEC/BUS_WAIT_SEC (previously flat 300s/480s for every
   // train/bus regardless of line or route) were replaced by each line's/
   // route's own frequencyMinutes field (see metroSegment()/busSegment() below).
@@ -644,16 +648,31 @@ async function walkSegment(
   }
 }
 
+/** Minutes to change to a line: over to its platform, and on average half the gap until its next train. */
+const changeMinutes = (line: { frequencyMinutes: number }) => ROUTING_CONSTANTS.METRO_CHANGE_WALK_MIN + line.frequencyMinutes / 2
+
+/** From the first train leaving to getting off the last, changes included; the wait for the first train is not in it. */
+function metroRideSeconds(stationPath: string[]): number {
+  let minutes = (stationPath.length - 1) * ROUTING_CONSTANTS.METRO_MIN_PER_STOP
+  let previous = metroLineForHop(stationPath[0], stationPath[1])
+  for (let i = 1; i < stationPath.length - 1; i++) {
+    const line = metroLineForHop(stationPath[i], stationPath[i + 1])
+    if (line && line.id !== previous?.id) minutes += changeMinutes(line)
+    previous = line
+  }
+  return minutes * 60
+}
+
 // Where a metro journey changes line (a hop whose line differs from the previous hop's), named by the
 // station where the change happens.
-function metroLineChanges(stationPath: string[]): Array<{ station: string; toLine: string }> {
-  const changes: Array<{ station: string; toLine: string }> = []
+export function metroLineChanges(stationPath: string[]): Array<{ station: string; toLine: string; minutes: number }> {
+  const changes: Array<{ station: string; toLine: string; minutes: number }> = []
   let previousLine: string | undefined
   for (let i = 0; i < stationPath.length - 1; i++) {
     const line = metroLineForHop(stationPath[i], stationPath[i + 1])
     if (!line) continue
     if (previousLine !== undefined && line.id !== previousLine) {
-      changes.push({ station: getStation(stationPath[i])?.name ?? stationPath[i], toLine: shortLineName(line.name) })
+      changes.push({ station: getStation(stationPath[i])?.name ?? stationPath[i], toLine: shortLineName(line.name), minutes: Math.round(changeMinutes(line)) })
     }
     previousLine = line.id
   }
@@ -679,7 +698,7 @@ function metroSegment(fromId: string, toId: string, stationPath: string[]): Rout
   // stationPath resolves to a real line, so this lookup cannot be undefined.
   const boardingLine = metroLineForHop(stationPath[0], stationPath[1])!
   const waitSeconds = boardingLine.frequencyMinutes * 60
-  const durationSeconds = Math.round(waitSeconds + stopCount * ROUTING_CONSTANTS.METRO_MIN_PER_STOP * 60)
+  const durationSeconds = Math.round(waitSeconds + metroRideSeconds(stationPath))
   // Real BMRCL distance-slab fare for the length of this ride.
   const fare = metroFareForDistance(distanceMeters)
   const lineDetails = metroLineDetails(stationPath)
@@ -931,6 +950,13 @@ function withLearntLegs(segments: RouteSegment[], learnt: Map<string, RouteSegme
   return segments.map((segment) => (improves(segment) ? { ...learnt.get(roadKeyOf(segment))!, id: segment.id } : segment))
 }
 
+/** The metro ride between two stations, by name. */
+function metroRide(from: string, to: string): RouteSegment | null {
+  const [fromId, toId] = [from, to].map((name) => METRO_STATIONS.find((station) => station.name === name)?.id)
+  const path = fromId && toId ? stationsOnPath(fromId, toId) : null
+  return path ? metroSegment(fromId!, toId!, path) : null
+}
+
 function mergeContinuousRides(segments: RouteSegment[]): RouteSegment[] {
   const out: RouteSegment[] = []
   for (const segment of segments) {
@@ -945,6 +971,14 @@ function mergeContinuousRides(segments: RouteSegment[]): RouteSegment[] {
       const merged = fromStop && toStop ? busSegment(fromStop, toStop) : null
       if (merged && merged.transitDetails?.routeId === segment.transitDetails?.routeId) {
         out[out.length - 1] = merged
+        continue
+      }
+    }
+    // From one train to another at the same station is still one journey: one ticket, with a change of line.
+    if (previous?.mode === "metro" && segment.mode === "metro" && previous.to.name === segment.from.name) {
+      const whole = metroRide(previous.from.name, segment.to.name)
+      if (whole?.transitDetails?.stops.includes(segment.from.name)) {
+        out[out.length - 1] = whole
         continue
       }
     }
@@ -1459,6 +1493,8 @@ interface SearchLabel {
    * chain one bus route stop by stop as "0 transfers": Hebbal -> Electronic City came out as five bus legs.)
    */
   lastRideKey: string | null
+  /** How far the rider has come on the current metro ticket. */
+  metroMeters: number
   path: SearchPathStep[]
   visited: Set<string>
 }
@@ -1600,6 +1636,7 @@ async function searchGraphCandidates(
     transferCount: 0,
     lastRideMode: null,
     lastRideKey: null,
+    metroMeters: 0,
     path: [{ mode: "walking" as MultimodalMode, hop: { mode: "walking", durationSeconds: e.durationSeconds, distanceMeters: e.distanceMeters }, fromNodeKey: "ORIGIN", toNodeKey: e.toNodeKey }],
     visited: new Set([e.toNodeKey]),
   }))
@@ -1624,6 +1661,7 @@ async function searchGraphCandidates(
           transferCount: current.transferCount,
           lastRideMode: current.lastRideMode,
           lastRideKey: current.lastRideKey,
+          metroMeters: current.metroMeters,
           path: [...current.path, {
             mode: endEdge.mode,
             hop: endEdge.mode === "walking"
@@ -1663,17 +1701,27 @@ async function searchGraphCandidates(
             const newTransferCount = current.transferCount + (isNewRide && current.lastRideKey !== null ? 1 : 0)
             if (newTransferCount > MAX_SEARCH_TRANSFERS) continue
 
-            const fare = edge.hop.mode === "walking" ? 0 : (edge.hop as { fareEstimate: number }).fareEstimate
+            // From train to train: the same ticket, for the whole distance, and the time to change instead of a first wait
+            // (as metroSegment counts it for the whole journey, see mergeContinuousRides).
+            const onSameTicket = edge.hop.mode === "metro" && lastStep.mode === "metro"
+            const metroMeters = edge.hop.mode !== "metro" ? 0 : edge.hop.distanceMeters + (onSameTicket ? current.metroMeters : 0)
+            const seconds = onSameTicket && edge.hop.mode === "metro"
+              ? metroRideSeconds(edge.hop.stationPath) + changeMinutes(metroLineForHop(edge.hop.stationPath[0], edge.hop.stationPath[1])!) * 60
+              : edge.hop.durationSeconds
+            const fare = edge.hop.mode === "walking" ? 0
+              : onSameTicket ? metroFareForDistance(metroMeters) - metroFareForDistance(current.metroMeters)
+              : edge.hop.fareEstimate
             const walking = edge.hop.mode === "walking" ? edge.hop.distanceMeters : 0
 
             queue.push({
               nodeKey: edge.toNodeKey,
-              durationSeconds: current.durationSeconds + edge.hop.durationSeconds,
+              durationSeconds: current.durationSeconds + seconds,
               fareEstimate: current.fareEstimate + fare,
               walkingMeters: current.walkingMeters + walking,
               transferCount: newTransferCount,
               lastRideMode: isRideMode(edge.hop.mode) ? edge.hop.mode : current.lastRideMode,
               lastRideKey: rideKey ?? current.lastRideKey,
+              metroMeters,
               path: [...current.path, { mode: edge.hop.mode, hop: edge.hop, fromNodeKey: current.nodeKey, toNodeKey: edge.toNodeKey }],
               visited: new Set([...current.visited, edge.toNodeKey]),
             })
@@ -2045,8 +2093,14 @@ export const multimodalService = {
     // geometry in the final route.
     const cleaned = generated.map((segments) => (segments ? mergeContinuousRides(omitNegligibleWalks(segments)) : segments))
 
+    // To change trains is to board one, so not at a closed station, nor where it is too crowded to get on. Where only the
+    // road outside is the problem, a change inside is fine.
+    const roadOnly = new Set(request.avoid?.roadOnly ?? [])
+    const noChangeAt = new Set([...excluded].filter((id) => !roadOnly.has(id) || inactiveIds.has(id)).map((id) => getStation(id)?.name))
+    const changesWhereItCannot = (segments: RouteSegment[]) => segments.some((segment) => segment.transitDetails?.lineChanges?.some((change) => noChangeAt.has(change.station)))
+
     const validCandidates = cleaned.filter((segments): segments is RouteSegment[] => (
-      validateCandidate(segments, origin, destination) && !ridesAwayFromDestination(segments, destination)
+      validateCandidate(segments, origin, destination) && !ridesAwayFromDestination(segments, destination) && !changesWhereItCannot(segments)
     ))
     // A bus that has stopped running is not an option, nor is a closed metro. (A pool keeps the metro: an accessibility
     // profile's own rules exclude it there, and say why.)

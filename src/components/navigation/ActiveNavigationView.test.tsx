@@ -275,6 +275,25 @@ describe("ActiveNavigationView", () => {
     expect(text("guidance-primary")).toBe("You have arrived")
   })
 
+  it("Swap Now means the station the rider is at, also where they change trains", async () => {
+    const stops = [["Hoodi Metro", 0], ["Majestic Metro", 1000], ["Jayanagar Metro", 2000]] as const
+    const route = { id: "metro", segments: [
+      seg("metro", [[0, 0], [0, 2000]], "Jayanagar Metro", {
+        from: { name: "Hoodi Metro", ...pt(0, 0) },
+        transitDetails: { lineName: "Purple Line + Green Line", lineColor: "#7c3aed", stopCount: 2, stops: stops.map(([name]) => name), waitMinutes: 5,
+          stopPoints: stops.map(([name, north]) => ({ name, ...pt(0, north) })), lineChanges: [{ station: "Majestic Metro", toLine: "Green Line" }] },
+      }),
+    ] } as unknown as MultimodalRoute
+    const onPlanSwap = vi.fn().mockRejectedValue(new Error("not needed here"))
+    render(<ActiveNavigationView route={route} origin={SPOT} destination={HOME} onExit={() => {}} onPlanSwap={onPlanSwap} onUseSwap={() => {}} />)
+    const majestic = pt(3, 1000)
+    act(() => deliver!(majestic.latitude, majestic.longitude))
+    fireEvent.click(screen.getByRole("button", { name: /^Swap/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Lift or escalator broken/ }))
+    await act(async () => {})
+    expect(onPlanSwap).toHaveBeenCalledWith("lift_broken", expect.objectContaining({ stationName: "Majestic Metro" }), expect.anything(), expect.anything())
+  })
+
   it("is honest about its limits", () => {
     render(<ActiveNavigationView route={makeRoute()} origin={SPOT} destination={HOME} onExit={() => {}} />)
     expect(screen.getByText(/Bus and metro positions are not tracked live/)).toBeInTheDocument()

@@ -107,7 +107,7 @@ async function run() {
       const { rankedRoutes } = await ask(DBIT, MAJESTIC, "18:30", profile)
       assert(kinds(rankedRoutes) === "metro, road", `${profile}: the metro, then a ride by road (${kinds(rankedRoutes)})`)
       assert(rankedRoutes.every((r) => !r.sameRideBy), `${profile}: two different ways to travel, so no second vehicle`)
-      if (profile === "wheelchair") assert(minutes(rankedRoutes[0]) === 81 && vehiclesOf(rankedRoutes[0]).every((v) => v === "accessible_cab"), `wheelchair: cab and metro in 81 min (${minutes(rankedRoutes[0])})`)
+      if (profile === "wheelchair") assert(minutes(rankedRoutes[0]) === 78 && vehiclesOf(rankedRoutes[0]).every((v) => v === "accessible_cab"), `wheelchair: cab and metro in 78 min (${minutes(rankedRoutes[0])})`)
       assert(rankedRoutes[0].profileFit?.isBest === true && rankedRoutes[1].profileFit?.rank === 2, `${profile}: ranked 1 and 2`)
     }
     console.log("   ✅ metro first\n")

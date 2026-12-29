@@ -29,7 +29,8 @@ export const DEMO_TRIPS: DemoTrip[] = [
   {
     id: "whitefield-baiyappanahalli",
     label: "Whitefield → Baiyappanahalli",
-    origin: place("Whitefield Metro Station", "Whitefield, Bengaluru, Karnataka, India", 12.9698, 77.75),
+    // The town. Its metro station (Kadugodi) is 3 km to the north, so this trip shows the ways to get to a train.
+    origin: place("Whitefield", "Whitefield, Bengaluru, Karnataka, India", 12.9698, 77.75),
     destination: place("Baiyappanahalli Metro Station", "Baiyappanahalli, Bengaluru, Karnataka, India", 12.9906, 77.653),
   },
   {

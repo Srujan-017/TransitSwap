@@ -1,3 +1,4 @@
+import { stationsOnPath } from "../data/transitData"
 import { AppError } from "../middleware/errorHandler"
 import type { MultimodalMode, MultimodalRequest, MultimodalRoute, RouteSegment, SegmentLocation } from "../types/multimodal"
 import { currentTime } from "../utils/clock"
@@ -6,7 +7,7 @@ import { accessibilityService } from "./accessibilityService"
 import { nextBuses } from "./busTimetable"
 import { isFullBus, nextFullBuses } from "./fullBus"
 import { groupFare, whoTravels } from "./groupPolicy"
-import { multimodalService } from "./multimodalService"
+import { metroLineChanges, multimodalService } from "./multimodalService"
 import { idForName } from "./swapService"
 import { withPlanScope } from "../utils/planScope"
 import { planTrip } from "./tripPlanner"
@@ -165,7 +166,10 @@ async function checkWithin(request: FailSafeRequest, options: { userId?: string 
     const seen = new Set<string>()
     for (const [legIndex, leg] of legs.entries()) {
       if (leg.mode !== "metro") continue
-      for (const { name } of [leg.from, leg.to]) {
+      // Where they get on, change line and get off.
+      const [from, to] = [leg.from, leg.to].map(({ name }) => idForName(name))
+      const changes = metroLineChanges((from && to && stationsOnPath(from, to)) || []).map((change) => change.station)
+      for (const name of [leg.from.name, ...changes, leg.to.name]) {
         const stationId = idForName(name)
         if (!stationId || seen.has(stationId)) continue
         seen.add(stationId)

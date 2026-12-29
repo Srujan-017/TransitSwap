@@ -67,7 +67,7 @@ export function idForName(name: string | undefined): string | undefined {
 export function applySwapReason(request: SwapRequest): { request: MultimodalRequest; applied: string; hurry?: true } {
   const { reason, context: given, ...base } = request
   const context: SwapContext | undefined = given ? { ...given, stationId: given.stationId ?? idForName(given.stationName) } : undefined
-  const avoid = { busRoutes: [...(base.avoid?.busRoutes ?? [])], stations: [...(base.avoid?.stations ?? [])] }
+  const avoid = { ...base.avoid, busRoutes: [...(base.avoid?.busRoutes ?? [])], stations: [...(base.avoid?.stations ?? [])] }
   const station = stationName(context?.stationId)
   // The rules of the rider, or of everyone in the group.
   const { group, policy } = whoTravels(base)
@@ -105,9 +105,9 @@ export function applySwapReason(request: SwapRequest): { request: MultimodalRequ
     case "road_flooded": {
       if (context?.stationId) avoid.stations.push(context.stationId)
       return {
-        request: { ...base, avoid, weather: "heavy_rain" },
+        request: { ...base, avoid: { ...avoid, ...(context?.stationId ? { roadOnly: [...(avoid.roadOnly ?? []), context.stationId] } : {}) }, weather: "heavy_rain" },
         applied: station
-          ? `Planned around the flooding: not via ${station}, no long walks, flooding spots avoided.`
+          ? `Planned around the flooding: not getting on or off at ${station}, no long walks, flooding spots avoided.`
           : "Planned around the flooding: no long walks, known flooding spots avoided.",
       }
     }

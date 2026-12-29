@@ -267,6 +267,7 @@ export default function ActiveNavigationView({ route, destination, profile, onEx
           onClose={() => setSwapOpen(false)}
           route={route}
           fromSegmentIndex={state.legIndex}
+          position={state.position}
           fromLabel="where you are now"
           onPlan={(reason, context) => onPlanSwap(reason, context, state.position, clock ?? new Date())}
           onUse={(outcome) => onUseSwap(outcome)}

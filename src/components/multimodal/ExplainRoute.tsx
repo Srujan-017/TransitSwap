@@ -11,7 +11,10 @@ const FEATURE_WORDS: Record<string, string> = {
 export function legSource(segment: RouteSegment): string {
   const estimate = (factor: string) => `Distance: an estimate (${factor} x the straight line), because the road service did not answer in time.`
   if (segment.mode === "bus") return `Bus ${segment.transitDetails?.routeNumber ?? ""}: route, stops, timetable and fare from BMTC's data (community GTFS feed, ODbL); times are approximate. Crowding on the bus is a synthetic model.`
-  if (segment.mode === "metro") return "Metro: fare from BMRCL's distance chart; crowding from BMRCL's hourly ridership (RTI, 2025); station positions and lifts from OpenStreetMap."
+  if (segment.mode === "metro") {
+    const changing = segment.transitDetails?.lineChanges?.length ? ", with 3 minutes from platform to platform (assumed) and half the gap between trains at each change of line" : ""
+    return `Metro: fare from BMRCL's distance chart; ride time from the published 82 minutes for the whole Purple Line (about 2.3 a station)${changing}; crowding from BMRCL's hourly ridership (RTI, 2025); station positions and lifts from OpenStreetMap.`
+  }
   if (segment.mode === "auto") {
     const time = segment.estimated ? `${estimate("1.25")} Time: that distance at Bengaluru's typical traffic speed for that hour (TomTom Traffic Index 2025).` : "Time: the road distance (OpenStreetMap routing) at Bengaluru's typical traffic speed for that hour (TomTom Traffic Index 2025: 14.6 km/h in the morning rush, 13.2 km/h in the evening rush)."
     if (segment.vehicle === "accessible_cab") return `Wheelchair-accessible cab: assumed fare (Rs 100 + Rs 22/km) and a 15-minute booking wait — no official tariff exists. ${time}`

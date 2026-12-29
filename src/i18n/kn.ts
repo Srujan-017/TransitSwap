@@ -242,6 +242,8 @@ export const kn: Record<TextKey, string> = {
   "step.bus": "{from} ಇಂದ {to} ಗೆ ಬಸ್ {number} ಹತ್ತಿ",
   "step.board": "{place} ನಲ್ಲಿ ಹತ್ತಿ",
   "step.getOff": "{stops} ನಂತರ {place} ನಲ್ಲಿ ಇಳಿಯಿರಿ",
+  "step.changeLine": "{station} ನಲ್ಲಿ {line} ಗೆ ಬದಲಿಸಿ",
+  "step.changeLineMin": "{station} ನಲ್ಲಿ {line} ಗೆ ಬದಲಿಸಿ, ಸುಮಾರು {n} ನಿಮಿಷ",
   "step.stops1": "1 ನಿಲ್ದಾಣ",
   "step.stops": "{n} ನಿಲ್ದಾಣಗಳು",
   "step.towards": "{place} ಕಡೆಗೆ",
@@ -454,7 +456,7 @@ export const kn: Record<TextKey, string> = {
   // ── Demo weather ──
   "demo.trips": "ಡೆಮೊ ಪ್ರಯಾಣಗಳು",
   "demo.trip.dbit-majestic": "ನಗರದಾದ್ಯಂತ ಬಸ್, ಮೆಟ್ರೋ ಅಥವಾ ಆಟೋ",
-  "demo.trip.whitefield-baiyappanahalli": "ಮೆಟ್ರೋ, ನೇರಳೆ ಮಾರ್ಗ",
+  "demo.trip.whitefield-baiyappanahalli": "ನಡೆದು, ಬಸ್ ಅಥವಾ ಆಟೋದಲ್ಲಿ ನೇರಳೆ ಮಾರ್ಗಕ್ಕೆ",
   "demo.trip.hoodi-mg-road": "ಮೆಟ್ರೋ. ಯಾವ ಮಾರ್ಗಗಳನ್ನು ಏಕೆ ಕೈಬಿಡಲಾಗಿದೆ ಎಂದು ನೋಡಲು \"ಗಾಲಿಕುರ್ಚಿ\" ಆರಿಸಿ",
   "demo.trip.silk-board-majestic": "ಬಸ್ ಮತ್ತು ಮೆಟ್ರೋ",
   "demo.trip.mg-road-majestic": "ನಗರದ ಮಧ್ಯಭಾಗದ ಮೂಲಕ ಮೆಟ್ರೋ",

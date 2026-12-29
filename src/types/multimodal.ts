@@ -39,8 +39,8 @@ export interface TransitDetails {
   headwayMinutes?: number
   // Where each stop on the leg is (same order as `stops`), for "N stops left" while riding.
   stopPoints?: Array<{ name: string; latitude: number; longitude: number }>
-  // Metro only: where the rider changes to another line, e.g. at Majestic to the Green Line.
-  lineChanges?: Array<{ station: string; toLine: string }>
+  // Metro only: where the rider changes to another line, e.g. at Majestic to the Green Line, and about how long that takes.
+  lineChanges?: Array<{ station: string; toLine: string; minutes?: number }>
   // The boarding / arrival times as ISO timestamps, for a live countdown.
   boardingAtIso?: string
   arrivalAtIso?: string

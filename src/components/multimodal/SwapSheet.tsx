@@ -4,7 +4,8 @@ import Sheet from "../ui/Sheet"
 import { useT } from "../../i18n/I18nProvider"
 import Button from "../ui/Button"
 import RouteCard from "./RouteCard"
-import type { ComparedRoute, MultimodalRoute, NoMetro, SwapContext, SwapInfo, SwapReason } from "../../types/multimodal"
+import type { ComparedRoute, MultimodalRoute, NoMetro, RouteSegment, SwapContext, SwapInfo, SwapReason } from "../../types/multimodal"
+import { haversine, type LatLng } from "../../navigation/geo"
 
 export interface SwapOutcome {
   routes: MultimodalRoute[]
@@ -19,6 +20,8 @@ interface Props {
   route: MultimodalRoute
   /** During a journey: the leg the rider is on, so "my bus" and "this station" mean the right ones. */
   fromSegmentIndex?: number
+  /** During a journey: where the rider is. */
+  position?: LatLng
   /** Where the Plan B starts, in words ("your location", or the trip's start). */
   fromLabel: string
   /** Plans the Plan B. */
@@ -65,20 +68,33 @@ export function describeForCompare(route: MultimodalRoute): ComparedRoute {
   }
 }
 
-/** What went wrong, as the facts the server needs: which bus, which station. */
-export function contextFor(route: MultimodalRoute, reason: SwapReason, from = 0): SwapContext {
+/** Of the stations where the rider gets on, changes line or gets off, the one they are at. */
+function stationNear(leg: RouteSegment, position: LatLng): string {
+  const changes = leg.transitDetails?.lineChanges ?? []
+  const stations = [leg.from, ...(leg.transitDetails?.stopPoints ?? []).filter((stop) => changes.some((change) => change.station === stop.name)), leg.to]
+  return stations.reduce((nearest, station) => (haversine(station, position) < haversine(nearest, position) ? station : nearest)).name
+}
+
+/**
+ * What went wrong, as the facts the server needs: which bus, which station. `from` is the leg the rider is on and `position`
+ * where they are, once the journey has started.
+ */
+export function contextFor(route: MultimodalRoute, reason: SwapReason, from = 0, position?: LatLng): SwapContext {
   const transit = transitFrom(route, from)
   const current = describeForCompare(route)
+  // On a train that is part of a journey with changes, the trouble may be where the rider changes, not where they got on.
+  const riding = route.segments[from]
+  const stationOf = (leg?: RouteSegment) => (leg && leg === riding && leg.mode === "metro" && position ? stationNear(leg, position) : leg?.from.name)
   if (reason === "bus_no_show") {
     const bus = transit.find((s) => s.mode === "bus")
     return { busRouteId: bus?.transitDetails?.routeId, busNumber: bus?.transitDetails?.routeNumber, stationName: bus?.from.name, current }
   }
   if (reason === "lift_broken") {
     const metro = transit.find((s) => s.mode === "metro")
-    return { stationName: metro?.from.name, current }
+    return { stationName: stationOf(metro), current }
   }
   if (reason === "too_crowded" || reason === "road_flooded") {
-    return { stationName: transit[0]?.from.name, current }
+    return { stationName: stationOf(transit[0]), current }
   }
   return { current }
 }
@@ -88,7 +104,7 @@ export function contextFor(route: MultimodalRoute, reason: SwapReason, from = 0)
  * are, avoiding exactly that, and shows the Plan B with what changed. Big buttons, plain words — it is used on a
  * crowded platform or at a bus stop in the rain.
  */
-export default function SwapSheet({ open, onClose, route, fromSegmentIndex = 0, fromLabel, onPlan, onUse }: Props) {
+export default function SwapSheet({ open, onClose, route, fromSegmentIndex = 0, position, fromLabel, onPlan, onUse }: Props) {
   const { t } = useT()
   const [busy, setBusy] = useState<SwapReason | null>(null)
   const [outcome, setOutcome] = useState<SwapOutcome | null>(null)
@@ -106,7 +122,7 @@ export default function SwapSheet({ open, onClose, route, fromSegmentIndex = 0, 
     setError("")
     setOutcome(null)
     try {
-      setOutcome(await onPlan(reason, contextFor(route, reason, fromSegmentIndex)))
+      setOutcome(await onPlan(reason, contextFor(route, reason, fromSegmentIndex, position)))
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not find a Plan B from here. Try another reason, or try again.")
     } finally {

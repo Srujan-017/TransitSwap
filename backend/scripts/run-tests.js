@@ -108,6 +108,8 @@ const ALL_ENTRIES = [
   // 5-day plan, phase 1: the complete metro network (88 stations, Pink Line), the official auto meter fare, and no
   // implausible walking detours.
   "src/__tests__/networkAndFares.test.ts",
+  // Profile rules plan, task 11: journeys with two or three changes of line, on one ticket, with the lift checked at each.
+  "src/__tests__/metroChanges.test.ts",
   // 5-day plan, phase 3: Swap Now — a Plan B that avoids exactly what went wrong.
   "src/__tests__/swapNow.test.ts",
   // 5-day plan, phase 4: Travel Together — one route that passes every group member's own rules, with group fares.

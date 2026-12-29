@@ -94,8 +94,8 @@ async function run() {
   const metro = (await planTrip(wheel, { skipWeatherEffect: true })).rankedRoutes.find((r) => r.segments.some((s) => s.mode === "metro"))!
   const lift = await checkFailSafe({ ...wheel, legs: legsOf(metro) })
   consistent(lift, "wheelchair trip")
-  const ends = metro.segments.filter((s) => s.mode === "metro").flatMap((s) => [s.from.name, s.to.name])
-  assert(only(lift, "lift_broken").length === new Set(ends).size, `one check for each station used (${ends.join(", ")})`)
+  const ends = metro.segments.filter((s) => s.mode === "metro").flatMap((s) => [s.from.name, ...(s.transitDetails?.lineChanges ?? []).map((c) => c.station), s.to.name])
+  assert(only(lift, "lift_broken").length === new Set(ends).size, `one check for each station used, to get on, off or change (${ends.join(", ")})`)
   for (const p of only(lift, "lift_broken")) {
     assert(!p.route?.segments.some((s) => s.mode === "metro" && (s.from.name === p.stationName || s.to.name === p.stationName)), `Plan B keeps away from ${p.stationName}, whose lift is out`)
   }

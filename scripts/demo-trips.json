@@ -2,6 +2,6 @@
   {"origin": {"name": "Don Bosco Institute of Technology", "latitude": 12.88226, "longitude": 77.44494}, "destination": {"name": "Majestic", "latitude": 12.9767, "longitude": 77.5713}},
   {"origin": {"name": "Silk Board Junction", "latitude": 12.9172, "longitude": 77.6232}, "destination": {"name": "Majestic Kempegowda Bus Station", "latitude": 12.9767, "longitude": 77.5713}},
   {"origin": {"name": "Hoodi Metro Station", "latitude": 12.9897, "longitude": 77.7126}, "destination": {"name": "MG Road Metro Station", "latitude": 12.9757, "longitude": 77.6079}},
-  {"origin": {"name": "Whitefield Metro Station", "latitude": 12.9698, "longitude": 77.75}, "destination": {"name": "Baiyappanahalli Metro Station", "latitude": 12.9906, "longitude": 77.653}},
+  {"origin": {"name": "Whitefield", "latitude": 12.9698, "longitude": 77.75}, "destination": {"name": "Baiyappanahalli Metro Station", "latitude": 12.9906, "longitude": 77.653}},
   {"origin": {"name": "MG Road Metro Station", "latitude": 12.9757, "longitude": 77.6079}, "destination": {"name": "Majestic Metro Station", "latitude": 12.9767, "longitude": 77.5713}}
 ]

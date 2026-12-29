@@ -190,6 +190,17 @@ function run() {
   assert(beforeFull === "Listed first because the quicker metro is too full to put it first: 65% full.", `or what is wrong with the quicker one ("${beforeFull}")`)
   const beforePacked = explainPlace(late("senior", packedTrain, cab(45, 200)), inAHurry(OPTION_RULES.senior), "Senior")
   assert(beforePacked === "Listed first because the quicker metro is very crowded at that time: 97% full.", `("${beforePacked}")`)
+
+  console.log("🔎 A crowded bus is not blamed on the train it leads to...")
+  const crowdedBus = option("bus+metro", 45, 40, { crowd: ["HIGH", "MEDIUM"], fullest: 64 }), crowdedMetro = option("bus+metro", 45, 40, { crowd: ["LOW", "HIGH"], fullest: 88 })
+  for (const [name, route, usual, late] of [
+    ["the bus is packed, its train is not", crowdedBus, "the bus is very crowded at that time", "the quicker bus is very crowded at that time"],
+    ["the train is packed", crowdedMetro, "the metro is very crowded at that time: 88% full", "the quicker metro is very crowded at that time: 88% full"],
+  ] as const) {
+    const said = explainPlace([cab(50, 200), route], OPTION_RULES.senior, "Senior"), saidLate = explainPlace([cab(50, 200), route], inAHurry(OPTION_RULES.senior), "Senior")
+    assert(said === `Listed first because ${usual}.`, `${name} ("${said}")`)
+    assert(saidLate === `Listed first because ${late}.`, `${name}, running late ("${saidLate}")`)
+  }
   assert(/^The quickest option is listed first, because you are running late/.test(describeOrder(inAHurry(OPTION_RULES.stroller), false)) && /less than 60% full/.test(describeOrder(inAHurry(OPTION_RULES.stroller), false)), "and the rules say so")
 
   console.log(failed === 0 ? `\n🎉 ALL ${passed} OPTION-RULE CHECKS PASSED!` : `\n⚠️  ${passed} PASSED, ${failed} FAILED`)

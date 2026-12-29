@@ -174,7 +174,7 @@ function SegmentRow({ seg, profile, crowd }: { seg: RouteSegment; profile?: stri
           {d.lineChanges.map((c) => (
             <li key={`${c.station}-${c.toLine}`} className="flex items-center gap-1.5 text-xs font-medium text-navy-700">
               <Repeat2 className="h-3.5 w-3.5 text-navy-500" aria-hidden="true" />
-              Change to the {c.toLine} at {c.station}
+              {c.minutes ? t("step.changeLineMin", { line: c.toLine, station: c.station, n: c.minutes }) : t("step.changeLine", { line: c.toLine, station: c.station })}
             </li>
           ))}
         </ul>

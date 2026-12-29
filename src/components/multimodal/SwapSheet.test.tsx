@@ -65,6 +65,29 @@ describe("what went wrong", () => {
   })
 })
 
+describe("which station", () => {
+  const place = (name: string, longitude: number) => ({ name, latitude: 12.9, longitude })
+  const changing = (): MultimodalRoute => {
+    const r = metroRoute()
+    const ride = r.segments[1]
+    const stops = [place("Silk Board Metro", 77.62), place("RV Road Metro", 77.58), place("Majestic Metro", 77.57)]
+    return { ...r, segments: [r.segments[0], { ...ride, from: stops[0], to: stops[2], transitDetails: { ...ride.transitDetails!, stopPoints: stops, lineChanges: [{ station: "RV Road Metro", toLine: "Green Line" }] } }, r.segments[2]] }
+  }
+
+  it("is the one the rider is at: where they get on, change or get off", () => {
+    const near = (longitude: number) => ({ latitude: 12.9001, longitude })
+    for (const reason of ["lift_broken", "too_crowded", "road_flooded"] as const) {
+      expect(contextFor(changing(), reason, 1, near(77.6201)).stationName).toBe("Silk Board Metro")
+      expect(contextFor(changing(), reason, 1, near(77.5801)).stationName).toBe("RV Road Metro")
+      expect(contextFor(changing(), reason, 1, near(77.5702)).stationName).toBe("Majestic Metro")
+      expect(contextFor(changing(), reason, 1).stationName).toBe("Silk Board Metro") // position not known
+      expect(contextFor(changing(), reason).stationName).toBe("Silk Board Metro") // still planning
+    }
+    // On the way to the first station, that one is meant, however near another is.
+    expect(contextFor(changing(), "lift_broken", 0, near(77.5801)).stationName).toBe("Silk Board Metro")
+  })
+})
+
 describe("the Plan B", () => {
   it("is shown with what was done about the problem before it is taken, then taken in one tap", async () => {
     const user = userEvent.setup()

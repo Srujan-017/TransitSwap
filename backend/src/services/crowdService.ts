@@ -293,7 +293,7 @@ export const crowdService = {
    */
   async routeSummary(route: MultimodalRoute, when = currentTime(), { busCrowd }: { busCrowd?: BusCrowdAnswer } = {}): Promise<RouteCrowdSummary> {
     interface Visit { name: string; stationId: string; time: Date }
-    interface RawLeg { segment: RouteSegment; board: Visit; alight: Visit }
+    interface RawLeg { segment: RouteSegment; board: Visit; changes: Visit[]; alight: Visit }
 
     const rawLegs: RawLeg[] = []
     let elapsedSeconds = 0
@@ -304,9 +304,12 @@ export const crowdService = {
       if (segment.mode !== "metro" && segment.mode !== "bus") continue
       const idOf = (name: string) =>
         resolveStationId(name) ?? DEMO_CROWD_DATA.find((r) => r.stationName === name)?.stationId ?? name
+      const { stops = [], lineChanges = [] } = segment.transitDetails ?? {}
+      const timeAt = (name: string) => new Date(start.getTime() + (end.getTime() - start.getTime()) * (Math.max(0, stops.indexOf(name)) / Math.max(1, stops.length - 1)))
       rawLegs.push({
         segment,
         board: { name: segment.from.name, stationId: idOf(segment.from.name), time: start },
+        changes: lineChanges.map(({ station }) => ({ name: station, stationId: idOf(station), time: timeAt(station) })),
         alight: { name: segment.to.name, stationId: idOf(segment.to.name), time: end },
       })
     }
@@ -322,7 +325,7 @@ export const crowdService = {
     }
 
     // Reports matter only when some visit is close enough to "now".
-    const visits = rawLegs.flatMap((leg) => [leg.board, leg.alight])
+    const visits = rawLegs.flatMap((leg) => [leg.board, ...leg.changes, leg.alight])
     const reports = mongoose.connection.readyState === 1 && visits.some((v) => reportsApplyTo(v.time)) ? await recentReports() : []
 
     const estimateVisit = (visit: Visit): CrowdStationEstimate => {
@@ -333,10 +336,11 @@ export const crowdService = {
     }
 
     const stations: CrowdStationEstimate[] = []
-    const legs: LegCrowd[] = rawLegs.map(({ segment, board, alight }) => {
+    const legs: LegCrowd[] = rawLegs.map(({ segment, board, changes, alight }) => {
       const boardEstimate = estimateVisit(board)
       const alightEstimate = estimateVisit(alight)
-      for (const estimate of [boardEstimate, alightEstimate]) {
+      const changeEstimates = changes.map(estimateVisit)
+      for (const estimate of [boardEstimate, ...changeEstimates, alightEstimate]) {
         if (!stations.some((s) => s.stationId === estimate.stationId)) stations.push(estimate)
       }
 
@@ -371,7 +375,7 @@ export const crowdService = {
         }
       }
 
-      const reported = [boardEstimate, alightEstimate].filter((e) => e.source === "RECENT_USER_REPORT")
+      const reported = [boardEstimate, ...changeEstimates, alightEstimate].filter((e) => e.source === "RECENT_USER_REPORT")
       // A metro leg with real data is as crowded as its train (plus anything riders have just reported at its
       // stations); a busy station alone does not make the ride crowded. Otherwise: the worst of boarding, getting
       // off and (for a bus) on board.
