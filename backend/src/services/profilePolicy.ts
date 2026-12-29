@@ -1,4 +1,4 @@
-import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
+import type { MultimodalRequest, MultimodalRoute, RouteSegment } from "../types/multimodal"
 import type { CheckedAccessibilityStation, ExclusionReasonType, LegCrowd, ProfileFit, RouteCrowdSummary } from "../types/intelligence"
 import { METRO_LINES, METRO_STATIONS, autoMeterFare } from "../data/transitData"
 import { metroOnboardCrowd } from "../data/crowdData"
@@ -19,23 +19,26 @@ import { metroOnboardCrowd } from "../data/crowdData"
 
 export const POLICY_PROFILES = ["wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility"] as const
 export type PolicyProfile = (typeof POLICY_PROFILES)[number]
+export type GeneralProfile = Exclude<NonNullable<MultimodalRequest["profile"]>, PolicyProfile>
 
 export function isPolicyProfile(profile: unknown): profile is PolicyProfile {
   return typeof profile === "string" && (POLICY_PROFILES as readonly string[]).includes(profile)
 }
 
-export interface ProfilePolicy {
-  profile: PolicyProfile
+export type StationNeed = "step_free" | "lift" | "lift_or_escalator" | "lift_preferred"
+
+/** What a rider may use at all, and how they travel. */
+export interface TravelPolicy {
+  profile: NonNullable<MultimodalRequest["profile"]>
   /** How the rider is addressed in explanations: "a wheelchair user". */
   noun: string
-  label: string
   /** Walking/rolling cap for one leg, and for the whole route, in metres. */
   maxWalkLegM: number
   maxWalkTotalM: number
   /** "never": no bus leg at all. "lowCrowdOnly": a bus leg is allowed only when its crowd is LOW. */
-  bus: "never" | "lowCrowdOnly"
-  /** A packed (HIGH-crowd) train: never offered, or offered last with a warning. */
-  packedTrain: "never" | "last"
+  bus: "never" | "lowCrowdOnly" | "any"
+  /** A packed (HIGH-crowd) train: never offered, offered last with a warning, or treated like any other. */
+  packedTrain: "never" | "last" | "any"
   // ── Judge-demo plan, phase 3: what makes each profile genuinely different ──
   /** Walking pace used for this rider's walking legs (standard 1.3 m/s). Older-adult studies report 0.8-0.9 m/s means. */
   walkSpeedMps: number
@@ -47,8 +50,9 @@ export interface ProfilePolicy {
    *  lift: a lift — strollers should not ride escalators (MTR, KONE, Singapore BCA safety guidance);
    *  lift_or_escalator: no stairs-only station;
    *  lift_preferred: a lift; a station with only an escalator is a last resort.
+   * Nothing for riders without accessibility needs.
    */
-  stationNeed: "step_free" | "lift" | "lift_or_escalator" | "lift_preferred"
+  stationNeed?: StationNeed
   /** Prefers to board where a seat is likely: where the line starts, or where trains arrive not full (BMRCL data). */
   prefersSeat: boolean
   /** The vehicle for the first and last mile: an auto-rickshaw, an app cab, or a wheelchair-accessible cab. */
@@ -59,6 +63,15 @@ export interface ProfilePolicy {
   secondVehicle: Vehicle
   /** The ride by road is always offered in both vehicles (heavy luggage: an auto, and a cab with more room). */
   bothVehicles?: true
+}
+
+/** The rules of a rider with accessibility needs. */
+export interface ProfilePolicy extends TravelPolicy {
+  profile: PolicyProfile
+  label: string
+  bus: "never" | "lowCrowdOnly"
+  packedTrain: "never" | "last"
+  stationNeed: StationNeed
 }
 
 export type Vehicle = NonNullable<RouteSegment["vehicle"]>
@@ -84,6 +97,32 @@ export const PROFILE_POLICIES: Record<PolicyProfile, ProfilePolicy> = {
     walkSpeedMps: 0.8, transferBufferMin: 4, stationNeed: "lift_preferred", prefersSeat: true, firstLastMile: "auto", cabFromM: 0, secondVehicle: "cab" },
 }
 
+/** Comfort: how far to walk at most (less in rain), and from where a cab replaces the auto (in rain always). */
+export const COMFORT_LIMITS = { walkLegM: 150, walkTotalM: 300, rainWalkLegM: 100, rainWalkTotalM: 200, cabFromM: 1000 } as const
+
+/** Standard, fastest and cheapest may use everything, at the standard pace. */
+const EVERYTHING: Omit<TravelPolicy, "profile" | "noun"> = {
+  maxWalkLegM: Infinity, maxWalkTotalM: Infinity, bus: "any", packedTrain: "any", walkSpeedMps: STANDARD_WALK_SPEED_MPS, transferBufferMin: 0,
+  prefersSeat: false, firstLastMile: "auto", cabFromM: 0, secondVehicle: "auto",
+}
+
+/**
+ * What a rider without accessibility needs may use. Only comfort has limits: little walking, quiet buses, packed trains last.
+ * An auto is open at the sides, so in rain every ride of a comfortable trip is by cab.
+ */
+export function generalPolicy(profile: GeneralProfile, raining: boolean): TravelPolicy {
+  // Standard sees every way to go, so a trip with only a ride by road shows the cab as well. It is never the quicker or the
+  // cheaper one of the two, so fastest and cheapest leave it out.
+  if (profile !== "comfort") return { ...EVERYTHING, profile, noun: "this trip", ...(profile === "standard" ? { secondVehicle: "cab" as const } : {}) }
+  return {
+    ...EVERYTHING, profile, noun: "a comfortable trip",
+    maxWalkLegM: raining ? COMFORT_LIMITS.rainWalkLegM : COMFORT_LIMITS.walkLegM,
+    maxWalkTotalM: raining ? COMFORT_LIMITS.rainWalkTotalM : COMFORT_LIMITS.walkTotalM,
+    bus: "lowCrowdOnly", packedTrain: "last", prefersSeat: true,
+    firstLastMile: "cab", cabFromM: raining ? 0 : COMFORT_LIMITS.cabFromM, secondVehicle: raining ? "cab" : "auto",
+  }
+}
+
 /** The same rules when the wheelchair folds and its user can sit in an auto: the auto and the accessible cab change places. */
 export function withFoldingWheelchair(policy: ProfilePolicy): ProfilePolicy {
   return policy.firstLastMile === "accessible_cab" ? { ...policy, firstLastMile: "auto", secondVehicle: "accessible_cab" } : policy
@@ -94,7 +133,7 @@ export const METRO_FIRST_MINUTE = 5 * 60
 export const METRO_LAST_MINUTE = 23 * 60
 
 /** Why a route with this much walking is refused, in the one sentence used wherever that is checked. */
-export function tooMuchWalking(totalMeters: number, policy: Pick<ProfilePolicy, "maxWalkTotalM" | "noun">): string {
+export function tooMuchWalking(totalMeters: number, policy: Pick<TravelPolicy, "maxWalkTotalM" | "noun">): string {
   return `This route has ${Math.round(totalMeters)} m of walking, over the ${policy.maxWalkTotalM} m limit for ${policy.noun}.`
 }
 
@@ -127,11 +166,11 @@ export function evaluatePolicy(
   route: MultimodalRoute,
   crowd: RouteCrowdSummary | undefined,
   travelTime: Date,
-  policy: ProfilePolicy,
+  policy: TravelPolicy,
 ): PolicyVerdict {
   // 1. Buses.
   for (const segment of route.segments) {
-    if (segment.mode !== "bus") continue
+    if (segment.mode !== "bus" || policy.bus === "any") continue
     const label = segment.transitDetails?.routeNumber ? `Bus ${segment.transitDetails.routeNumber}` : "A bus"
     if (policy.bus === "never") {
       return { blocked: true, reasonType: "mode", reason: `${label} is not suggested for ${policy.noun}: buses are avoided for this profile (autos and metro only).` }
@@ -222,7 +261,7 @@ const withTotals = <T extends MultimodalRoute>(route: T, segments: RouteSegment[
  * vehicle, and the first/last mile by the profile's vehicle (an app cab or a wheelchair-accessible cab, with its assumed
  * fare). An accessible cab is booked ahead: the wait counts once per trip. Returns a copy; totals are recomputed.
  */
-export function applyProfileTiming<T extends MultimodalRoute>(route: T, policy: ProfilePolicy): T {
+export function applyProfileTiming<T extends MultimodalRoute>(route: T, policy: TravelPolicy): T {
   let previousRide: string | null = null
   let booked = false
   const segments = route.segments.map((original) => {
@@ -251,7 +290,7 @@ export function applyProfileTiming<T extends MultimodalRoute>(route: T, policy: 
  * A list with a ride by road and nothing else is no choice, so the same ride in this rider's other vehicle follows it: an auto
  * for a wheelchair that folds, a roomier cab for a stroller. For heavy luggage always.
  */
-export function withSecondVehicle<T extends MultimodalRoute>(routes: T[], policy: ProfilePolicy, leaveAt: Date): T[] {
+export function withSecondVehicle<T extends MultimodalRoute>(routes: T[], policy: TravelPolicy, leaveAt: Date): T[] {
   const byRoad = (route: T) => coreSignature(route) === "auto-only"
   const at = routes.findIndex(byRoad)
   if (at < 0 || !(policy.bothVehicles || routes.every(byRoad))) return routes
@@ -281,7 +320,7 @@ export interface StationNeedVerdict {
 
 // Which reported problems matter for which station need (an unverified one ranks the route lower; an active one has
 // already switched the facility off in the record).
-const NEED_ISSUES: Record<ProfilePolicy["stationNeed"], string[]> = {
+const NEED_ISSUES: Record<StationNeed, string[]> = {
   step_free: ["lift_unavailable", "ramp_blocked", "entrance_blocked", "station_accessibility_issue"],
   lift: ["lift_unavailable", "entrance_blocked"],
   lift_or_escalator: ["lift_unavailable", "escalator_not_working", "stairs_issue"],
@@ -289,7 +328,7 @@ const NEED_ISSUES: Record<ProfilePolicy["stationNeed"], string[]> = {
 }
 
 /** " (lift out of service — reported by 2 riders, 20 min ago)" when a live report caused the failure. */
-function liveCause(station: CheckedAccessibilityStation, need: ProfilePolicy["stationNeed"]): string {
+function liveCause(station: CheckedAccessibilityStation, need: StationNeed): string {
   const issue = station.liveIssues?.find((i) => i.state === "active" && NEED_ISSUES[need].includes(i.issueType))
   if (!issue) return ""
   if (issue.simulated) return " (simulated outage for this demonstration)"
@@ -297,10 +336,12 @@ function liveCause(station: CheckedAccessibilityStation, need: ProfilePolicy["st
 }
 
 /** Checks every METRO station on the route against what this profile needs (bus stops have no lifts to check). */
-export function stationNeedVerdict(stations: CheckedAccessibilityStation[], policy: ProfilePolicy): StationNeedVerdict {
+export function stationNeedVerdict(stations: CheckedAccessibilityStation[], policy: Pick<TravelPolicy, "stationNeed" | "noun">): StationNeedVerdict {
+  const need = policy.stationNeed
+  if (!need) return { blocked: false, penalty: 0, facts: [] }
   let penalty = 0
   for (const station of stations) {
-    if (station.liveIssues?.some((i) => i.state === "unverified" && NEED_ISSUES[policy.stationNeed].includes(i.issueType))) penalty++
+    if (station.liveIssues?.some((i) => i.state === "unverified" && NEED_ISSUES[need].includes(i.issueType))) penalty++
   }
   const withLift: string[] = []
   for (const station of stations) {
@@ -309,15 +350,15 @@ export function stationNeedVerdict(stations: CheckedAccessibilityStation[], poli
     const escalator = station.hasEscalator
     const name = station.stationName
     if (lift === true) withLift.push(name.replace(/ Metro$/, ""))
-    if (policy.stationNeed === "step_free") {
+    if (need === "step_free") {
       if (lift === false || station.stepFreeEntrance === false || station.stepFreePlatform === false) {
         return { blocked: true, reason: `${name} has no step-free access (no lift, or steps at the entrance or platform)${liveCause(station, "step_free")} — not usable by ${policy.noun}.`, penalty, facts: [] }
       }
       if (lift == null || station.stepFreeEntrance == null || station.stepFreePlatform == null) penalty++
-    } else if (policy.stationNeed === "lift") {
+    } else if (need === "lift") {
       if (lift === false) return { blocked: true, reason: `${name} has no working lift${liveCause(station, "lift")}, and strollers should not ride escalators (metro and escalator-maker safety guidance).`, penalty, facts: [] }
       if (lift == null) penalty++
-    } else if (policy.stationNeed === "lift_or_escalator") {
+    } else if (need === "lift_or_escalator") {
       if (lift === false && escalator === false) return { blocked: true, reason: `${name} has stairs only (no working lift or escalator)${liveCause(station, "lift_or_escalator")} — avoided for ${policy.noun}.`, penalty, facts: [] }
       if (lift == null && escalator == null) penalty++
     } else {
@@ -361,25 +402,27 @@ export function seatLikelihood(route: MultimodalRoute, travelTime: Date): SeatLi
   return { likely: false }
 }
 
-/** Plain-language list of the rules this profile was planned with (shown as "How this profile was planned"; the order: describeOrder in optionRules.ts). */
-export function describePolicy(policy: ProfilePolicy): string[] {
+const STATION_RULE: Record<StationNeed, string> = {
+  step_free: "Every metro station must have a lift and step-free entrance and platform; unknown facilities rank lower.",
+  lift: "Every metro station must have a lift (strollers should not ride escalators).",
+  lift_or_escalator: "No stairs-only stations (a lift or an escalator is needed).",
+  lift_preferred: "Stations with a lift come first; escalator-only stations are a last resort.",
+}
+
+/** Plain-language list of the rules a rider was planned with (shown as "How this profile was planned"; the order: describeOrder in optionRules.ts). */
+export function describePolicy(policy: TravelPolicy): string[] {
   const vehicle = policy.firstLastMile === "accessible_cab"
     ? `First and last mile by wheelchair-accessible cab (assumed Rs ${ACCESSIBLE_CAB_FARE.base} + Rs ${ACCESSIBLE_CAB_FARE.perKm}/km, booked ~${ACCESSIBLE_CAB_FARE.bookingWaitMin} min ahead).`
     : policy.firstLastMile === "cab"
       ? `First and last mile by app cab${policy.cabFromM > 0 ? ` for legs over ${policy.cabFromM / 1000} km` : ""} (smoother than an auto) — assumed Rs ${CAB_FARE.base} + Rs ${CAB_FARE.perKm}/km.`
       : "First and last mile by auto when a walk would be too long." + (policy.bothVehicles ? ` A cab with more room for bags is always offered too (assumed Rs ${CAB_FARE.base} + Rs ${CAB_FARE.perKm}/km).` : "")
-  const station = {
-    step_free: "Every metro station must have a lift and step-free entrance and platform; unknown facilities rank lower.",
-    lift: "Every metro station must have a lift (strollers should not ride escalators).",
-    lift_or_escalator: "No stairs-only stations (a lift or an escalator is needed).",
-    lift_preferred: "Stations with a lift come first; escalator-only stations are a last resort.",
-  }[policy.stationNeed]
+  const pace = policy.walkSpeedMps === STANDARD_WALK_SPEED_MPS ? "" : `, timed at ${policy.walkSpeedMps} m/s (standard ${STANDARD_WALK_SPEED_MPS} m/s)`
   return [
-    `Walking at most ${policy.maxWalkLegM} m at a time and ${policy.maxWalkTotalM} m in total, timed at ${policy.walkSpeedMps} m/s (standard 1.3 m/s).`,
+    `Walking at most ${policy.maxWalkLegM} m at a time and ${policy.maxWalkTotalM} m in total${pace}.`,
     policy.bus === "never" ? "No buses." : "Buses only when they are not crowded (LOW).",
     policy.packedTrain === "never" ? "No packed (HIGH-crowd) trains." : "Packed (HIGH-crowd) trains only at the end of the list, with a warning.",
-    station,
-    `${policy.transferBufferMin} extra minutes at every change of vehicle or metro line.`,
+    ...(policy.stationNeed ? [STATION_RULE[policy.stationNeed]] : []),
+    ...(policy.transferBufferMin > 0 ? [`${policy.transferBufferMin} extra minutes at every change of vehicle or metro line.`] : []),
     ...(policy.prefersSeat ? ["Prefers boarding where a seat is likely (where the line starts, or where trains arrive less than 40% full)."] : []),
     vehicle,
     "Metro runs about 05:00-23:00; a door-to-door ride is always offered.",

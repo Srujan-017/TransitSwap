@@ -1,5 +1,5 @@
 process.env.WEATHER_SOURCE = "clear"
-import { OPTION_RULES, optionScore, pickOptions, routeKind, type Candidate, type RouteKind, type RoutingProfile } from "../services/optionRules"
+import { OPTION_RULES, describeOrder, explainPlace, optionScore, pickOptions, routeKind, type Candidate, type RouteKind, type RoutingProfile } from "../services/optionRules"
 import type { MultimodalMode, MultimodalRoute, RouteSegment } from "../types/multimodal"
 
 /**
@@ -49,6 +49,9 @@ function run() {
   assert(kinds(pick("wheelchair", option("metro", 75, 250), cab())) === "metro,road", "wheelchair: a cheaper metro 25 minutes slower than the cab is first")
   assert(kinds(pick("wheelchair", option("metro", 76, 250), cab())) === "road,metro", "at 26 minutes the cab is first")
   assert(kinds(pick("wheelchair", option("metro", 55, 450), cab())) === "road,metro", "a slower and dearer metro is never first, but stays on the list")
+  assert(kinds(pick("wheelchair", option("metro", 70, 380), cab())) === "metro,road", "20 minutes more for Rs 20 less: a rupee for every extra minute is enough")
+  assert(kinds(pick("wheelchair", option("metro", 70, 381), cab())) === "road,metro", "for Rs 19 less it is not worth it")
+  assert(/a rupee or more for every extra minute/.test(describeOrder(OPTION_RULES.wheelchair, false)), "and the rider is told so")
   assert(kinds(pick("wheelchair", option("metro", 45, 450), cab())) === "metro,road", "a quicker metro is first even when it costs more")
   assert(kinds(pick("luggage", option("metro", 30, 150), cab())) === "metro,road", "luggage: a metro 20 minutes quicker than the auto is first")
   assert(kinds(pick("luggage", option("metro", 31, 150), cab())) === "road,metro", "at 19 minutes the auto is first")
@@ -63,6 +66,31 @@ function run() {
   assert(kinds(pick("wheelchair", ride, { ...detour, roadMeters: 6_000 })) === "road,metro", "with 6.0 km by auto it stays")
   assert(kinds(pick("wheelchair", ride, { ...detour, fare: 190 })).includes("metro"), "a cheaper one stays")
   assert(kinds(pick("wheelchair", { ...ride, severeSpots: 1 }, detour)).includes("metro"), "and so does one that keeps out of a severe flood spot")
+
+  console.log("   For riders who can use anything, a route that needs an auto anyway has to be better in something...")
+  const byMetro = option("metro", 40, 60, { walkMeters: 300 }), busAndAuto = option("bus", 60, 160, { walkMeters: 300, roadMeters: 5_000 })
+  assert(kinds(pick("standard", byMetro, busAndAuto)) === "metro", "standard: a bus with an auto that the metro beats in everything goes")
+  assert(kinds(pick("standard", byMetro, { ...busAndAuto, walkMeters: 299 })).includes("bus"), "with less walking it stays")
+  assert(kinds(pick("standard", byMetro, { ...busAndAuto, roadMeters: 0 })).includes("bus"), "and so does a bus without an auto: it is another way to go")
+  assert(kinds(pick("senior", byMetro, busAndAuto)).includes("bus"), "for a senior the bus stays too")
+  const both = option("bus+metro", 60, 80, { walkMeters: 400 })
+  assert(kinds(pick("standard", byMetro, both)) === "metro", "a bus and a metro where the metro alone is better in everything: goes")
+  assert(kinds(pick("standard", { ...byMetro, roadMeters: 2_000 }, both)).includes("bus+metro"), "but not when the better one needs an auto")
+
+  console.log("   Why the first is first...")
+  const why = (profile: RoutingProfile, ...all: Candidate[]) => explainPlace(pick(profile, ...all), OPTION_RULES[profile], profile === "standard" ? "Standard" : profile)
+  assert(why("standard", option("bus", 48, 27, { crowd: ["HIGH"] }), option("metro", 43, 60), cab(43, 188)) === "Listed first because it is Rs 33 cheaper than the metro, for 5 min more.", why("standard", option("bus", 48, 27, { crowd: ["HIGH"] }), option("metro", 43, 60), cab(43, 188)))
+  assert(/route without an auto first when it takes at most 25 min longer/.test(why("standard", option("bus", 60, 40), cab(50, 60))), "standard: only an auto is quicker, so the rule itself is the reason")
+  assert(/quickest option, and it needs no auto/.test(why("standard", option("metro", 30, 60), cab(45, 200))), "standard: the quickest of all")
+  assert(why("wheelchair", option("metro", 60, 250), cab(50, 400)) === "Listed first because it is Rs 150 cheaper than the ride by road, for 10 min more.", why("wheelchair", option("metro", 60, 250), cab(50, 400)))
+  assert(why("wheelchair", option("metro", 60, 395), cab(50, 400)) === "Listed first because the metro saves only Rs 5 and takes 10 min longer.", why("wheelchair", option("metro", 60, 395), cab(50, 400)))
+  assert(why("comfort", option("metro", 33, 181, { changes: 2, roadMeters: 1_400, walkMeters: 0 }), option("metro", 33, 96, { changes: 1, roadMeters: 200, walkMeters: 146 }), cab(56, 335)).includes("Rs 239 cheaper"), "comfort: a two-minute walk instead of getting off early for a cab of Rs 85")
+
+  console.log("   A bus for a trip that is a short walk...")
+  const nearby = option("walk", 3, 0, { walkMeters: 200 })
+  assert(kinds(pick("standard", nearby, option("bus", 12, 10, { walkMeters: 120 }))) === "walk", "200 m: no bus")
+  assert(kinds(pick("standard", nearby, option("metro", 15, 130, { walkMeters: 0, roadMeters: 900 }))) === "walk", "and no auto to a station")
+  assert(kinds(pick("standard", option("walk", 15, 0, { walkMeters: 1_100 }), option("bus", 19, 10, { walkMeters: 700 }))) === "walk,bus", "a bus that spares 400 m of walking is offered")
 
   console.log("4️⃣ How full the train is...")
   const full = (percent: number, seatLikely = false) => option("metro", 40, 100, { fullest: percent, seatLikely, crowd: [percent >= 74 ? "HIGH" : percent >= 40 ? "MEDIUM" : "LOW"] })
@@ -80,6 +108,24 @@ function run() {
   assert(fares.map((c) => c.fare).join() === "30,35", `cheapest: a dearer route is listed only when it saves 5 minutes (${fares.map((c) => c.fare)})`)
   const speeds = pick("fastest", option("road", 34.3, 290), option("metro", 34.4, 35), option("bus", 60, 20))
   assert(speeds.map((c) => c.fare).join() === "35,290,20", `fastest: by minutes, and in the same minute by fare (${speeds.map((c) => c.fare)})`)
+  // One trip as the planner finds it: the same metro ride with an auto at both ends, at one end and on foot; the metro from
+  // another station; the bus; and the ride by road.
+  const trip = [
+    option("metro", 38, 132, { stops: "SB", roadMeters: 700, walkMeters: 0 }), option("metro", 40, 96, { stops: "SB", roadMeters: 400, walkMeters: 264 }),
+    option("metro", 44.4, 60, { stops: "SB", walkMeters: 646 }), option("metro", 45, 124, { stops: "BTM", roadMeters: 3_600, walkMeters: 0 }),
+    option("bus", 48.6, 27, { walkMeters: 866 }), option("road", 46, 203, { roadMeters: 11_300, walkMeters: 0 }),
+  ]
+  const fareOf = (list: Candidate[]) => list.map((c) => c.fare).join()
+  assert(fareOf(pick("fastest", ...trip)) === "132,96,60,203", `fastest: every further option is cheaper than the one before, and the ride by road is always there (${fareOf(pick("fastest", ...trip))})`)
+  assert(fareOf(pick("cheapest", ...trip)) === "27,60,132", `cheapest: every further option saves 5 of the minutes the cards show (${fareOf(pick("cheapest", ...trip))})`)
+  assert(pick("standard", ...trip).length === 6, `standard: an auto or a walk to the same train is a choice of its own (${fareOf(pick("standard", ...trip))})`)
+  assert(pick("senior", ...trip).filter((c) => c.route.segments[0].from.name.startsWith("SB")).length === 1, "for a senior, who sees four options, it is one")
+  assert(fareOf(pick("cheapest", option("bus", 108, 55), option("bus+metro", 60, 58), option("metro", 35, 60))) === "55,60", "cheapest: no step that Rs 2 more would make far better")
+  assert(fareOf(pick("fastest", option("metro", 40, 60), option("bus", 200, 20))) === "60", "fastest: nothing far slower, however cheap")
+  const wetTrain = option("metro", 30, 100, { severeSpots: 2 }), dryTrain = option("metro", 40, 120), wetBus = option("bus", 60, 20, { severeSpots: 2 })
+  assert(fareOf(pick("fastest", wetTrain, dryTrain, wetBus)) === "100,120,20", `fastest: in rain, the quickest way past the fewest flooding spots is listed too (${fareOf(pick("fastest", wetTrain, dryTrain, wetBus))})`)
+  assert(fareOf(pick("cheapest", wetBus, option("metro", 58, 45), option("metro", 57, 90))) === "20,45", "and so is the cheapest one")
+  assert(fareOf(pick("fastest", { ...wetTrain, severeSpots: 0 }, dryTrain)) === "100", "in dry weather a slower and dearer one is not")
   assert(kinds(pick("standard", option("bus", 74, 20), option("road", 49, 400))) === "bus,road", "standard: a route without an auto within 25 minutes of the quickest is first")
   assert(kinds(pick("standard", option("bus", 90, 20), option("metro", 60, 150, { roadMeters: 4_000 }), option("road", 49, 400))) === "metro,bus,road", "beyond that, the usual rule")
   const many = Array.from({ length: 14 }, (_, i) => option("metro", 40 + i, 60 - i))

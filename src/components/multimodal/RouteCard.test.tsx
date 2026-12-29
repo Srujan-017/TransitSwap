@@ -85,6 +85,22 @@ describe("RouteCard bus leg", () => {
     }
   })
 
+  it("says on another option what it costs and saves, also for a screen reader", () => {
+    render(<RouteCard variant="compact" route={route(true)} tradeOff={{ extraFare: 5, savedMinutes: 52 }} selected={false} onSelect={() => {}} index={1} />)
+    expect(screen.getByText("₹5 more saves 52 min")).toBeInTheDocument()
+    expect(screen.getByRole("button").getAttribute("aria-label")).toContain("₹5 more saves 52 min.")
+  })
+
+  it("tells a rider with heavy bags what the metro lets them carry, where to buy a ticket for more and whose rule it is", () => {
+    const { rerender } = render(<RouteCard variant="hero" route={{ ...route(true), bagRule: true }} selected onSelect={() => {}} index={0} />)
+    expect(screen.getByText("One bag per person, up to 60 × 45 × 25 cm, travels free on the metro. For a bigger or second bag, buy a ₹30 luggage ticket at the station's Customer Care Centre (BMRCL rule).")).toBeInTheDocument()
+    rerender(<RouteCard variant="compact" route={{ ...route(true), bagRule: true }} selected={false} onSelect={() => {}} index={1} />)
+    expect(screen.getByText("One bag up to 60 × 45 × 25 cm is free; more needs a ₹30 ticket.")).toBeInTheDocument()
+    expect(screen.getByRole("button").getAttribute("aria-label")).toContain("One bag up to 60 × 45 × 25 cm is free; more needs a ₹30 ticket.")
+    rerender(<RouteCard variant="hero" route={route(true)} selected onSelect={() => {}} index={0} />)
+    expect(screen.queryByText(/60 × 45 × 25/)).toBeNull()
+  })
+
   it("shows nothing bus-specific for a route without a bus", () => {
     const r = route(true)
     r.segments = r.segments.filter((s) => s.mode !== "bus")

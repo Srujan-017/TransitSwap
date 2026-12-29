@@ -41,6 +41,12 @@ describe("CreditsPage", () => {
     }
   })
 
+  it("names the source of the metro's rule for bags", () => {
+    setup()
+    expect(screen.getByRole("link", { name: /BMRCL fare rules/ })).toHaveAttribute("href", "https://english.bmrc.co.in/fare-rules/")
+    expect(screen.getByText(/60 × 45 × 25 cm/)).toBeInTheDocument()
+  })
+
   it("also credits the maps, weather, icons and fonts", () => {
     setup()
     expect(screen.getByText(/OpenStreetMap contributors/)).toBeInTheDocument()

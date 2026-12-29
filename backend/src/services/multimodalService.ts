@@ -278,8 +278,9 @@ let roadBudgetMs = 8000
 const SNAP_BUDGET_MS = 4000
 // How long the routes about to be shown may wait for a second try at legs that are still estimates.
 export const REFINE_BUDGET_MS = 3000
-// Real distances can bring other options to the top, whose legs may be estimates too: look at most this many times.
-export const REFINE_MAX_ROUNDS = 4
+// Real distances can bring other options to the top, whose legs may be estimates too: look at most this many times. (The time
+// above is the real limit; five rounds is the most any trip needed when every first request failed.)
+export const REFINE_MAX_ROUNDS = 8
 export function setRoadBudgetForTesting(ms: number | null): void {
   roadBudgetMs = ms ?? 8000
 }
@@ -986,6 +987,15 @@ function calculateTransferCount(segments: RouteSegment[]): number {
   return transfers
 }
 
+const ROUTE_LABELS: Record<RouteLabel, { display: string; color: string }> = {
+  // Darkened (completion-phase 4) so the white label text meets WCAG AA contrast (4.5:1).
+  FASTEST: { display: "Fastest", color: "#0369a1" },
+  CHEAPEST: { display: "Lowest Cost", color: "#15803d" },
+  MIN_WALKING: { display: "Least Walking", color: "#9333ea" },
+  BALANCED: { display: "Balanced", color: "#c2410c" },
+}
+const labelled = (label: RouteLabel) => ({ label, labelDisplay: ROUTE_LABELS[label].display, labelColor: ROUTE_LABELS[label].color })
+
 function buildRoute(segments: RouteSegment[], label: RouteLabel): MultimodalRoute {
   const totalDistanceMeters = segments.reduce((s, seg) => s + seg.distanceMeters, 0)
   const totalDurationSeconds = segments.reduce((s, seg) => s + seg.durationSeconds, 0)
@@ -1004,19 +1014,9 @@ function buildRoute(segments: RouteSegment[], label: RouteLabel): MultimodalRout
   }
   const modeSummary = segments.map((s) => `${modeEmojis[s.mode]} ${modeLabels[s.mode]}`).join(" → ")
 
-  const labelMap: Record<RouteLabel, { display: string; color: string }> = {
-    // Darkened (completion-phase 4) so the white label text meets WCAG AA contrast (4.5:1).
-    FASTEST: { display: "Fastest", color: "#0369a1" },
-    CHEAPEST: { display: "Lowest Cost", color: "#15803d" },
-    MIN_WALKING: { display: "Least Walking", color: "#9333ea" },
-    BALANCED: { display: "Balanced", color: "#c2410c" },
-  }
-
   return {
     id: crypto.randomUUID(),
-    label,
-    labelDisplay: labelMap[label].display,
-    labelColor: labelMap[label].color,
+    ...labelled(label),
     segments,
     totalDistanceMeters,
     totalDurationSeconds,
@@ -1757,6 +1757,23 @@ function compareCandidates(a: CandidateMetrics, b: CandidateMetrics): number {
   return a.dur - b.dur || a.fare - b.fare || a.walking - b.walking || a.signature.localeCompare(b.signature)
 }
 
+/** What each option is best at, in the order given: one is the fastest, one the cheapest, one has the least walking; the others are balanced. */
+function labelsOf(options: Array<Pick<CandidateMetrics, "dur" | "fare" | "walking">>): RouteLabel[] {
+  const labels = options.map((): RouteLabel => "BALANCED")
+  if (options.length < 2) return labels
+  const give = (label: RouteLabel, value: (option: (typeof options)[number]) => number) => {
+    const least = Math.min(...options.map(value))
+    const index = options.findIndex((option, i) => labels[i] === "BALANCED" && value(option) === least)
+    if (index >= 0) labels[index] = label
+  }
+  give("FASTEST", (option) => option.dur)
+  give("CHEAPEST", (option) => option.fare)
+  give("MIN_WALKING", (option) => option.walking)
+  return labels
+}
+
+const LABEL_ORDER: RouteLabel[] = ["FASTEST", "CHEAPEST", "MIN_WALKING", "BALANCED"]
+
 function assignLabels(candidates: RouteSegment[][]): { segments: RouteSegment[]; label: RouteLabel }[] {
   if (candidates.length === 0) return []
 
@@ -1768,30 +1785,10 @@ function assignLabels(candidates: RouteSegment[][]): { segments: RouteSegment[];
     walking: segs.filter((s) => s.mode === "walking").reduce((s, seg) => s + seg.distanceMeters, 0),
   })).sort(compareCandidates)
 
-  if (scored.length === 1) return [{ segments: scored[0].segs, label: "BALANCED" }]
-
-  const minDur = Math.min(...scored.map((s) => s.dur))
-  const minFare = Math.min(...scored.map((s) => s.fare))
-  const minWalking = Math.min(...scored.map((s) => s.walking))
-  const used = new Set<number>()
-  const result: { segments: RouteSegment[]; label: RouteLabel }[] = []
-
-  function pick(label: RouteLabel, predicate: (candidate: CandidateMetrics) => boolean) {
-    const index = scored.findIndex((candidate, i) => !used.has(i) && predicate(candidate))
-    if (index === -1) return
-    used.add(index)
-    result.push({ segments: scored[index].segs, label })
-  }
-
-  pick("FASTEST", (candidate) => candidate.dur === minDur)
-  pick("CHEAPEST", (candidate) => candidate.fare === minFare)
-  pick("MIN_WALKING", (candidate) => candidate.walking === minWalking)
-
-  scored.forEach((candidate, index) => {
-    if (!used.has(index)) result.push({ segments: candidate.segs, label: "BALANCED" })
-  })
-
-  return result
+  const labels = labelsOf(scored)
+  return scored
+    .map((candidate, i) => ({ segments: candidate.segs, label: labels[i] }))
+    .sort((a, b) => LABEL_ORDER.indexOf(a.label) - LABEL_ORDER.indexOf(b.label))
 }
 
 // ── Feature-upgrade phase 3 — autos for the first and last mile ──────────────
@@ -2122,6 +2119,12 @@ export const multimodalService = {
       const segments = withLearntLegs(route.segments, learnt)
       return segments === route.segments ? route : { ...attachBoardingEstimates(buildRoute(segments, "BALANCED"), departureDate), id: route.id }
     })
+  },
+
+  /** Labels the options of a list chosen from a pool by what each is best at. The order stays. */
+  labelOptions<T extends MultimodalRoute>(routes: T[], fareOf: (route: T) => number = (route) => route.totalFare): T[] {
+    const labels = labelsOf(routes.map((route) => ({ dur: route.totalDurationSeconds, fare: fareOf(route), walking: route.totalWalkingMeters })))
+    return routes.map((route, i) => ({ ...route, ...labelled(labels[i]) }))
   },
 
   /** Gives the legs of routes about to be shown their real path and directions. Times, distances and fares stay as they are. */

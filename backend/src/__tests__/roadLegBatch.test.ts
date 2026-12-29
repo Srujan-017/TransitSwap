@@ -61,7 +61,10 @@ const digest = (plan: Awaited<ReturnType<typeof planTrip>>) => plan.rankedRoutes
   legs: r.segments.map((s) => `${s.mode} ${s.from.name} > ${s.to.name} ${Math.round(s.distanceMeters)} m ${s.estimated ? "est" : ""}`),
   minutes: Math.round(r.totalDurationSeconds / 60), fare: r.totalFare, floods: (r.floodWarnings ?? []).map((f) => f.spotId).join(),
 }))
-const roadLegs = (plan: Awaited<ReturnType<typeof planTrip>>) => plan.rankedRoutes.flatMap((r) => r.segments).filter((s) => s.mode === "walking" || s.mode === "auto")
+const legsOf = (routes: Awaited<ReturnType<typeof planTrip>>["rankedRoutes"]) => routes.flatMap((r) => r.segments).filter((s) => s.mode === "walking" || s.mode === "auto")
+/** The map draws the first four routes at once; the others get their paths when they are opened. */
+const roadLegs = (plan: Awaited<ReturnType<typeof planTrip>>) => legsOf(plan.rankedRoutes.slice(0, 4))
+const laterLegs = (plan: Awaited<ReturnType<typeof planTrip>>) => legsOf(plan.rankedRoutes.slice(4))
 
 async function run() {
   console.log("🧪 Running road-leg batching tests...\n")
@@ -72,7 +75,7 @@ async function run() {
   }
 
   console.log("1️⃣ The same answers, from far fewer requests...")
-  let tables = 0, paths = 0, single = 0
+  let tables = 0, paths = 0, single = 0, later = 0
   for (const weather of ["clear", "heavy_rain"] as const) {
     for (const profile of ["standard", "fastest", "wheelchair", "senior"] as const) {
       for (const trip of trips) {
@@ -84,6 +87,8 @@ async function run() {
         assert(JSON.stringify(before && digest(before)) === JSON.stringify(after && digest(after)), `${name}: the same routes, times, fares and flood warnings`)
         if (!after) continue
         assert(roadLegs(after).every((s) => s.geometry.coordinates.length > 2 && (s.steps?.length ?? 0) > 0 && !s.undrawn), `${name}: every leg shown has its real path and directions`)
+        assert(laterLegs(after).every((s) => s.undrawn || s.geometry.coordinates.length > 2), `${name}: a leg after the fourth route is marked as not drawn yet, or drawn`)
+        later += laterLegs(after).filter((s) => s.undrawn).length
         if (weather === "clear") {
           assert(batch.asked.paths <= new Set(roadLegs(after).map((s) => `${s.mode}${s.from.latitude},${s.from.longitude},${s.to.latitude},${s.to.longitude}`)).size, `${name}: paths are asked only for legs that are shown (${batch.asked.paths})`)
           tables += batch.asked.tables; paths += batch.asked.paths; single += one.asked.paths
@@ -93,6 +98,7 @@ async function run() {
   }
   const searches = trips.length * 4
   console.log(`   per search: ${(tables / searches).toFixed(1)} tables + ${(paths / searches).toFixed(1)} paths, instead of ${(single / searches).toFixed(1)} separate requests`)
+  assert(later > 0, `some lists are longer than four routes, and those legs wait until they are opened (${later})`)
   assert((tables + paths) * 2 <= single, "at most half as many requests as before")
   assert(tables / searches <= 2.5, `the legs are asked for together, not in waves: about one table for walking and one for driving (${(tables / searches).toFixed(1)})`)
 
@@ -104,7 +110,9 @@ async function run() {
 
   const safe = router({ measure: "works" })
   setMultimodalRoadLegProviderForTesting(safe.provider)
-  const far = { origin: { name: "Don Bosco Institute of Technology", latitude: 12.88226, longitude: 77.44494 }, destination: { name: "Majestic", latitude: 12.9767, longitude: 77.5713 }, departureTime: "2026-12-28T08:45", profile: "standard" as const, weather: "clear" as const }
+  // A bus that comes only every now and then: waiting for the next one is no answer, so there is another route to look at.
+  const { origin: canara, destination: marathahalli } = EVALUATION_SCENARIOS.find((s) => s.origin.name.startsWith("Near Koramangala Canar"))!
+  const far = { origin: canara, destination: marathahalli, departureTime: "2026-12-28T08:45", profile: "standard" as const, weather: "clear" as const }
   const byBus = (await multimodalService.generateRoutes(far, { pool: true })).find((r) => r.segments.filter((s) => s.mode === "bus").length === 1)!
   const report = await checkFailSafe({
     ...far,

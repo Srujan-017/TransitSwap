@@ -116,6 +116,8 @@ export interface MultimodalRoute {
   sameRideBy?: NonNullable<RouteSegment["vehicle"]>
   /** That ride was by accessible cab: this one needs a wheelchair that folds and a rider who can move to a seat. */
   onlyIfWheelchairFolds?: true
+  /** This route takes the metro and there are heavy bags: the screen says what BMRCL allows on board. */
+  bagRule?: true
   profileInsights?: ProfileInsights
   label: RouteLabel
   labelDisplay: string

@@ -257,8 +257,10 @@ export interface EnrichedRoute extends MultimodalRoute {
   scoreBreakdown?: ScoreContribution[]
   /** Rank this route would have under the profile's default weights (no personal history). */
   defaultRank?: number
-  /** On the first route: in plain words, why it beat the second for this rider. */
+  /** On the first route: in plain words, why it is first for this rider. */
   whyFirst?: string[]
+  /** On every other route, against the first: what more it costs (Rs) and how many minutes it saves; below zero the other way round. */
+  tradeOff?: { extraFare: number; savedMinutes: number }
   weatherImpact?: WeatherImpact
   accessibility?: AccessibilityEvaluation
   crowd?: RouteCrowdSummary

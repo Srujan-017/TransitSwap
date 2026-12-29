@@ -61,6 +61,7 @@ const ALL_ENTRIES = [
   "src/__tests__/busCrowdAnswer.test.ts",
   "src/__tests__/optionRules.test.ts",
   "src/__tests__/profileOptions.test.ts",
+  "src/__tests__/generalProfiles.test.ts",
   "src/__tests__/busNetwork.test.ts",
   "src/__tests__/weatherRules.test.ts",
   "src/__tests__/raptor.test.ts",

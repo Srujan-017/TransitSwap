@@ -1,4 +1,4 @@
-import { ACCESSIBLE_CAB_FARE, CAB_FARE, PROFILE_POLICIES, isPolicyProfile, withFoldingWheelchair, type PolicyProfile, type ProfilePolicy } from "./profilePolicy"
+import { ACCESSIBLE_CAB_FARE, CAB_FARE, PROFILE_POLICIES, isPolicyProfile, withFoldingWheelchair, type PolicyProfile, type ProfilePolicy, type StationNeed } from "./profilePolicy"
 import type { MultimodalRoute } from "../types/multimodal"
 
 /**
@@ -35,7 +35,7 @@ export const TRAVELLER_NOUN: Record<string, string> = {
   reduced_mobility: "the traveller with reduced mobility",
 }
 
-const NEED_STRICTNESS: Record<ProfilePolicy["stationNeed"], number> = { lift_or_escalator: 0, lift_preferred: 1, lift: 2, step_free: 3 }
+const NEED_STRICTNESS: Record<StationNeed, number> = { lift_or_escalator: 0, lift_preferred: 1, lift: 2, step_free: 3 }
 const VEHICLE_RANK: Record<ProfilePolicy["firstLastMile"], number> = { auto: 0, cab: 1, accessible_cab: 2 }
 // The usual vehicle decides; between equals, the member with the more capable second vehicle (a wheelchair that folds).
 const vehicleStrictness = (p: ProfilePolicy) => VEHICLE_RANK[p.firstLastMile] * 3 + VEHICLE_RANK[p.secondVehicle]
@@ -132,7 +132,7 @@ export function mergePolicies(travellersInput: Traveller[], { wheelchairFolds = 
     lift: "A working lift at every metro station (no escalators with a stroller)",
     lift_preferred: "Stations with a lift first",
     lift_or_escalator: "No stairs-only stations",
-  }[policy.stationNeed]
+  }[strictNeed.stationNeed]
   const rules: GroupRule[] = [
     { rule: `Walks of at most ${maxWalkLegM} m at a time, ${maxWalkTotalM} m in all`, for: whoHas((p) => p.maxWalkLegM === maxWalkLegM) },
     { rule: `Walking times at ${walkSpeedMps} m/s, the group's slowest pace`, for: whoHas((p) => p.walkSpeedMps === walkSpeedMps) },

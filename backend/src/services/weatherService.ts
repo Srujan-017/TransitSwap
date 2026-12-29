@@ -232,7 +232,7 @@ export function assessWeather(weather: WeatherData | null | undefined): WeatherA
     bad: true,
     kind,
     headline: labels[kind],
-    rule: `Walks over ${BAD_WEATHER_MAX_WALK_M} m are replaced by an auto, and routes with less walking come first.`,
+    rule: `Walks over ${BAD_WEATHER_MAX_WALK_M} m are replaced by an auto or a cab.`,
   }
 }
 

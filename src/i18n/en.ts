@@ -140,6 +140,13 @@ export const en = {
   "card.sameByAuto": "Same ride by auto: open at the sides.",
   "card.sameByCab": "Same ride by cab: closed, and with more room for bags.",
   "card.sameByAccessibleCab": "Same ride by accessible cab: booked about 15 minutes ahead.",
+  "card.bagRule": "One bag per person, up to 60 × 45 × 25 cm, travels free on the metro. For a bigger or second bag, buy a ₹30 luggage ticket at the station's Customer Care Centre (BMRCL rule).",
+  "card.bagRuleShort": "One bag up to 60 × 45 × 25 cm is free; more needs a ₹30 ticket.",
+  "trade.saves": "₹{fare} more saves {min} min",
+  "trade.sameFare": "Same fare",
+  "trade.sameTime": "same time",
+  "trade.quicker": "{n} min quicker",
+  "trade.longer": "{n} min longer",
 
   // ── Companions ──
   "with.senior": "Senior",

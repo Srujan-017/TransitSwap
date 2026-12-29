@@ -52,6 +52,24 @@ describe("Why there is no metro", () => {
   })
 })
 
+describe("What the other options cost and save", () => {
+  const routes = [
+    makeRoute("a", { totalFare: 30, totalDurationSeconds: 78 * 60 }),
+    makeRoute("b", { totalFare: 35, totalDurationSeconds: 26 * 60, tradeOff: { extraFare: 5, savedMinutes: 52 } }),
+    makeRoute("c", { totalFare: 117, totalDurationSeconds: 18 * 60, tradeOff: { extraFare: 87, savedMinutes: 60 } }),
+  ]
+  const rows = () => within(screen.getByRole("region", { name: /Other options/ })).getAllByRole("button").map((row) => row.getAttribute("aria-label"))
+
+  it("compares every other option with the route on top", () => {
+    const { rerender } = renderResults(routes)
+    expect(rows()[0]).toContain("₹5 more saves 52 min")
+    expect(rows()[1]).toContain("₹87 more saves 60 min")
+    rerender(<MultimodalResults routes={routes} selectedIndex={1} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} />)
+    expect(rows()[0]).toContain("₹5 less, 52 min longer")
+    expect(rows()[1]).toContain("₹82 more saves 8 min")
+  })
+})
+
 describe("RouteCard", () => {
   it("leads with how long it takes, and says when you arrive only once a departure time is known", () => {
     const { rerender } = render(<RouteCard route={makeRoute("a")} selected={false} onSelect={() => {}} index={0} />)

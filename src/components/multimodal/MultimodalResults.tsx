@@ -21,6 +21,7 @@ import type { FailSafeCheck } from "../../hooks/useFailSafe"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
+import { tradeOffAgainst } from "../../utils/tradeOff"
 import { useT } from "../../i18n/I18nProvider"
 
 interface Props {
@@ -354,7 +355,7 @@ export default function MultimodalResults({
             {t("res.otherOptions", { n: others.length })}
           </h2>
           {others.map(({ route, i }) => (
-            <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} failSafe={reportOf(route.id)} />
+            <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} failSafe={reportOf(route.id)} tradeOff={tradeOffAgainst(route, selected)} />
           ))}
         </section>
       )}

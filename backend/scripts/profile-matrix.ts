@@ -4,7 +4,7 @@
 // with an offline road model so it is fast and repeatable. Each result is checked against the
 // travel rules for that profile by a checker written independently of the policy code.
 //
-// Run:  cd backend && npx ts-node --transpile-only scripts/profile-matrix.ts [out.json] [--weather rain|heavy_rain|heat|clear]
+// Run:  cd backend && npx ts-node --transpile-only scripts/profile-matrix.ts [out.json] [--weather rain|heavy_rain|heat|clear] [--profiles standard,comfort]
 // With a bad-weather option every profile (standard included) must also have no walk over 300 m.
 // Exit code 1 if any served route breaks a rule or any trip is left without an answer.
 
@@ -57,19 +57,29 @@ export const TIMES = [
   { id: "weekday 23:30", at: "2026-11-16T23:30" }, // the metro has stopped
   { id: "saturday 11:00", at: "2026-11-14T11:00" },
 ]
-export const PROFILES = ["wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility", "standard"] as const
+export const PROFILES = ["wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility", "comfort", "standard", "fastest", "cheapest"] as const
 
 // ── Independent rule checker (the rules exactly as the rider stated them) ─────
 // packed: a HIGH-crowd train is never offered, offered only after everything else, or treated like any other.
 // most: how many options at most. In rain one more, because a metro route is then always kept on the list.
-interface Limits { maxWalkTotal: number; maxWalkLeg: number; bus: "never" | "lowCrowd" | "any"; packed: "never" | "last" | "any"; most: number }
-const RULES: Record<string, Limits> = {
+// least: a real choice for everyone whose rules leave more than one way; "fastest" and "cheapest" may have a single answer.
+interface Limits { maxWalkTotal: number; maxWalkLeg: number; bus: "never" | "lowCrowd" | "any"; packed: "never" | "last" | "any"; most: number; least: number }
+const ACCESSIBILITY_RULES: Record<string, Omit<Limits, "least">> = {
   wheelchair: { maxWalkTotal: 300, maxWalkLeg: 150, bus: "never", packed: "last", most: 4 },
   senior: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "lowCrowd", packed: "last", most: 4 },
   pregnant: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "never", packed: "never", most: 3 },
   stroller: { maxWalkTotal: 500, maxWalkLeg: 300, bus: "never", packed: "never", most: 3 },
   luggage: { maxWalkTotal: 300, maxWalkLeg: 150, bus: "never", packed: "never", most: 3 },
   reduced_mobility: { maxWalkTotal: 300, maxWalkLeg: 200, bus: "lowCrowd", packed: "last", most: 4 },
+}
+const RAINING = process.argv.includes("rain") || process.argv.includes("heavy_rain")
+const EVERYTHING = { maxWalkTotal: Infinity, maxWalkLeg: Infinity, bus: "any", packed: "any" } as const
+const RULES: Record<string, Limits> = {
+  ...Object.fromEntries(Object.entries(ACCESSIBILITY_RULES).map(([profile, rule]) => [profile, { ...rule, least: 2 }])),
+  comfort: { maxWalkTotal: RAINING ? 200 : 300, maxWalkLeg: RAINING ? 100 : 150, bus: "lowCrowd", packed: "last", most: 4, least: 1 },
+  standard: { ...EVERYTHING, most: 10, least: 2 },
+  fastest: { ...EVERYTHING, most: 4, least: 1 },
+  cheapest: { ...EVERYTHING, most: 4, least: 1 },
 }
 const hasPackedTrain = (route: { crowd?: { legs?: Array<{ mode: string; level?: string }> } }) => route.crowd?.legs?.some((leg) => leg.mode === "metro" && leg.level === "HIGH") ?? false
 
@@ -93,11 +103,10 @@ export function checkIntegrity(route: MultimodalRoute, from: { latitude: number;
 }
 
 export function checkRoute(route: MultimodalRoute & { crowd?: { legs?: Array<{ segmentId: string; mode: string; level?: string }> } }, profile: string, departureAt?: string): string[] {
-  const rule = RULES[profile] ?? (BAD_WEATHER ? { maxWalkTotal: Infinity, maxWalkLeg: Infinity, bus: "any" as const, packed: "any" as const, most: Infinity } : undefined)
-  if (!rule) return []
+  const rule = RULES[profile]
   const problems: string[] = []
-  // The metro runs about 05:00-23:00: no accessibility profile is sent onto it outside those hours.
-  if (RULES[profile] && departureAt) {
+  // The metro runs about 05:00-23:00: nobody is sent onto it outside those hours.
+  if (departureAt) {
     let elapsed = 0
     for (const seg of route.segments) {
       if (seg.mode === "metro") {
@@ -122,17 +131,45 @@ export function checkRoute(route: MultimodalRoute & { crowd?: { legs?: Array<{ s
     }
   }
   if (rule.packed === "never" && hasPackedTrain(route)) problems.push("HIGH-crowd metro leg")
+  // An auto is open at the sides: in rain a comfortable trip uses cabs only.
+  if (profile === "comfort" && RAINING && route.segments.some((s) => s.mode === "auto" && s.vehicle !== "cab")) problems.push("an auto in the rain")
   return problems
 }
 
 /** What must hold for the whole list: a real choice, not too long, and packed trains after everything else. */
-export function checkList(routes: Array<{ crowd?: { legs?: Array<{ mode: string; level?: string }> } }>, profile: string): string[] {
+type Listed = Pick<MultimodalRoute, "segments" | "totalDurationSeconds" | "totalFare" | "floodWarnings"> & { crowd?: { legs?: Array<{ mode: string; level?: string }> } }
+export function checkList(routes: Listed[], profile: string): string[] {
   const rule = RULES[profile]
-  if (!rule) return []
   const problems: string[] = []
+  const minutes = routes.map((route) => Math.round(route.totalDurationSeconds / 60))
+  const modesOf = (route: Listed) => new Set(route.segments.map((s) => s.mode))
   const most = rule.most + (BAD_WEATHER ? 1 : 0)
   if (routes.length > most) problems.push(`${routes.length} options (at most ${most})`)
-  if (routes.length < 2) problems.push("no choice: a single option")
+  if (routes.length < rule.least) problems.push("no choice: a single option")
+  // What each of the others promises, checked on the numbers a rider sees.
+  // (In rain two more reasons to be listed: a metro route is always kept, and so is the way past the fewest flooding spots.)
+  const severe = (route: Listed) => new Set((route.floodWarnings ?? []).filter((spot) => spot.severity === "severe").map((spot) => spot.spotId)).size
+  const forTheRain = (route: Listed) => RAINING && (modesOf(route).has("metro") || severe(route) < severe(routes[0]))
+  if (profile === "fastest") {
+    if (minutes[0] > Math.min(...minutes)) problems.push(`the first takes ${minutes[0]} min, another ${Math.min(...minutes)}`)
+    const steps = routes.filter((route, i) => i === 0 || (!forTheRain(route) && [...modesOf(route)].some((mode) => mode !== "auto" && mode !== "walking")))
+    if (steps.some((route, i) => i > 0 && route.totalFare > steps[i - 1].totalFare - 9)) problems.push("a slower option that is no cheaper")
+  }
+  if (profile === "cheapest") {
+    const lowest = Math.min(...routes.map((route) => route.totalFare))
+    if (routes[0].totalFare > lowest) problems.push(`the first costs Rs ${routes[0].totalFare}, another Rs ${lowest}`)
+    const others = routes.slice(1).filter((route) => !forTheRain(route))
+    if (others.some((route) => Math.round(route.totalDurationSeconds / 60) > minutes[0] - 4)) problems.push("a dearer option that saves no time")
+  }
+  if (profile === "standard") {
+    const quickOnFoot = routes.some((route) => !modesOf(route).has("auto") && route.totalDurationSeconds <= Math.min(...routes.map((r) => r.totalDurationSeconds)) + 25 * 60)
+    if (quickOnFoot && modesOf(routes[0]).has("auto") && !BAD_WEATHER) problems.push("an auto first, although a route without one is close behind")
+  }
+  if (profile === "comfort" && modesOf(routes[0]).has("bus") && !modesOf(routes[0]).has("metro")) problems.push("a bus first")
+  if (profile === "luggage") {
+    const byRoad = routes.filter((route) => [...modesOf(route)].every((mode) => mode === "auto"))
+    if (byRoad.length < 2) problems.push("not both the auto and the cab")
+  }
   const packed = routes.map(hasPackedTrain)
   // In rain, staying clear of flooded roads comes before standing in a full train.
   if (rule.packed === "last" && !BAD_WEATHER && packed.includes(true) && packed.indexOf(true) < packed.lastIndexOf(false)) problems.push("a packed train before a quieter option")
@@ -163,7 +200,9 @@ function summarise(route: MultimodalRoute & { crowd?: { level?: string } }) {
 
 async function main() {
   const cells: Cell[] = []
-  for (const profile of PROFILES) {
+  const only = process.argv.includes("--profiles") ? process.argv[process.argv.indexOf("--profiles") + 1].split(",") : undefined
+  const profiles = PROFILES.filter((profile) => !only || only.includes(profile))
+  for (const profile of profiles) {
     for (const trip of TRIPS) {
       for (const time of TIMES) {
         const cell: Cell = { profile, trip: trip.id, time: time.id, outcome: "served", routes: 0, excluded: 0, violations: [] }
@@ -207,13 +246,14 @@ async function main() {
 
   console.log("\nprofile            served  no-route  rule-breaking best route")
   let bad = 0
-  for (const profile of PROFILES) {
+  for (const profile of profiles) {
     const rows = cells.filter((c) => c.profile === profile)
     const served = rows.filter((c) => c.outcome === "served").length
     const none = rows.filter((c) => c.outcome !== "served").length
     const broken = rows.filter((c) => c.violations.length > 0).length
     bad += none + broken
     console.log(`${profile.padEnd(18)} ${String(served).padStart(3)}/${rows.length}   ${String(none).padStart(5)}      ${String(broken).padStart(5)}`)
+    for (const cell of rows.filter((c) => c.violations.length > 0 || c.outcome !== "served").slice(0, 3)) console.log(`    ${cell.trip}, ${cell.time}: ${cell.message ?? cell.violations.slice(0, 3).join("; ")}`)
   }
   const out = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : undefined
   if (out) fs.writeFileSync(out, JSON.stringify(cells, null, 2), "utf8")

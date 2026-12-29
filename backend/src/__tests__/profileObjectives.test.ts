@@ -1,5 +1,7 @@
 process.env.WEATHER_SOURCE = "clear"
-import { planTrip, STANDARD_AUTO_MIN_SAVING_S, COMFORT_MAX_SLOWDOWN } from "../services/tripPlanner"
+import { planTrip } from "../services/tripPlanner"
+import { OPTION_RULES } from "../services/optionRules"
+import { COMFORT_LIMITS } from "../services/profilePolicy"
 import { setMultimodalRoadLegProviderForTesting, type RoadLegProvider } from "../services/multimodalService"
 import type { NormalizedRoute } from "../types/routing"
 import type { RouteSegment } from "../types/multimodal"
@@ -7,8 +9,8 @@ import type { RouteSegment } from "../types/multimodal"
 /**
  * Phase 1 of the judge-demo plan — each general profile keeps its promise, and transfers are counted honestly.
  *  - fastest really puts the quickest option first (it could not even see auto -> metro before);
- *  - cheapest puts the lowest fare first; comfort never picks something 1.5x slower than the quickest;
- *  - standard stays bus/metro-first and adds at most one clearly-labelled "faster with an auto" option;
+ *  - cheapest puts the lowest fare first; comfort keeps to its walking limits and never puts a bus first;
+ *  - standard shows every sensible way, one without an auto first when it is not much slower, and says what each other costs;
  *  - changing to another bus route or metro line is a transfer, and no route rides one bus route in two legs;
  *  - a trip that ends exactly at a station ends there (it used to ride past and take an auto back).
  */
@@ -44,7 +46,7 @@ const TRIPS = [
 const WHEN = "2026-12-07T08:45"
 const rides = (segments: RouteSegment[]) => segments.filter((s) => s.mode !== "walking")
 const usesAuto = (segments: RouteSegment[]) => segments.some((s) => s.mode === "auto")
-const signature = (segments: RouteSegment[]) => segments.map((s) => `${s.mode}:${s.from.name}>${s.to.name}`).join("|")
+const signature = (segments: RouteSegment[]) => segments.map((s) => `${s.vehicle ?? s.mode}:${s.from.name}>${s.to.name}`).join("|")
 
 async function run() {
   console.log("🧪 Running profile-objective tests (Phase 1)...\n")
@@ -82,24 +84,21 @@ async function run() {
 
     const cheapest = await planTrip({ origin: trip.from, destination: trip.to, profile: "cheapest", departureTime: WHEN })
     const lowest = Math.min(...cheapest.rankedRoutes.map((r) => r.totalFare))
-    assert(cheapest.rankedRoutes[0].totalFare - lowest <= 5, `${trip.id}: cheapest's first option has the lowest fare (within Rs 5)`)
+    assert(cheapest.rankedRoutes[0].totalFare === lowest, `${trip.id}: cheapest's first option has the lowest fare (Rs ${cheapest.rankedRoutes[0].totalFare}, lowest Rs ${lowest})`)
     assert(cheapest.rankedRoutes.length <= 4, `${trip.id}: cheapest shows at most 4 options`)
 
     const comfort = await planTrip({ origin: trip.from, destination: trip.to, profile: "comfort", departureTime: WHEN })
-    const comfortQuickest = Math.min(...comfort.rankedRoutes.map((r) => r.totalDurationSeconds))
-    assert(comfort.rankedRoutes.every((r) => r.totalDurationSeconds <= comfortQuickest * COMFORT_MAX_SLOWDOWN), `${trip.id}: comfort never shows an option 1.5x slower than the quickest`)
+    assert(comfort.rankedRoutes.every((r) => r.totalWalkingMeters <= COMFORT_LIMITS.walkTotalM), `${trip.id}: comfort walks at most ${COMFORT_LIMITS.walkTotalM} m in all`)
+    assert(comfort.rankedRoutes[0].segments.every((s) => s.mode !== "bus"), `${trip.id}: comfort never puts a bus first`)
 
     const standard = await planTrip({ origin: trip.from, destination: trip.to, profile: "standard", departureTime: WHEN })
-    const autoIdx = standard.rankedRoutes.map((r) => usesAuto(r.segments))
-    const firstAuto = autoIdx.indexOf(true)
-    assert(autoIdx.filter(Boolean).length <= 1 || autoIdx.every(Boolean), `${trip.id}: standard shows at most one auto option`)
-    if (firstAuto !== -1 && !autoIdx.every(Boolean)) {
-      assert(autoIdx.slice(firstAuto).every(Boolean), `${trip.id}: standard lists bus/metro options before the auto option`)
-      const auto = standard.rankedRoutes[firstAuto]
-      const bestTransit = Math.min(...standard.rankedRoutes.filter((r) => !usesAuto(r.segments)).map((r) => r.totalDurationSeconds))
-      assert(bestTransit - auto.totalDurationSeconds >= STANDARD_AUTO_MIN_SAVING_S, `${trip.id}: the auto option saves at least 10 minutes`)
-      assert(/Faster with an auto: saves \d+ min for Rs \d+ more/.test(auto.whyRecommended?.[0] ?? ""), `${trip.id}: the auto option says what it saves and costs`)
-    }
+    const [first, ...others] = standard.rankedRoutes
+    const quickestStandard = Math.min(...standard.rankedRoutes.map((r) => r.totalDurationSeconds))
+    const nearlyAsQuick = standard.rankedRoutes.filter((r) => !usesAuto(r.segments) && r.totalDurationSeconds <= quickestStandard + OPTION_RULES.standard.onFootFirstWithinMin! * 60)
+    assert(standard.rankedRoutes.length <= OPTION_RULES.standard.maxOptions, `${trip.id}: standard shows at most ${OPTION_RULES.standard.maxOptions} options`)
+    assert(nearlyAsQuick.length === 0 || !usesAuto(first.segments), `${trip.id}: standard starts without an auto when that is not much slower`)
+    assert(others.some((r) => usesAuto(r.segments)) || usesAuto(first.segments), `${trip.id}: standard offers an auto too`)
+    assert(others.every((r) => r.tradeOff !== undefined && Number.isInteger(r.tradeOff.extraFare) && Number.isInteger(r.tradeOff.savedMinutes)), `${trip.id}: every other option says what it costs and saves`)
   }
   console.log("   ✅ promises\n")
 

@@ -110,6 +110,9 @@ export interface SaveRouteInput {
   accessibilityProfile?: string
 }
 
+/** How many of the routes that were not chosen are saved with a trip. */
+const OTHERS_SAVED = 3
+
 export const tripService = {
   async saveJourney(
     origin: GeoLocation,
@@ -125,7 +128,8 @@ export const tripService = {
       origin,
       destination,
       selectedRoute,
-      alternativeRoutes,
+      // What TransitDNA compares the choice with. A list can hold ten routes of about 12 KB each; the first others are enough.
+      alternativeRoutes: alternativeRoutes?.filter((route) => route.id !== selectedRoute.id).slice(0, OTHERS_SAVED),
       departureTime,
     })
     return data.data

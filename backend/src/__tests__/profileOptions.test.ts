@@ -1,8 +1,8 @@
 process.env.WEATHER_SOURCE = process.env.WEATHER_SOURCE || "clear"
 import { OPTION_RULES } from "../services/optionRules"
-import { ACCESSIBLE_CAB_FARE, CAB_FARE, POLICY_PROFILES, PROFILE_POLICIES, applyProfileTiming, packedText, withFoldingWheelchair, withSecondVehicle } from "../services/profilePolicy"
+import { ACCESSIBLE_CAB_FARE, CAB_FARE, COMFORT_LIMITS, POLICY_PROFILES, PROFILE_POLICIES, applyProfileTiming, packedText, withFoldingWheelchair, withSecondVehicle } from "../services/profilePolicy"
 import { setMultimodalRoadLegProviderForTesting, type RoadLegProvider } from "../services/multimodalService"
-import { keepRulesOnTop, planTrip } from "../services/tripPlanner"
+import { keepPromises, planTrip } from "../services/tripPlanner"
 import type { EnrichedRoute, LegCrowd } from "../types/intelligence"
 import type { MultimodalRequest, MultimodalRoute, RouteSegment } from "../types/multimodal"
 
@@ -10,8 +10,8 @@ type Place = { name: string; latitude: number; longitude: number }
 const { offlineRoads, testTrips } = require("../../scripts/profile-options") as { offlineRoads: RoadLegProvider; testTrips: () => Array<[Place, Place]> } // eslint-disable-line @typescript-eslint/no-require-imports
 
 /**
- * What the riders with special needs are offered (profile rules plan, tasks 6 and 7): a real choice, not only an auto.
- * Real planner, estimated roads, Monday 28 December 2026.
+ * What riders with special needs and riders who want comfort are offered (profile rules plan, tasks 6 and 7): a real choice,
+ * not only an auto. Real planner, estimated roads, Monday 28 December 2026.
  */
 let passed = 0
 let failed = 0
@@ -93,7 +93,7 @@ async function run() {
   console.log("4️⃣ A learned order never puts a packed train first, and keeps the second vehicle behind its ride...")
   const leg = (level: LegCrowd["level"], mode: LegCrowd["mode"] = "metro"): LegCrowd => ({ segmentId: "s", mode, label: "Purple Line", from: "A", to: "B", level, source: "HISTORICAL_DATA", fullPercent: 81 })
   const option = (id: string, legs: LegCrowd[] = [], sameRideBy?: "auto") => ({ id, crowd: { level: "LOW", source: "HISTORICAL_DATA", summary: "", stations: [], legs }, ...(sameRideBy ? { sameRideBy } : {}) }) as unknown as EnrichedRoute
-  const order = (routes: EnrichedRoute[]) => keepRulesOnTop(routes).map((r) => r.id).join(" ")
+  const order = (routes: EnrichedRoute[]) => keepPromises(routes, OPTION_RULES.senior).map((r) => r.id).join(" ")
   assert(order([option("packed", [leg("HIGH")]), option("metro", [leg("MEDIUM")]), option("cab")]) === "metro cab packed", "the packed train goes last, the learned order stays for the rest")
   assert(order([option("cab-auto", [], "auto"), option("metro", [leg("LOW")]), option("cab")]) === "metro cab cab-auto", "the auto follows its cab")
   assert(packedText(leg("HIGH")) === "Very crowded at this time: 81% full", packedText(leg("HIGH")))
@@ -158,7 +158,52 @@ async function run() {
     assert(four.groupFare?.breakdown === "2 autos per ride" && four.groupFare.total === four.totalFare * 2, `four people with bags pay for two autos (${four.groupFare?.breakdown}, Rs ${four.groupFare?.total})`)
     console.log("   ✅ luggage\n")
 
-    console.log("🔟 Ten trips, three times of day: always a choice, packed trains last and only for those who may take them...")
+    console.log("🔟 Bags on the metro: the metro card says what BMRCL allows...")
+    assert(far[0].bagRule === true && far.slice(1).every((r) => r.bagRule === undefined), "the metro route carries the bag rule, the auto and the cab do not")
+    const withBags = (await ask(DBIT, MAJESTIC, "18:30", "standard", { travellers: [{ profile: "standard", count: 1 }, { profile: "luggage", count: 1 }] })).rankedRoutes
+    assert(withBags.every((r) => (r.bagRule === true) === (kindOf(r) === "metro")), "and so it does when one of a group has the bags")
+    assert((await ask(DBIT, MAJESTIC, "18:30", "stroller")).rankedRoutes.every((r) => r.bagRule === undefined), "nobody else is told about bags")
+    console.log("   ✅ bag rule\n")
+
+    console.log("1️⃣1️⃣ Comfort: the metro when it is not packed, little walking, a cab instead of an auto...")
+    const easy = await ask(SILK_BOARD, MAJESTIC, "14:30", "comfort")
+    assert(kindOf(easy.rankedRoutes[0]) === "metro" && easy.rankedRoutes[0].totalWalkingMeters === 0, `Silk Board → Majestic, 2:30 PM: a metro route without walking first (${kinds(easy.rankedRoutes)}, ${easy.rankedRoutes[0].totalWalkingMeters} m)`)
+    assert(easy.rankedRoutes.some((r) => kindOf(r) === "road"), "and the ride by road is there too")
+    const nearby = (await ask(KORAMANGALA, INDIRANAGAR, "11:00", "comfort")).rankedRoutes
+    assert(kindOf(nearby[0]) === "road" && vehiclesOf(nearby[0]).join() === "cab" && nearby[0].totalWalkingMeters === 0, `Koramangala → Indiranagar: no metro within comfort's limits, so a cab all the way first (${nearby.map((r) => `${kindOf(r)} ${vehiclesOf(r).join()}`).join(" | ")})`)
+    assert(nearby.every((r) => kindOf(r) === "road") ? nearby[1]?.sameRideBy === "auto" : true, "with nothing else on the list, the same ride by auto follows it")
+    for (const [origin, destination] of testTrips().slice(0, 10)) {
+      for (const time of ["08:45", "14:30", "18:30"]) {
+        const { rankedRoutes, excludedRoutes } = await ask(origin, destination, time, "comfort")
+        const tag = `comfort, ${origin.name} → ${destination.name}, ${time}`
+        assert(rankedRoutes.length >= 1 && rankedRoutes.length <= OPTION_RULES.comfort.maxOptions, `${tag}: at most ${OPTION_RULES.comfort.maxOptions} options (${rankedRoutes.length})`)
+        assert(rankedRoutes.every((r) => r.segments.every((s) => s.mode !== "walking" || s.distanceMeters <= COMFORT_LIMITS.walkLegM) && r.totalWalkingMeters <= COMFORT_LIMITS.walkTotalM), `${tag}: no walk over ${COMFORT_LIMITS.walkLegM} m, ${COMFORT_LIMITS.walkTotalM} m in all`)
+        assert(rankedRoutes.every((r) => r.segments.every((s) => s.mode !== "auto" || r.sameRideBy === "auto" || s.vehicle === (s.distanceMeters >= COMFORT_LIMITS.cabFromM ? "cab" : "auto"))), `${tag}: a cab from ${COMFORT_LIMITS.cabFromM} m`)
+        assert(!kindOf(rankedRoutes[0]).includes("bus"), `${tag}: a bus is never first`)
+        assert(rankedRoutes.every((r) => r.segments.every((s) => s.mode !== "bus" || r.crowd?.legs?.find((l) => l.segmentId === s.id)?.level === "LOW")), `${tag}: only quiet buses`)
+        const packed = rankedRoutes.map((r) => r.crowd?.legs?.some((l) => l.mode === "metro" && l.level === "HIGH") ?? false)
+        assert(!packed.includes(true) || packed.indexOf(true) > packed.lastIndexOf(false), `${tag}: packed trains last`)
+        assert(excludedRoutes.length > 0 && excludedRoutes.every((e) => e.reason.length > 0), `${tag}: what was removed is listed with its reason`)
+      }
+    }
+    const rules = easy.profileRules.join(" ")
+    assert(/150 m at a time and 300 m in total/.test(rules) && /cab .*1 km/i.test(rules) && /A metro route is listed first when/.test(rules), `its rules are on the page (${rules})`)
+    console.log("   ✅ comfort\n")
+
+    console.log("1️⃣2️⃣ Comfort in heavy rain: hardly any walking, no auto, and round the flooded places...")
+    for (const [origin, destination] of testTrips().slice(0, 10)) {
+      const tag = `comfort in heavy rain, ${origin.name} → ${destination.name}`
+      const { rankedRoutes } = await ask(origin, destination, "18:30", "comfort", { weather: "heavy_rain" })
+      assert(rankedRoutes.every((r) => r.segments.every((s) => s.mode !== "walking" || s.distanceMeters <= COMFORT_LIMITS.rainWalkLegM) && r.totalWalkingMeters <= COMFORT_LIMITS.rainWalkTotalM), `${tag}: no walk over ${COMFORT_LIMITS.rainWalkLegM} m`)
+      assert(rankedRoutes.flatMap(vehiclesOf).every((v) => v === "cab"), `${tag}: every ride by road is a cab (${rankedRoutes.flatMap(vehiclesOf).join()})`)
+      const severe = (r: MultimodalRoute) => new Set((r.floodWarnings ?? []).filter((w) => w.severity === "severe").map((w) => w.spotId)).size
+      const quickest = Math.min(...rankedRoutes.map((r) => r.totalDurationSeconds))
+      const inTime = rankedRoutes.filter((r) => r.totalDurationSeconds <= quickest + 15 * 60)
+      assert(severe(rankedRoutes[0]) <= Math.min(...inTime.map(severe)), `${tag}: no option within 15 min of the quickest passes fewer severe flooding spots than the first`)
+    }
+    console.log("   ✅ comfort in the rain\n")
+
+    console.log("1️⃣3️⃣ Ten trips, three times of day: always a choice, packed trains last and only for those who may take them...")
     let packedSeen = 0
     for (const [origin, destination] of testTrips().slice(0, 10)) {
       for (const time of ["08:45", "14:30", "18:30"]) {

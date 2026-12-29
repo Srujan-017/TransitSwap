@@ -321,6 +321,12 @@ export interface NoMetro {
   reason: "closed" | "closing"
 }
 
+/** What an option costs and saves against another. Below zero: it is cheaper, or takes longer. */
+export interface TradeOff {
+  extraFare: number
+  savedMinutes: number
+}
+
 export interface MultimodalRoute {
   id: string
   label: RouteLabel
@@ -343,6 +349,10 @@ export interface MultimodalRoute {
   sameRideBy?: NonNullable<RouteSegment["vehicle"]>
   /** That ride was by accessible cab: this one needs a wheelchair that folds and a rider who can move to a seat. */
   onlyIfWheelchairFolds?: true
+  /** What this option costs and saves against the first one on the list (for a group: what they all pay). */
+  tradeOff?: TradeOff
+  /** By metro with heavy bags: the screen says what BMRCL allows. */
+  bagRule?: true
   /** Monsoon mode: flooding spots this route passes. */
   floodWarnings?: FloodWarning[]
   weatherImpact?: WeatherImpact
