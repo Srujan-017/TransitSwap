@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { multimodalService } from "../services/multimodalService"
 import type { LegPath, MultimodalRoute, RouteSegment } from "../types/multimodal"
 import { isStraightLineEstimate } from "../utils/pathQuality"
+import { FIRST_SHOWN } from "../utils/routeList"
 
 /** When to ask, after the routes appear. The free road service is often back within seconds. */
 const ASK_AFTER_MS = [0, 5_000, 20_000, 60_000]
@@ -24,11 +25,17 @@ function withLoadedPaths(route: MultimodalRoute): MultimodalRoute {
 /**
  * The same routes, with the real road in place of straight lines. A plan does not wait for a slow road service: such a walking
  * or auto leg comes as a straight line between its ends. Its path is asked for as soon as the route is shown, and up to three
- * times more. Only the line and the turn-by-turn directions change, never the time, fare or distance.
+ * times more: for the first `autoCount` routes, and for any other when it is opened. Only the line and the turn-by-turn
+ * directions change, never the time, fare or distance.
  */
-export function useLegPaths(routes: MultimodalRoute[]): MultimodalRoute[] {
+export function useLegPaths(routes: MultimodalRoute[], selectedId?: string, autoCount = FIRST_SHOWN): MultimodalRoute[] {
   const [version, setVersion] = useState(0)
-  const legs = useMemo(() => new Map(routes.flatMap((route) => route.segments).filter(needsPath).map((leg) => [keyOf(leg), leg])), [routes])
+  // Going back and forth between the first routes asks for nothing new.
+  const opened = routes.slice(autoCount).find((route) => route.id === selectedId)
+  const legs = useMemo(
+    () => new Map([...routes.slice(0, autoCount), ...(opened ? [opened] : [])].flatMap((route) => route.segments).filter(needsPath).map((leg) => [keyOf(leg), leg])),
+    [routes, autoCount, opened],
+  )
 
   useEffect(() => {
     const missing = () => [...legs].filter(([key]) => !loaded.has(key))

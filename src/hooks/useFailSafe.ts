@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { multimodalService, type PlannedTrip } from "../services/multimodalService"
 import type { FailSafeReport, MultimodalRoute } from "../types/multimodal"
+import { FIRST_SHOWN } from "../utils/routeList"
 
 export type FailSafeTrip = PlannedTrip
 export type FailSafeCheck = { status: "checking" } | { status: "done"; report: FailSafeReport } | { status: "failed" }
 
 /**
- * Tests the planned routes against what could go wrong, after they are on screen: the chosen one first, then the others one
- * at a time (each check is several trip searches on the server). Nothing waits for it. After a failure only a route the
- * rider chooses, or asks to check again, is tried.
+ * Tests the planned routes against what could go wrong, after they are on screen: the chosen one first, then the first
+ * `autoCount` one at a time (each check is several trip searches on the server), and any other when it is opened. Nothing
+ * waits for it. After a failure only a route the rider chooses, or asks to check again, is tried.
  */
-export function useFailSafe(routes: MultimodalRoute[], selectedId: string | undefined, trip: FailSafeTrip | null) {
+export function useFailSafe(routes: MultimodalRoute[], selectedId: string | undefined, trip: FailSafeTrip | null, autoCount = FIRST_SHOWN) {
   const [checks, setChecks] = useState<Record<string, FailSafeCheck>>({})
   // Replies for routes that have since been replaced are ignored.
   const planRef = useRef(0)
@@ -25,8 +26,9 @@ export function useFailSafe(routes: MultimodalRoute[], selectedId: string | unde
     if (!trip) return
     const known = routes.flatMap((route) => (checks[route.id] ? [checks[route.id]] : []))
     if (known.some((check) => check.status === "checking")) return
-    const unchecked = routes.filter((route) => !checks[route.id])
-    const next = unchecked.find((route) => route.id === selectedId) ?? (known.some((check) => check.status === "failed") ? undefined : unchecked[0])
+    const unchecked = (route: MultimodalRoute) => !checks[route.id]
+    const next = routes.find((route) => route.id === selectedId && unchecked(route))
+      ?? (known.some((check) => check.status === "failed") ? undefined : routes.slice(0, autoCount).find(unchecked))
     if (!next) return
 
     const plan = planRef.current
@@ -39,7 +41,7 @@ export function useFailSafe(routes: MultimodalRoute[], selectedId: string | unde
         settle({ status: "failed" })
       }
     })()
-  }, [routes, selectedId, trip, checks])
+  }, [routes, selectedId, trip, checks, autoCount])
 
   const retry = useCallback((id: string) => {
     setChecks(({ [id]: _failed, ...others }) => others)

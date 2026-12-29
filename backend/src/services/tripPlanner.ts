@@ -10,6 +10,7 @@ import { explainFirst, matchPercent, mlPreferenceService, scoreCandidates } from
 import { sustainabilityService } from "./sustainabilityService"
 import { currentTime } from "../utils/clock"
 import { parseLocalDateTime } from "../utils/dateTime"
+import { haversineDistance } from "../utils/geo"
 import { oncePerPlan, withPlanScope } from "../utils/planScope"
 import { describeRoute } from "../utils/routeDescription"
 import { AppError } from "../middleware/errorHandler"
@@ -18,11 +19,13 @@ import {
   seatLikelihood, stationNeedVerdict, withFoldingWheelchair, withSecondVehicle,
   type GeneralProfile, type ProfilePolicy, type SeatLikelihood, type StationNeedVerdict, type TravelPolicy, type Vehicle,
 } from "./profilePolicy"
-import { OPTION_RULES, describeOrder, explainPlace, mergeOptionRules, pickOptions, routeKind, toCandidate, type Candidate, type OptionRule, type RoutingProfile } from "./optionRules"
+import { OPTION_RULES, describeOrder, explainPlace, leadsWhenQuieter, mergeOptionRules, pickOptions, routeKind, toCandidate, type Candidate, type OptionRule, type RoutingProfile } from "./optionRules"
 import { groupFare, mergePolicies, normaliseTravellers, type GroupRule } from "./groupPolicy"
 import { applyMonsoon, describeMonsoon, floodPlace, preferFloodFree, spotsFirstAvoids, type FloodConditions, type MonsoonReport } from "./floodService"
 import { kannadaNameFor } from "../data/transitData"
 import { floodReportService } from "./floodReportService"
+import { quieterTime, type QuieterTime } from "./quieterTime"
+import { roadSpeedMps } from "./roadTraffic"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 import type { AccessibilityEvaluation, EnrichedRoute, ExcludedRouteSummary, RouteCrowdSummary, WeatherData } from "../types/intelligence"
 
@@ -84,6 +87,8 @@ interface ProfileSelection {
   metroClosed: boolean
   /** Why no route on the list uses the metro. */
   noMetroBecause?: MetroMissing
+  /** The trains are too full for this rider now, and less so at another time near it. */
+  quieterTime?: QuieterTime
   /** A bus could make this trip, even if none is on the list. */
   busFound: boolean
   /** Nothing kept to the limits of a comfortable trip, so they were dropped. */
@@ -131,6 +136,9 @@ async function selectForProfile(search: Search): Promise<ProfileSelection> {
 const usesMode = (route: Pick<MultimodalRoute, "segments">, mode: string) => route.segments.some((segment) => segment.mode === mode)
 const hasLongWalk = (route: Pick<MultimodalRoute, "segments">) => route.segments.some((segment) => segment.mode === "walking" && segment.distanceMeters > BAD_WEATHER_MAX_WALK_M)
 
+/** A rider wonders why there is no metro on a list of autos and cabs from this far, in a straight line. */
+const METRO_EXPECTED_FROM_M = 2_000
+
 /** Why a list has no metro route: nothing near, closed, or what the rules took away from the quickest one. */
 type MetroMissing = "no_station" | "closed" | "walking" | "station" | "crowd" | "no_gain"
 
@@ -156,10 +164,10 @@ async function chooseFromPool(generated: MultimodalRoute[], search: Search): Pro
   let feasible: Awaited<ReturnType<typeof accessibilityService.partitionRoutes>>["feasible"] = []
   const excludedAll: ExcludedRouteSummary[] = []
   // The quickest metro route that was taken away, and why.
-  let lostMetro: { seconds: number; because: MetroMissing } | undefined
+  let lostMetro: { route: MultimodalRoute; because: MetroMissing } | undefined
   const lose = (route: MultimodalRoute, reasonType: ExcludedRouteSummary["reasonType"]) => {
     const because = { station: "station", walking_distance: "walking", crowd: "crowd", service_hours: "closed", mode: undefined }[reasonType] as MetroMissing | undefined
-    if (because && usesMode(route, "metro") && !usesMode(route, "bus") && (!lostMetro || route.totalDurationSeconds < lostMetro.seconds)) lostMetro = { seconds: route.totalDurationSeconds, because }
+    if (because && usesMode(route, "metro") && !usesMode(route, "bus") && (!lostMetro || route.totalDurationSeconds < lostMetro.route.totalDurationSeconds)) lostMetro = { route, because }
   }
   for (const member of members) {
     const part = await accessibilityService.partitionRoutes(remaining, member, { simulateOutages: body.simulate?.outages })
@@ -188,10 +196,15 @@ async function chooseFromPool(generated: MultimodalRoute[], search: Search): Pro
     })
   }
   let metroClosed = false
+  // Metro routes that would suit this rider if their trains were emptier.
+  const crowdedOut: Candidate[] = []
   for (const { route, crowd } of withCrowd) {
     const verdict = evaluatePolicy(route, crowd, travelTime, policy)
     if (verdict.blocked) {
       if (verdict.reasonType === "service_hours") metroClosed = true
+      if (verdict.reasonType === "crowd" && !stationNeedVerdict(route.accessibility?.checkedStations ?? [], policy).blocked) {
+        crowdedOut.push(toCandidate(route, crowd, { seatLikely: false, stationPenalty: 0, people }))
+      }
       exclude(route, verdict.reasonType!, verdict.reason!)
       continue
     }
@@ -254,12 +267,31 @@ async function chooseFromPool(generated: MultimodalRoute[], search: Search): Pro
   const noMetroBecause = picked.some((route) => usesMode(route, "metro")) ? undefined
     : suitable.some(({ route }) => usesMode(route, "metro") && !usesMode(route, "bus")) ? "no_gain"
     : lostMetro?.because ?? "no_station"
+  const quieterAt = quieterMetro(picked.map((route) => candidates.get(route.id)!), crowdedOut, rule, travelTime)
   return {
     routes: withSecondVehicle(drawn, policy, travelTime).map(nameVehicles),
     facts: candidates, crowd, excludedRoutes: dedupeExcluded(excludedAll), monsoon: wet.report, movedForWater: picked[0] !== firstByRules, metroClosed,
     ...(noMetroBecause ? { noMetroBecause } : {}),
+    ...(quieterAt ? { quieterTime: quieterAt } : {}),
     busFound: suitable.some(({ route }) => usesMode(route, "bus")),
   }
+}
+
+/**
+ * A ride by road is first, and the metro would be if its trains were not too full for this rider: the nearest time when they
+ * are not. No tip while the list has a metro ride with emptier trains.
+ */
+function quieterMetro(listed: Candidate[], crowdedOut: Candidate[], rule: OptionRule, leaveAt: Date): QuieterTime | undefined {
+  const [ride] = listed
+  if (!Number.isFinite(rule.leadBelowFull) || !ride || routeKind(ride.route) !== "road") return undefined
+  const metros = listed.filter((c) => usesMode(c.route, "metro"))
+  if (metros.some((c) => (c.fullest ?? 0) < rule.leadBelowFull)) return undefined
+  const tooFull = [...metros, ...crowdedOut].filter((c) => routeKind(c.route) === "metro" && leadsWhenQuieter(c, ride, rule, 0)).sort((a, b) => a.minutes - b.minutes)
+  for (const c of tooFull) {
+    const quieter = quieterTime(c.route, leaveAt, rule.leadBelowFull)
+    if (quieter && leadsWhenQuieter(c, ride, rule, quieter.fullPercent, roadSpeedMps(leaveAt) / roadSpeedMps(new Date(quieter.leaveAtIso)))) return quieter
+  }
+  return undefined
 }
 
 /**
@@ -381,11 +413,16 @@ export interface TripPlan {
   monsoon?: MonsoonReport
   /** Why no route on the list uses the metro, when the rider would wonder. */
   noMetro?: NoMetro
+  /** The metro is too full for this rider at the time asked for; at this time near it, it is not. */
+  quieterTime?: QuieterTime
 }
 
-/** "closed": the metro is shut when the trip starts. "closing": it shuts before the rider could board. */
+/**
+ * "closed": the metro is shut when the trip starts. "closing": it shuts before the rider could board. The other reasons are
+ * given when only autos and cabs are left on the list.
+ */
 export interface NoMetro {
-  reason: "closed" | "closing"
+  reason: "closing" | MetroMissing
 }
 
 export interface WeatherEffect {
@@ -664,7 +701,12 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       }
     }
 
-    const noMetro: NoMetro | undefined = selection.metroClosed && selection.noMetroBecause ? { reason: metroOpenAt(travelTime) ? "closing" : "closed" } : undefined
+    // Nobody asks where the metro is on a short ride; everyone does when a list has only autos and cabs.
+    const wondered = rankedRoutes.every((route) => routeKind(route) === "road")
+      && haversineDistance(body.origin.latitude, body.origin.longitude, body.destination.latitude, body.destination.longitude) >= METRO_EXPECTED_FROM_M
+    const noMetro: NoMetro | undefined = !selection.noMetroBecause ? undefined
+      : selection.metroClosed ? { reason: metroOpenAt(travelTime) ? "closing" : "closed" }
+      : wondered ? { reason: selection.noMetroBecause } : undefined
 
     const longWalkRemains = weatherAssessment.bad && rankedRoutes.some(hasLongWalk)
     // Kannada names for the metro stations and bus stops on every route (shown when the app is in Kannada).
@@ -729,6 +771,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
       ...(group && group.people > 1 ? { group: { description: group.description, people: group.people, rules: group.rules } } : {}),
       ...(monsoonReport.active ? { monsoon: describeMonsoon(monsoonReport, rankedRoutes) } : {}),
       ...(noMetro ? { noMetro } : {}),
+      ...(selection.quieterTime ? { quieterTime: selection.quieterTime } : {}),
     }
   }
 }

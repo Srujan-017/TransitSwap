@@ -52,6 +52,94 @@ describe("Why there is no metro", () => {
   })
 })
 
+/** Profile rules plan, task 9: the results say why the first route is first, why the metro is missing and when it is quieter. */
+describe("Results that explain themselves", () => {
+  const road = (id: string, over: Partial<MultimodalRoute> = {}) => {
+    const route = makeRoute(id, over)
+    return { ...route, segments: [route.segments[2]], totalWalkingMeters: 0 } as MultimodalRoute
+  }
+  const fit = (...reasons: string[]) => ({ profile: "senior", rank: 1, isBest: true, headline: "Best for a senior", reasons, tips: [] }) as unknown as MultimodalRoute["profileFit"]
+  const station = (stationName: string, over: object = {}) => ({ stationId: stationName, stationName, status: "accessible", warnings: [], hasLift: true, ...over })
+  const checked = (...checkedStations: object[]) => ({ status: "accessible", summary: "", warnings: [], checkedStations, accessibilityScore: 100, rejectionReason: null, dataSource: "" }) as unknown as MultimodalRoute["accessibility"]
+  const glance = () => within(screen.getByRole("list", { name: "At a glance" })).getAllByRole("listitem").map((item) => item.textContent?.trim())
+
+  it("the first card says why it is first; another route says what it is like", () => {
+    const routes = [
+      makeRoute("a", { whyFirst: ["Listed first because it is 12 min quicker than the ride by road and Rs 90 cheaper."], profileFit: fit("Only 300 m of walking.") }),
+      makeRoute("b", { sameRideBy: "cab", profileFit: fit("The same ride by cab: closed, and with more room for bags.", "No walking: a cab takes you from door to door.") }),
+    ]
+    const { rerender } = renderResults(routes)
+    const why = "Listed first because it is 12 min quicker than the ride by road and Rs 90 cheaper."
+    expect(screen.getByRole("region", { name: "Best for you" })).toHaveTextContent(why)
+    rerender(<MultimodalResults routes={routes} selectedIndex={1} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} />)
+    const second = screen.getByRole("region", { name: "Option 2" })
+    expect(second).toHaveTextContent("No walking: a cab takes you from door to door.")
+    expect(second).not.toHaveTextContent("The same ride by cab: closed") // the card's own note says it already
+  })
+
+  it("the facts on the card: how full, with the source, a lift at the stations it uses, and the walk", () => {
+    const full = [{ segmentId: "a-m", mode: "metro", label: "Purple Line", from: "Whitefield Metro", to: "MG Road Metro", level: "MEDIUM", onboardLevel: "MEDIUM", source: "HISTORICAL_DATA", fullPercent: 46 }]
+    const crowd = { level: "MEDIUM", source: "HISTORICAL_DATA", summary: "", stations: [], legs: full } as unknown as MultimodalRoute["crowd"]
+    const facts = { crowd, accessibility: checked(station("Whitefield Metro"), station("MG Road Metro"), station("Some Bus Stop", { hasLift: null })) }
+    const { rerender } = renderResults([makeRoute("a", { ...facts, profileFit: fit("x") })])
+    expect(glance()).toEqual(expect.arrayContaining(["Walk 300 m", "Train 46% full (BMRCL)", "Lift at both stations"]))
+    const show = (over: Partial<MultimodalRoute>) => rerender(<MultimodalResults routes={[makeRoute("a", over)]} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} />)
+    show(facts) // a rider without accessibility needs did not ask
+    expect(glance().join()).not.toContain("Lift")
+    show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("MG Road Metro", { hasLift: false })) })
+    expect(glance().join()).not.toContain("Lift")
+    const broken = { liveIssues: [{ issueType: "lift_unavailable", state: "unverified", reporters: 1, confirmedByAdmin: false, minutesAgo: 5 }] }
+    show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("MG Road Metro", broken)) })
+    expect(glance().join()).not.toContain("Lift") // someone has just said that one is broken
+    show({ ...facts, profileFit: fit("x"), accessibility: checked(station("Whitefield Metro"), station("Majestic Metro"), station("MG Road Metro")), segments: [
+      ...makeRoute("a").segments.slice(0, 1), { ...makeRoute("a").segments[1], to: loc("Majestic Metro") }, { ...makeRoute("a").segments[1], id: "a-m2", from: loc("Majestic Metro") },
+    ] })
+    expect(glance()).toContain("Lift at all 3 stations")
+  })
+
+  it("a list with only autos says why the metro is missing, once", () => {
+    const only = [road("a", { whyFirst: ["Listed first because no metro station is near enough to help."], profileFit: fit("No walking: an auto takes you from door to door.") })]
+    const { rerender } = renderResults(only)
+    const again = (reason: string) => rerender(<MultimodalResults routes={only} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} noMetro={{ reason } as never} />)
+    const said: Record<string, string> = {
+      crowd: "No metro on this list: at that time its trains are too full for this profile.",
+      walking: "No metro on this list: it needs more walking than this profile allows.",
+      station: "No metro on this list: a station on the way lacks something this profile needs, such as a working lift.",
+      no_station: "No metro on this list: no station is near enough to help on this trip.",
+      no_gain: "No metro on this list: here it would take longer and gain you nothing.",
+    }
+    for (const [reason, text] of Object.entries(said)) {
+      again(reason)
+      expect(screen.getByText(text)).toBeInTheDocument()
+      const card = screen.getByRole("region", { name: "Best for you" })
+      expect(card).toHaveTextContent("No walking: an auto takes you from door to door.")
+      expect(card).not.toHaveTextContent("Listed first because no metro") // still among all the reasons under "Why this route?"
+    }
+  })
+
+  it("offers the quieter time, and plans for it with one tap", async () => {
+    const onRetime = vi.fn()
+    const quieterTime = { leaveAtIso: "2026-12-28T17:45:00", fullPercent: 72, nowPercent: 97 }
+    const { rerender } = renderResults([road("a")], 0, { quieterTime, onRetime, noMetro: { reason: "crowd" } })
+    expect(screen.getByText("At your time the train is 97% full. Leave at 5:45 PM and it is about 72% full.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Plan for 5:45 PM" }))
+    expect(onRetime).toHaveBeenCalledWith("17:45")
+    rerender(<MultimodalResults routes={[road("a"), makeRoute("b")]} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} quieterTime={quieterTime} onRetime={onRetime} />)
+    expect(screen.getByRole("button", { name: "Plan for 5:45 PM" })).toBeInTheDocument() // also when the full train is on the list
+    rerender(<MultimodalResults routes={[road("a"), makeRoute("b")]} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} onRetime={onRetime} />)
+    expect(screen.queryByRole("button", { name: /Plan for/ })).toBeNull()
+  })
+
+  it("says that the order comes from the profile's rules, not from the TransitDNA match, unless it was personalised", () => {
+    const over = { transitDnaScore: 71, whyRecommended: ["Short walk"] }
+    const { rerender } = renderResults([makeRoute("a", over)])
+    expect(screen.getByText("TransitDNA Match: 71%")).toBeInTheDocument()
+    expect(screen.getByText("The order comes from this profile's rules, not from this match.")).toBeInTheDocument()
+    rerender(<MultimodalResults routes={[makeRoute("a", { ...over, isPersonalized: true })]} selectedIndex={0} onSelectRoute={() => {}} origin={ORIGIN} destination={DESTINATION} />)
+    expect(screen.queryByText(/not from this match/)).toBeNull()
+  })
+})
+
 describe("What the other options cost and save", () => {
   const routes = [
     makeRoute("a", { totalFare: 30, totalDurationSeconds: 78 * 60 }),

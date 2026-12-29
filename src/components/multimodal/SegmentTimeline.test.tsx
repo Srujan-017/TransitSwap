@@ -41,15 +41,15 @@ describe("SegmentTimeline crowd", () => {
   it("shows the crowd level on each metro and bus leg, and none on walking", async () => {
     render(<SegmentTimeline route={ROUTE} />)
     await userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))
-    expect(screen.getByText("Crowd: HIGH")).toBeInTheDocument()
-    expect(screen.getByText("Crowd: LOW")).toBeInTheDocument()
-    expect(screen.getAllByText(/^Crowd: /)).toHaveLength(2)
+    expect(screen.getByText("Train crowded (sample data)")).toBeInTheDocument()
+    expect(screen.getByText("Bus quiet (sample data)")).toBeInTheDocument()
+    expect(screen.getAllByText(/\(sample data\)$/)).toHaveLength(2)
   })
 
   it("shows no crowd chip when the route has no crowd legs", async () => {
     render(<SegmentTimeline route={{ ...ROUTE, crowd: undefined } as MultimodalRoute} />)
     await userEvent.click(screen.getByRole("button", { name: /step-by-step journey/i }))
-    expect(screen.queryByText(/^Crowd: /)).toBeNull()
+    expect(screen.queryByText(/\((sample data|BMRCL|rider reports)\)$/)).toBeNull()
   })
 })
 

@@ -5,11 +5,12 @@ import {
   Armchair, User, Check, Shuffle, TrainFront,
 } from "lucide-react"
 import RouteCard from "./RouteCard"
+import OtherOptions from "./OtherOptions"
 import SegmentTimeline from "./SegmentTimeline"
 import WeatherBanner from "./WeatherBanner"
 import Button from "../ui/Button"
 import Badge from "../ui/Badge"
-import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute, GroupInfo, MonsoonInfo, NoMetro } from "../../types/multimodal"
+import type { MultimodalRoute, RouteSegment, CrowdLevel, WeatherReport, ProfileComparison, WeatherEffect as WeatherEffectData, ExcludedRoute, GroupInfo, MonsoonInfo, NoMetro, QuieterTime } from "../../types/multimodal"
 import CompareProfiles from "./CompareProfiles"
 import ExplainRoute from "./ExplainRoute"
 import WeatherEffect from "./WeatherEffect"
@@ -21,7 +22,7 @@ import type { FailSafeCheck } from "../../hooks/useFailSafe"
 import type { GeoLocation } from "../../types/map"
 import { intelligenceService } from "../../services/intelligenceService"
 import { stripLeadingEmoji } from "../../utils/text"
-import { tradeOffAgainst } from "../../utils/tradeOff"
+import { formatClock } from "../../navigation/clock"
 import { useT } from "../../i18n/I18nProvider"
 
 interface Props {
@@ -76,6 +77,8 @@ interface Props {
   onRetryFailSafe?: (routeId: string) => void
   // Why no route on the list uses the metro.
   noMetro?: NoMetro
+  // The metro is too full for this rider at that time: a time near it when it is not.
+  quieterTime?: QuieterTime
   // The routes were planned for this moment, not for a chosen time.
   leavingNow?: boolean
 }
@@ -150,6 +153,7 @@ export default function MultimodalResults({
   failSafe,
   onRetryFailSafe,
   noMetro,
+  quieterTime,
   leavingNow = false,
 }: Props) {
   const { t } = useT()
@@ -269,14 +273,16 @@ export default function MultimodalResults({
     </div>
   )
 
-  // The one-line reason under the answer: the profile's own headline reason, else why it beat the next option, else the
-  // first plain reason the engine gave. The full set is in "Why this route?".
+  // The one-line reason under the answer: why the first route is first; for another one, what it is like. The full set is in
+  // "Why this route?". Two things are not said twice: with only autos on the list, the note on top says why there is no metro;
+  // and the card has its own line for the same ride in another vehicle, the first reason of such a route.
+  const onlyByRoad = routes.every((route) => transitSegments(route).length === 0)
   const topReason =
-    selected.profileFit?.reasons?.[0] ??
-    (selectedIndex === 0 ? selected.whyFirst?.[0] : undefined) ??
+    (selectedIndex === 0 && !(noMetro && onlyByRoad) ? selected.whyFirst?.[0] : undefined) ??
+    selected.profileFit?.reasons?.[selected.sameRideBy ? 1 : 0] ??
     selected.whyRecommended?.[0]
   const heroLabel = selectedIndex === 0 ? (group && group.people > 1 ? t("res.bestForGroup") : t("res.bestForYou")) : t("res.option", { n: selectedIndex + 1 })
-  const others = routes.map((route, i) => ({ route, i })).filter(({ i }) => i !== selectedIndex)
+  const quieterClock = quieterTime ? formatClock(new Date(quieterTime.leaveAtIso)) : ""
   const reportOf = (id: string) => {
     const check = failSafe?.[id]
     return check?.status === "done" ? check.report : undefined
@@ -329,11 +335,18 @@ export default function MultimodalResults({
       {/* Monsoon mode: the flooding spots avoided or near the route, and reporting flooding for other riders */}
       <MonsoonBanner monsoon={monsoon} onReport={onReportFlood} onSignIn={onReportFlood ? undefined : onSignInToSave} placeLabel={origin.name.split(",")[0]} />
 
-      {noMetro && (
-        <p className="flex items-start gap-2 rounded-panel bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      {/* Why there is no metro, and a time near this one when its trains have room */}
+      {(noMetro || quieterTime) && (
+        <div className="flex items-start gap-2 rounded-panel bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <TrainFront className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <span>{t(noMetro.reason === "closed" && leavingNow ? "plan.nightNote" : `res.noMetro.${noMetro.reason}`)}</span>
-        </p>
+          <div className="space-y-2">
+            {noMetro && <p>{t(noMetro.reason === "closed" && leavingNow ? "plan.nightNote" : `res.noMetro.${noMetro.reason}`)}</p>}
+            {quieterTime && <p>{t("res.quieter", { now: quieterTime.nowPercent, full: quieterTime.fullPercent, time: quieterClock })}</p>}
+            {quieterTime && onRetime && (
+              <Button variant="outline" onClick={() => onRetime(quieterTime.leaveAtIso.slice(11, 16))}>{t("res.planFor", { time: quieterClock })}</Button>
+            )}
+          </div>
+        </div>
       )}
 
       {/* The answer */}
@@ -348,17 +361,8 @@ export default function MultimodalResults({
         {actions}
       </section>
 
-      {/* The other options, one row each; choosing one makes it the answer above */}
-      {others.length > 0 && (
-        <section aria-labelledby="other-options-heading" className="space-y-2">
-          <h2 id="other-options-heading" className="px-1 font-display text-base font-semibold text-navy-800">
-            {t("res.otherOptions", { n: others.length })}
-          </h2>
-          {others.map(({ route, i }) => (
-            <RouteCard key={route.id} route={route} selected={false} index={i} onSelect={() => onSelectRoute(i)} variant="compact" groupFare={groupFares?.[route.id]} failSafe={reportOf(route.id)} tradeOff={tradeOffAgainst(route, selected)} />
-          ))}
-        </section>
-      )}
+      {/* A new search starts with a fresh list */}
+      <OtherOptions key={routes.map((route) => route.id).join()} routes={routes} selectedIndex={selectedIndex} onSelectRoute={onSelectRoute} groupFares={groupFares} reportOf={reportOf} />
 
       {/* What to do if the bus does not come, a lift is out or it pours: known before leaving */}
       <FailSafePanel check={failSafe?.[selected.id]} onRetry={onRetryFailSafe ? () => onRetryFailSafe(selected.id) : undefined} />
@@ -426,6 +430,7 @@ export default function MultimodalResults({
                 {selected.transitDnaScore !== undefined && (
                   <Badge variant="brand" className="font-bold">TransitDNA Match: {selected.transitDnaScore}%</Badge>
                 )}
+                {selected.transitDnaScore !== undefined && !selected.isPersonalized && <p className="text-sm text-navy-600">{t("res.matchNote")}</p>}
               </section>
             )}
 

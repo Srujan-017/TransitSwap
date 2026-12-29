@@ -45,6 +45,17 @@ describe("useFailSafe", () => {
     expect(waiting.map((w) => w.id)).toEqual(["a", "c"])
   })
 
+  it("by itself it checks only the first four routes; any other when it is opened", async () => {
+    const all = ["a", "b", "c", "d", "e", "f"].map(route)
+    const { rerender } = start(all)
+    for (let i = 0; i < 4; i++) await answer(i)
+    expect(waiting.map((w) => w.id)).toEqual(["a", "b", "c", "d"])
+    rerender({ routes: all, selected: "f", trip: TRIP })
+    expect(waiting.map((w) => w.id)).toEqual(["a", "b", "c", "d", "f"])
+    await answer(4)
+    expect(waiting).toHaveLength(5)
+  })
+
   it("ignores a late reply for routes that were replaced", async () => {
     const old = [a], fresh = [b]
     const { result, rerender } = start(old)

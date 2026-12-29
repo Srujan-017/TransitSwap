@@ -63,8 +63,8 @@ export default function ExcludedRoutes({ routes, profileLabel, variant }: Props)
         </p>
         <ExcludedList routes={routes} />
         <p className="text-xs text-navy-500">
-          Try another departure time, a different profile, or nearby stations — the demo accessibility and crowd data
-          are synthetic.
+          Try another departure time, a different profile or a place nearby. Train loads (BMRCL) and station lifts
+          (OpenStreetMap) are real; bus crowding and bus-stop access are sample data.
         </p>
       </section>
     )

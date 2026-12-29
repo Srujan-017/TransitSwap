@@ -80,6 +80,32 @@ describe("useLegPaths", () => {
     for (const r of result.current) for (const s of r.segments) expect(s.geometry).toEqual(real.geometry)
   })
 
+  it("asks for the first four routes, and for another one when it is opened", async () => {
+    legPaths.mockImplementation((legs: RouteSegment[]) => Promise.resolve(legs.map(() => real)))
+    const routes = Array.from({ length: 6 }, (_, i) => ({ ...route(leg("auto")), id: `r${i}` }))
+    const { result, rerender } = renderHook(({ chosen }) => useLegPaths(routes, chosen), { initialProps: { chosen: "r0" } })
+    await wait(60_000)
+    expect(legPaths.mock.calls.map(([legs]) => legs.map((l: RouteSegment) => l.id))).toEqual([routes.slice(0, 4).map((r) => r.segments[0].id)])
+    rerender({ chosen: "r1" }) // one of the four: nothing new to ask
+    await wait(60_000)
+    expect(legPaths).toHaveBeenCalledTimes(1)
+    rerender({ chosen: "r5" })
+    await wait(0)
+    expect(legPaths.mock.calls[1][0].map((l: RouteSegment) => l.id)).toEqual([routes[5].segments[0].id])
+    expect(result.current[5].segments[0].geometry).toEqual(real.geometry)
+    expect(result.current[4]).toBe(routes[4])
+  })
+
+  it("choosing another of the first four does not start the waiting times again", async () => {
+    legPaths.mockResolvedValue([null, null])
+    const routes = [0, 1].map((i) => ({ ...route(leg("auto")), id: `s${i}` }))
+    const { rerender } = renderHook(({ chosen }) => useLegPaths(routes, chosen), { initialProps: { chosen: "s0" } })
+    await wait(0)
+    rerender({ chosen: "s1" })
+    await wait(4_000)
+    expect(legPaths).toHaveBeenCalledTimes(1)
+  })
+
   it("asks nothing about real paths, bus and metro legs, short legs, and a walk without a mapped footpath", async () => {
     const routes = [route(leg("auto", 25), leg("bus"), leg("metro"), leg("walking", 2, { distanceMeters: 90 }), leg("walking", 2, { pathNote: "No mapped footpath" }))]
     const { result } = renderHook(() => useLegPaths(routes))

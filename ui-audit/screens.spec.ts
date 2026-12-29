@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 import fs from "node:fs"
 import path from "node:path"
+import { en } from "../src/i18n/en"
 import { kn } from "../src/i18n/kn"
 import { UI_AUDIT_ADMIN, UI_AUDIT_USER_PASSWORD } from "./accounts"
 
@@ -140,6 +141,21 @@ async function signInWith(page: Page, token: string) {
   await page.evaluate((t) => localStorage.setItem("ts_token", t), token)
 }
 
+/** Plans a demo trip for Monday 28 December in the language on screen, and opens every part of the answer. */
+async function planDemoTrip(page: Page, texts: typeof kn, trip: number, profile: string, time: string) {
+  await page.goto("/plan")
+  await page.getByRole("group", { name: texts["demo.trips"] }).getByRole("button").nth(trip).click()
+  await page.getByRole("button", { name: profile, exact: true }).click()
+  await page.getByRole("button", { name: texts["plan.departAt"], exact: true }).click()
+  await page.locator("#trip-date").fill("2026-12-28")
+  await page.locator("#trip-time").fill(time)
+  await page.locator('form button[type="submit"]').first().click()
+  await expect(page.locator("article").first()).toBeVisible({ timeout: 45_000 })
+  const more = page.getByRole("button", { name: new RegExp(texts["res.showAll"].replace("{n}", "\\d+")) })
+  if (await more.count()) await more.click()
+  await openAllDetails(page)
+}
+
 async function pickPlace(page: Page, placeholder: string, text: string) {
   await page.getByPlaceholder(placeholder).fill(text)
   const dropdown = page.locator("div.absolute.top-full")
@@ -204,7 +220,15 @@ test("screenshots and accessibility of every screen", async ({ page }) => {
     await expect(page.locator("article").first()).toBeVisible({ timeout: 45_000 })
     await openAllDetails(page)
     await capture(page, vp.name, "kn-plan-results")
-    await page.evaluate(() => localStorage.setItem("ts_lang", "en"))
+    // Every option of a standard rider, with the filter; and a full evening train with a quieter time to leave.
+    for (const [lang, texts] of [["kn", kn], ["en", en]] as const) {
+      await page.evaluate((l) => localStorage.setItem("ts_lang", l), lang)
+      await planDemoTrip(page, texts, 1, texts["profile.standard"], "08:45")
+      await capture(page, vp.name, `${lang}-plan-all-options`, false, true)
+      await planDemoTrip(page, texts, 4, texts["profile.senior"], "18:30")
+      await expect(page.getByText(texts["res.quieter"].split("{now}")[0])).toBeVisible()
+      await capture(page, vp.name, `${lang}-plan-quieter-time`, false, true)
+    }
 
     // ── Signed in as the test user ──
     await signInWith(page, userToken!)

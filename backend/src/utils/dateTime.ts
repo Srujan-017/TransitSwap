@@ -38,6 +38,12 @@ export function parseLocalDateTime(value?: string | null): Date | null {
   return isNaN(fallback.getTime()) ? null : fallback
 }
 
+/** The other way round: a Date as the local date and time parseLocalDateTime reads, "2026-12-28T17:45:00". */
+export function localDateTime(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}:00`
+}
+
 // Shared 12-hour clock formatter for any caller that needs to show a Date as
 // "8:05 AM" rather than a raw Date/ISO string.
 export function formatClockTime(date: Date): string {

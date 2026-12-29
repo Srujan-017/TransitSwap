@@ -36,11 +36,12 @@ import { useGeolocation } from "../hooks/useGeolocation"
 import { useAuthContext } from "../context/AuthContext"
 import { buildLocalDepartureDateTime } from "../utils/formatters"
 import type { GeoLocation, RouteResult, RouteStatus, TransportMode } from "../types/map"
-import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, NoMetro, RiderAnswers, SwapContext, SwapReason, Traveller, WeatherEffect } from "../types/multimodal"
+import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, NoMetro, QuieterTime, RiderAnswers, SwapContext, SwapReason, Traveller, WeatherEffect } from "../types/multimodal"
 import { intelligenceService } from "../services/intelligenceService"
 import type { TextKey } from "../i18n/en"
 import { useT } from "../i18n/I18nProvider"
 import { excludedRoutesFromError } from "../utils/excludedRoutes"
+import { FIRST_SHOWN } from "../utils/routeList"
 import type { AccessibilityProfile } from "../types"
 import type { WeatherMode, WeatherReport } from "../types/multimodal"
 
@@ -160,6 +161,7 @@ export default function PlanTripPage() {
   const [multimodalError, setMultimodalError]             = useState("")
   const [busAlternativeNote, setBusAlternativeNote]       = useState("")
   const [noMetro, setNoMetro]                             = useState<NoMetro | undefined>(undefined)
+  const [quieterTime, setQuieterTime]                     = useState<QuieterTime | undefined>(undefined)
   // Demo weather chosen by the rider ("live" = the real weather/forecast), and what the planner reported.
   const [weatherMode, setWeatherMode]                     = useState<WeatherMode>("live")
   const [weatherReport, setWeatherReport]                 = useState<WeatherReport | undefined>(undefined)
@@ -176,9 +178,10 @@ export default function PlanTripPage() {
   const [swapNotice, setSwapNotice]                       = useState("")
   // What the routes on screen were planned for (the form may have changed since), for the Fail-Safe checks.
   const [plannedTrip, setPlannedTrip]                     = useState<PlannedTrip | null>(null)
-  const failSafe = useFailSafe(multimodalRoutes, multimodalRoutes[selectedMultimodalIndex]?.id, plannedTrip)
+  const chosenRouteId = multimodalRoutes[selectedMultimodalIndex]?.id
+  const failSafe = useFailSafe(multimodalRoutes, chosenRouteId, plannedTrip)
   // What is drawn: the same routes, with the real road where the planner could only draw a straight line in time.
-  const drawnRoutes = useLegPaths(multimodalRoutes)
+  const drawnRoutes = useLegPaths(multimodalRoutes, chosenRouteId)
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle")
   const [saveMessage, setSaveMessage] = useState("")
   const [destinationSaveName, setDestinationSaveName] = useState("")
@@ -326,6 +329,7 @@ export default function PlanTripPage() {
         setWeatherEffect(result.weatherEffect)
         setBusAlternativeNote(result.busAlternativeNote ?? "")
         setNoMetro(result.noMetro)
+        setQuieterTime(result.quieterTime)
         setExcludedRoutes(result.excludedRoutes ?? [])
         setMultimodalStatus("success")
       } catch (err: unknown) {
@@ -763,6 +767,7 @@ export default function PlanTripPage() {
                 destination={destination}
                 busAlternativeNote={busAlternativeNote}
                 noMetro={noMetro}
+                quieterTime={quieterTime}
                 leavingNow={!plannedTrip?.departureTime}
                 weatherReport={weatherReport}
                 onStartNavigation={setActiveNavRoute}
@@ -812,6 +817,7 @@ export default function PlanTripPage() {
                 onUse={(outcome) => {
                   setMultimodalRoutes(outcome.routes)
                   setNoMetro(outcome.noMetro)
+                  setQuieterTime(undefined) // it was for the whole trip, before leaving
                   setSelectedMultimodalIndex(0)
                   setSwapNotice(`${outcome.swap.applied} ${outcome.swap.summary}`)
                 }}
@@ -894,7 +900,7 @@ export default function PlanTripPage() {
             destination={destination}
             route={routingMode === "road" ? selectedRoadRoute : null}
             multimodalRoute={routingMode === "multimodal" ? selectedMultimodalRoute : null}
-            otherRoutes={routingMode === "multimodal" ? drawnRoutes.flatMap((r, index) => (index === selectedMultimodalIndex ? [] : [{ index, route: r }])) : undefined}
+            otherRoutes={routingMode === "multimodal" ? drawnRoutes.slice(0, FIRST_SHOWN).flatMap((r, index) => (index === selectedMultimodalIndex ? [] : [{ index, route: r }])) : undefined}
             onSelectOtherRoute={setSelectedMultimodalIndex}
             bottomInset={mapBottomInset}
             onSetOrigin={setOrigin}

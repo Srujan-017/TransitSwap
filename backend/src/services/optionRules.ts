@@ -1,3 +1,4 @@
+import { levelFromLoad } from "../data/crowdData"
 import type { CrowdLevel, RouteCrowdSummary } from "../types/intelligence"
 import type { MultimodalRequest, MultimodalRoute } from "../types/multimodal"
 import { FLOOD_AVOID_MAX_EXTRA_MIN } from "./floodService"
@@ -222,6 +223,19 @@ function leadBlock(c: Candidate, ride: Candidate | undefined, rule: OptionRule):
   if (!ride) return undefined
   if (c.minutes > ride.minutes + rule.leadMinutes) return "slower"
   return c.minutes > ride.minutes && ride.fare - c.fare < (c.minutes - ride.minutes) * LEAD_SAVES_RS_PER_MIN ? "no gain" : undefined
+}
+
+/**
+ * Would this metro route be first, before the ride by road, if its fullest train were only so full? `slowerRoads`: how much
+ * longer rides by road take at that hour than now.
+ */
+export function leadsWhenQuieter(c: Candidate, ride: Candidate, rule: OptionRule, fullPercent: number, slowerRoads = 1): boolean {
+  const then = (at: Candidate): Candidate => {
+    const byRoad = at.route.segments.reduce((seconds, s) => seconds + (s.mode === "auto" ? s.durationSeconds : 0), 0) / 60
+    return { ...at, minutes: at.minutes + byRoad * (slowerRoads - 1) }
+  }
+  const level = levelFromLoad(fullPercent / 100)
+  return !leadBlock({ ...then(c), fullest: fullPercent, crowd: c.crowd.map(() => level) }, then(ride), rule)
 }
 
 /** The best route without an auto, for a rider who gets it first when it is not much slower than the quickest. */

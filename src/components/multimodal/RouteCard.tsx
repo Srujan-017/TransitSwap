@@ -1,7 +1,8 @@
-import { ArrowRight, Check, CloudRain, Footprints, IndianRupee, LifeBuoy, ShieldCheck, Users, Brain, Sprout, Star, Luggage } from "lucide-react"
+import { ArrowRight, Check, CloudRain, Footprints, IndianRupee, LifeBuoy, ShieldCheck, Users, Brain, Sprout, Star, Luggage, ArrowUpDown } from "lucide-react"
 import ModeIcon from "../ui/ModeIcon"
 import { formatClock } from "../../navigation/clock"
 import type { FailSafeReport, MultimodalRoute, MultimodalMode, RouteSegment, LegCrowd, TradeOff } from "../../types/multimodal"
+import { describeCrowd, routeCrowd } from "../../utils/crowdLabel"
 import { formatDuration, formatDistance } from "../../utils/formatters"
 import { failSafeScore } from "../../utils/planB"
 import { stripLeadingEmoji } from "../../utils/text"
@@ -116,12 +117,10 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
         <p className="font-semibold text-navy-900">
           {d.towards ? t("step.towards", { place: d.towards }) : d.lineName}
           {crowd?.level && crowd.source !== "RIDER_ANSWER" && (
-            <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${CROWD_CHIP[crowd.level]}`}>
-              Crowd: {t(`crowd.${crowd.level}` as "crowd.LOW")}
-            </span>
+            <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${CROWD_CHIP[crowd.level]}`}>{describeCrowd(crowd, t)}</span>
           )}
         </p>
-        {crowd?.source === "RIDER_ANSWER" && <p className="font-medium">{t(crowd.level === "LOW" ? "card.saidQuiet" : "card.saidCrowded")}</p>}
+        {crowd?.source === "RIDER_ANSWER" && <p className="font-medium">{describeCrowd(crowd, t)}</p>}
         <p>
           {language === "kn" ? <span className="font-medium">{t("step.board", { place: place(seg.from) })}</span> : <>Board at <span className="font-medium">{seg.from.name}</span></>}
           {d.estimatedBoardingTime ? (
@@ -162,6 +161,14 @@ function useSameRideNote(route: MultimodalRoute): string | null {
   if (!route.sameRideBy) return null
   if (route.onlyIfWheelchairFolds) return t("card.onlyIfFolds")
   return t(route.sameRideBy === "auto" ? "card.sameByAuto" : route.sameRideBy === "cab" ? "card.sameByCab" : "card.sameByAccessibleCab")
+}
+
+/** How many metro stations the route uses, when each has a lift and nobody has reported it as broken. Otherwise 0. */
+function stationsWithLift(route: MultimodalRoute): number {
+  const names = new Set(route.segments.flatMap((seg) => (seg.mode === "metro" ? [seg.from.name, seg.to.name] : [])))
+  const works = (name: string) =>
+    route.accessibility?.checkedStations?.some((s) => s.stationName === name && s.hasLift === true && !s.liveIssues?.some((issue) => issue.issueType === "lift_unavailable"))
+  return [...names].every(works) ? names.size : 0
 }
 
 /** Each leg's share of the time, in the colours the map draws it in. */
@@ -210,8 +217,9 @@ function FareLine({ route, groupFare, large = false }: { route: MultimodalRoute;
  */
 function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare, failSafe }: { route: MultimodalRoute; durationMin: number; arriveBy: string | null; heroLabel?: string; groupFare?: Props["groupFare"]; failSafe?: FailSafeReport }) {
   const { t } = useT()
-  const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
   const sameRide = useSameRideNote(route)
+  // A fact for riders who asked for step-free trips.
+  const lifts = route.profileFit ? stationsWithLift(route) : 0
   return (
     <article aria-label={`${heroLabel ?? route.labelDisplay}: ${formatDuration(durationMin)}`} className="rounded-sheet border border-brand-200 bg-white p-5 shadow-float">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -266,9 +274,14 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare, fai
         <li className="inline-flex items-center gap-1.5 rounded-full bg-navy-100 px-3 py-1 font-medium text-navy-700">
           <ArrowRight className="h-4 w-4 rotate-90" aria-hidden="true" /> {route.transferCount === 1 ? t("res.change") : t("res.changes", { n: route.transferCount })}
         </li>
-        {crowdLevel && (
-          <li className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ${crowdClass(crowdLevel)}`}>
-            <Users className="h-4 w-4" aria-hidden="true" /> {t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}
+        {routeCrowd(route, t).map(({ text, level }) => (
+          <li key={text} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ${crowdClass(level)}`}>
+            <Users className="h-4 w-4" aria-hidden="true" /> {text}
+          </li>
+        ))}
+        {lifts > 0 && (
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-go-50 px-3 py-1 font-medium text-go-800">
+            <ArrowUpDown className="h-4 w-4" aria-hidden="true" /> {lifts === 2 ? t("res.liftBoth") : t("res.liftAll", { n: lifts })}
           </li>
         )}
         {route.floodWarnings && route.floodWarnings.length > 0 && (
@@ -299,13 +312,13 @@ function HeroRouteCard({ route, durationMin, arriveBy, heroLabel, groupFare, fai
 /** Another option, as one row: how long, the legs, the fare. Choosing it makes it the answer above. */
 function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupFare, failSafe, tradeOff }: { route: MultimodalRoute; index: number; onSelect: () => void; durationMin: number; arriveBy: string | null } & Pick<Props, "groupFare" | "failSafe" | "tradeOff">) {
   const { t } = useT()
-  const crowdLevel = route.crowd?.source === "NOT_APPLICABLE" ? undefined : route.crowd?.level
+  const crowd = routeCrowd(route, t).map(({ text }) => text)
   const score = failSafeScore(failSafe, t)
   const sameRide = useSameRideNote(route)
   const trade = tradeOff && describeTradeOff(tradeOff, t)
   const bagRule = route.bagRule && t("card.bagRuleShort")
   // Read out after the time and the fare, each as a sentence of its own.
-  const notes = [trade && `${trade}.`, sameRide, bagRule, score && `${score}.`].filter(Boolean).map((note) => ` ${note}`).join("")
+  const notes = [trade && `${trade}.`, ...crowd.map((text) => `${text}.`), sameRide, bagRule, score && `${score}.`].filter(Boolean).map((note) => ` ${note}`).join("")
   return (
     <button
       type="button"
@@ -320,8 +333,7 @@ function CompactRouteRow({ route, index, onSelect, durationMin, arriveBy, groupF
       <div className="min-w-0 flex-1 space-y-1.5">
         <LegStrip route={route} size="sm" />
         <p className="text-xs text-navy-600">
-          {translateWord(t, "label", route.labelDisplay)} · {t("res.walk", { distance: formatDistance(route.totalWalkingMeters) })}
-          {crowdLevel ? ` · ${t("res.crowd", { level: t(`crowd.${crowdLevel}` as "crowd.LOW") })}` : ""}
+          {[translateWord(t, "label", route.labelDisplay), t("res.walk", { distance: formatDistance(route.totalWalkingMeters) }), ...crowd].join(" · ")}
         </p>
         {trade && <p className="text-sm font-semibold text-navy-900">{trade}</p>}
         {sameRide && <p className="text-xs font-medium text-navy-800">{sameRide}</p>}
@@ -349,6 +361,7 @@ export default function RouteCard({ route, selected, onSelect, index, variant = 
   const departure = route.departureAt ? new Date(route.departureAt) : null
   const arriveBy = departure && !Number.isNaN(departure.getTime()) ? formatClock(new Date(departure.getTime() + route.totalDurationSeconds * 1000)) : null
   const sameRide = useSameRideNote(route)
+  const { t } = useT()
 
   if (variant === "compact") return <CompactRouteRow route={route} index={index} onSelect={onSelect} durationMin={durationMin} arriveBy={arriveBy} groupFare={groupFare} failSafe={failSafe} tradeOff={tradeOff} />
   if (variant === "hero") return <HeroRouteCard route={route} durationMin={durationMin} arriveBy={arriveBy} heroLabel={heroLabel} groupFare={groupFare} failSafe={failSafe} />
@@ -453,12 +466,12 @@ export default function RouteCard({ route, selected, onSelect, index, variant = 
             {route.accessibility.status.replace("_", " ")}
           </span>
         )}
-        {route.crowd && (
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${crowdClass(route.crowd.level)}`}>
+        {routeCrowd(route, t).map(({ text, level }) => (
+          <span key={text} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${crowdClass(level)}`}>
             <Users className="h-3 w-3" aria-hidden="true" />
-            {route.crowd.level ?? "Unknown"} crowd
+            {text}
           </span>
-        )}
+        ))}
         {route.isPersonalized === true ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-800">
             <Brain className="h-3 w-3" aria-hidden="true" /> TransitDNA Personalized

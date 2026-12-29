@@ -1,7 +1,7 @@
 import api from "./api"
 import { weatherFields } from "./riderWeather"
 import type { GeoLocation } from "../types/map"
-import type { ExcludedRoute, FailSafeReport, GroupInfo, LegPath, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, NoMetro, ProfileComparison, RiderAnswers, RouteSegment, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, FailSafeReport, GroupInfo, LegPath, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, NoMetro, QuieterTime, ProfileComparison, RiderAnswers, RouteSegment, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
 
 /** What a set of routes was planned for. */
 export interface PlannedTrip extends RiderAnswers {
@@ -22,7 +22,7 @@ export const multimodalService = {
     weather?: WeatherMode,
     travellers?: Traveller[],
     answers?: RiderAnswers,
-  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; group?: GroupInfo; monsoon?: MonsoonInfo; noMetro?: NoMetro }> {
+  ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; group?: GroupInfo; monsoon?: MonsoonInfo; noMetro?: NoMetro; quieterTime?: QuieterTime }> {
     const { data } = await api.post<{
       success: boolean
       data: MultimodalRoute[]
@@ -34,6 +34,7 @@ export const multimodalService = {
       group?: GroupInfo
       monsoon?: MonsoonInfo
       noMetro?: NoMetro
+      quieterTime?: QuieterTime
     }>(
       "/routes/multimodal",
       {
@@ -50,7 +51,7 @@ export const multimodalService = {
       // A plan normally takes a few seconds, but the hosted server may first have to wake up (up to half a minute).
       { timeout: 45000 },
     )
-    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, group: data.group, monsoon: data.monsoon, noMetro: data.noMetro }
+    return { routes: data.data, busAlternativeNote: data.busAlternativeNote, excludedRoutes: data.excludedRoutes, weather: data.weather, profileRules: data.profileRules, weatherEffect: data.weatherEffect, group: data.group, monsoon: data.monsoon, noMetro: data.noMetro, quieterTime: data.quieterTime }
   },
 
   /**

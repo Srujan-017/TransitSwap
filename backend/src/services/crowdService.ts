@@ -13,7 +13,7 @@ import type { BusCrowdAnswer, MultimodalRoute, RouteSegment } from "../types/mul
 const LEVEL_SCORE: Record<CrowdLevel, number> = { LOW: 1, MEDIUM: 2, HIGH: 3 }
 const SCORE_LEVEL: Record<number, CrowdLevel> = { 1: "LOW", 2: "MEDIUM", 3: "HIGH" }
 
-function currentDayType(date = currentTime()): "weekday" | "weekend" {
+export function dayTypeOf(date = currentTime()): "weekday" | "weekend" {
   const day = date.getDay()
   return day === 0 || day === 6 ? "weekend" : "weekday"
 }
@@ -74,7 +74,7 @@ export function findDemoCrowdRecord(
   when = currentTime(),
   records: DemoCrowdRecord[] = DEMO_CROWD_DATA,
 ): DemoCrowdRecord | undefined {
-  const dayType = currentDayType(when)
+  const dayType = dayTypeOf(when)
   if (records === DEMO_CROWD_DATA) return HOURLY.get(`${stationId}|${dayType}|${when.getHours()}`)
   const nowMinutes = when.getHours() * 60 + when.getMinutes()
   let best: DemoCrowdRecord | undefined
@@ -96,7 +96,7 @@ export function findDemoCrowdRecord(
  * through the full transit dataset instead of just DEMO_CROWD_DATA means a station never
  * falls back to using its display name as an ID just because it lacks crowd records yet.
  */
-function resolveStationId(name: string): string | undefined {
+export function resolveStationId(name: string): string | undefined {
   const normalized = name.toLowerCase()
   return (
     METRO_STATIONS.find((s) => s.name.toLowerCase() === normalized)?.id ??
@@ -190,7 +190,7 @@ function buildEstimate(
   }
 
   if (demo && hasRealMetroData(stationId)) {
-    const dayType = currentDayType(when)
+    const dayType = dayTypeOf(when)
     const riders = realStationRiders(stationId, dayType, when.getHours())
     return {
       stationId,
@@ -358,16 +358,16 @@ export const crowdService = {
         const number = segment.transitDetails?.routeNumber
         label = number ? `Bus ${number}` : "Bus"
         const busRoute = BUS_ROUTES.find((r) => r.number === number)
-        if (busRoute) onboardLevel = busRouteCrowdLevel(busRoute.id, currentDayType(board.time), board.time.getHours())
+        if (busRoute) onboardLevel = busRouteCrowdLevel(busRoute.id, dayTypeOf(board.time), board.time.getHours())
       } else {
         // Metro: how full the trains are on the stretch ridden, from BMRCL's real station-pair trips.
-        const onboard = metroOnboardCrowd(board.stationId, alight.stationId, currentDayType(board.time), board.time.getHours())
+        const onboard = metroOnboardCrowd(board.stationId, alight.stationId, dayTypeOf(board.time), board.time.getHours())
         if (onboard) {
           onboardLevel = onboard.level
           onboardRidersPerHour = onboard.ridersPerHour
           busiestStretch = onboard.busiestStretch
           fullPercent = Math.round(onboard.load * 100)
-          hourlyLoads = metroOnboardCurve(board.stationId, alight.stationId, currentDayType(board.time))?.map((load) => Math.round(load * 1000) / 1000)
+          hourlyLoads = metroOnboardCurve(board.stationId, alight.stationId, dayTypeOf(board.time))?.map((load) => Math.round(load * 1000) / 1000)
         }
       }
 

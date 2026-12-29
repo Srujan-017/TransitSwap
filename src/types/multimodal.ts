@@ -316,9 +316,20 @@ export interface LegPath {
   steps?: TurnStep[]
 }
 
-/** Why no route on the list uses the metro: it is shut when the trip starts, or shuts before the rider could board. */
+/**
+ * Why no route on the list uses the metro. "closed": it is shut when the trip starts. "closing": it shuts before the rider could
+ * board. The other reasons come with a list of autos and cabs only.
+ */
 export interface NoMetro {
-  reason: "closed" | "closing"
+  reason: "closed" | "closing" | "crowd" | "walking" | "station" | "no_station" | "no_gain"
+}
+
+/** The metro is too full for this rider at the time asked for, and less full at this time near it. */
+export interface QuieterTime {
+  /** Local date and time, e.g. "2026-12-28T17:45:00". */
+  leaveAtIso: string
+  fullPercent: number
+  nowPercent: number
 }
 
 /** What an option costs and saves against another. Below zero: it is cheaper, or takes longer. */

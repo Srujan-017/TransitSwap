@@ -57,6 +57,12 @@ describe("ExcludedRoutes", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(3)
   })
 
+  it("none-left: says which data is real and which is sample data", () => {
+    render(<ExcludedRoutes routes={ROUTES} profileLabel="Wheelchair" variant="none-left" />)
+    expect(screen.getByText(/Train loads \(BMRCL\) and station lifts \(OpenStreetMap\) are real; bus crowding and bus-stop access are sample data/)).toBeInTheDocument()
+    expect(screen.queryByText(/are synthetic/)).toBeNull()
+  })
+
   it("none-left: uses the singular for a single excluded route", () => {
     render(<ExcludedRoutes routes={[ROUTES[0]]} profileLabel="Stroller" variant="none-left" />)
     expect(screen.getByText(/found 1 possible route for this trip/i)).toBeInTheDocument()

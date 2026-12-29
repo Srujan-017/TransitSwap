@@ -187,6 +187,31 @@ describe("PlanTripPage", () => {
     expect(lines()).toBe(1)
   })
 
+  it("offers a quieter time for a full metro and plans for it with one tap, on the day of the trip", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T16:00:00+05:30") })
+    const user = userEvent.setup()
+    const loc = (name: string) => ({ name, latitude: 12.97, longitude: 77.6 })
+    const route = {
+      id: "r1", label: "BALANCED", labelDisplay: "Balanced", labelColor: "#0f766e",
+      segments: [{ id: "a", mode: "auto", from: loc("Home"), to: loc("Office"), distanceMeters: 4000, durationSeconds: 900, estimatedFare: 90, instruction: "Take an auto", geometry: { type: "LineString", coordinates: [[77.6, 12.97], [77.61, 12.98]] } }],
+      totalDistanceMeters: 4000, totalDurationSeconds: 900, totalWalkingMeters: 0, totalFare: 90, transferCount: 0, modes: ["auto"], summary: "Auto", isDemoData: true,
+    }
+    vi.mocked(multimodalService.failSafe).mockResolvedValue({ tested: 0, survived: 0, withinMinutes: 15, plans: [] })
+    vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+    const getRoutes = vi.mocked(multimodalService.getRoutes)
+    getRoutes.mockReset()
+    getRoutes.mockResolvedValueOnce({ routes: [route], noMetro: { reason: "crowd" }, quieterTime: { leaveAtIso: "2026-12-28T17:15:00", fullPercent: 55, nowPercent: 97 } } as never)
+    getRoutes.mockResolvedValueOnce({ routes: [route] } as never)
+    renderPlanTripPage()
+    await user.click(screen.getByRole("button", { name: /Hoodi → MG Road/ }))
+    await user.click(screen.getByRole("button", { name: /Find Routes/i }))
+    await user.click(await screen.findByRole("button", { name: "Plan for 5:15 PM" }))
+    await screen.findByRole("button", { name: /Start/ })
+    expect(getRoutes).toHaveBeenCalledTimes(2)
+    expect(getRoutes.mock.calls[1][3]).toBe("2026-12-28T17:15:00")
+    expect(screen.queryByRole("button", { name: /^Plan for/ })).toBeNull()
+  })
+
   describe("Fail-Safe Routes", () => {
     const loc = (name: string) => ({ name, latitude: 12.97, longitude: 77.6 })
     const route = {

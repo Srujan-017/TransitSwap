@@ -2,6 +2,25 @@ import { test, expect, type Page } from "@playwright/test"
 
 /** The upgrade plan's features in a real browser, against the real servers (see playwright.config.ts). */
 
+const nextMonday = () => {
+  const day = new Date()
+  day.setDate(day.getDate() + ((8 - day.getDay()) % 7 || 7))
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
+}
+/** Plans a demo trip on a clear Monday, as a guest. */
+async function plan(page: Page, trip = "Silk Board → Majestic", time = "08:45", profile?: string) {
+  await page.goto("/plan")
+  await page.getByRole("group", { name: "Demo trips" }).getByRole("button", { name: trip }).click()
+  if (profile) await page.getByRole("button", { name: profile, exact: true }).click()
+  await page.getByText("Depart at", { exact: true }).click()
+  await page.locator("#trip-date").fill(nextMonday())
+  await page.locator("#trip-time").fill(time)
+  await page.getByRole("button", { name: /Demo options/ }).click()
+  await page.getByRole("button", { name: "Clear", exact: true }).click()
+  await page.getByRole("button", { name: "Find Routes" }).click()
+  await expect(page.getByRole("button", { name: "Start Journey" })).toBeVisible({ timeout: 40_000 })
+}
+
 test("a bus-stop survey: a large phone photo is shrunk before it is sent, and the draft survives a reload", async ({ page }) => {
   await page.goto("/register")
   await page.getByLabel("Full name").fill("Survey Tester")
@@ -89,25 +108,42 @@ test("a trip in one sentence, in Kannada, fills the form only when confirmed; th
   await family.context().close()
 })
 
+test("a standard rider sees four routes first, all of them on request, or one kind, with the keyboard", async ({ page }) => {
+  await plan(page)
+  const rows = page.getByRole("button", { name: /^Option \d+:/ })
+  await expect(rows).toHaveCount(3) // and the chosen one above them
+  const chosen = await page.getByRole("article").getAttribute("aria-label")
+  const more = page.getByRole("button", { name: /^Show all \d+ routes$/ })
+  const total = Number(/\d+/.exec(await more.innerText())![0])
+  await more.focus()
+  await page.keyboard.press("Enter")
+  await expect(rows).toHaveCount(total - 1)
+  await expect(page.getByRole("button", { name: /^Option 5:/ })).toBeFocused()
+
+  const kinds = page.getByRole("group", { name: "Which routes to show" })
+  for (const kind of ["Metro", "Bus", "Auto"]) {
+    const button = kinds.getByRole("button", { name: new RegExp(`^${kind} \\d+$`) })
+    const count = Number(/\d+/.exec(await button.innerText())![0])
+    expect(count, `${kind} routes from Silk Board to Majestic`).toBeGreaterThan(0)
+    await button.focus()
+    await page.keyboard.press("Space")
+    await expect(rows).toHaveCount(count)
+    await expect(button).toHaveAttribute("aria-pressed", "true")
+  }
+  expect(await page.getByRole("article").getAttribute("aria-label")).toBe(chosen)
+})
+
+test("a senior is told that the evening train is too full, and plans for a quieter time with one tap", async ({ page }) => {
+  await plan(page, "MG Road → Majestic", "18:30", "Senior")
+  const tip = page.getByText(/^At your time the train is \d+% full\. Leave at \d+:\d\d PM and it is about \d+% full\.$/)
+  await expect(tip).toBeVisible()
+  await page.getByRole("button", { name: /^Plan for \d+:\d\d PM$/ }).click()
+  await expect(tip).toBeHidden({ timeout: 40_000 })
+  await expect(page.getByRole("region", { name: "Best for you" })).toContainText(/Train \d+% full \(BMRCL\)/)
+})
+
 test.describe("Fail-Safe Routes, as a guest", () => {
   test.setTimeout(150_000)
-  const nextMonday = () => {
-    const day = new Date()
-    day.setDate(day.getDate() + ((8 - day.getDay()) % 7 || 7))
-    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
-  }
-  /** Silk Board to Majestic on a clear Monday morning. */
-  async function plan(page: Page) {
-    await page.goto("/plan")
-    await page.getByRole("group", { name: "Demo trips" }).getByRole("button", { name: /Silk Board → Majestic/ }).click()
-    await page.getByText("Depart at", { exact: true }).click()
-    await page.locator("#trip-date").fill(nextMonday())
-    await page.locator("#trip-time").fill("08:45")
-    await page.getByRole("button", { name: /Demo options/ }).click()
-    await page.getByRole("button", { name: "Clear", exact: true }).click()
-    await page.getByRole("button", { name: "Find Routes" }).click()
-    await expect(page.getByRole("button", { name: "Start Journey" })).toBeVisible({ timeout: 40_000 })
-  }
 
   test("every option gets a Plan B, and a late bus on the way offers it", async ({ page }) => {
     await plan(page)

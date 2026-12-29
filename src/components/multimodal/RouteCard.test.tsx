@@ -41,7 +41,7 @@ describe("RouteCard bus leg", () => {
     expect(screen.getByText(/next ~8:41 AM, ~8:46 AM/)).toBeInTheDocument()
     expect(screen.getByText(/after 6 stops/)).toBeInTheDocument()
     expect(screen.getByText(/arrives ~9:17 AM/)).toBeInTheDocument()
-    expect(screen.getByText("Crowd: HIGH")).toBeInTheDocument()
+    expect(screen.getAllByText("Bus crowded (sample data)").length).toBeGreaterThan(0)
     expect(screen.getByText("Bus 356")).toBeInTheDocument() // the mode chip carries the number
   })
 
@@ -59,10 +59,16 @@ describe("RouteCard bus leg", () => {
       return r
     }
     const { rerender } = render(<RouteCard route={answered("LOW")} selected={false} onSelect={() => {}} index={0} />)
-    expect(screen.getByText("You said the buses are not crowded")).toBeInTheDocument()
-    expect(screen.queryByText(/Crowd: LOW/)).toBeNull()
+    expect(screen.getAllByText("You said the buses are not crowded").length).toBeGreaterThan(0)
+    expect(screen.queryByText(/sample data/)).toBeNull()
     rerender(<RouteCard route={answered("HIGH")} selected={false} onSelect={() => {}} index={0} />)
-    expect(screen.getByText("You said the buses are crowded")).toBeInTheDocument()
+    expect(screen.getAllByText("You said the buses are crowded").length).toBeGreaterThan(0)
+  })
+
+  it("a row among the other options says how full it is and where that comes from, also to a screen reader", () => {
+    render(<RouteCard variant="compact" route={route(true)} selected={false} onSelect={() => {}} index={1} />)
+    expect(screen.getByText(/Walk 300 m · Bus crowded \(sample data\)/)).toBeInTheDocument()
+    expect(screen.getByRole("button").getAttribute("aria-label")).toContain("Bus crowded (sample data).")
   })
 
   it("says what the same ride in another vehicle is good for, on every kind of card", () => {
