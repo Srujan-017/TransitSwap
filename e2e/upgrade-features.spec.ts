@@ -70,11 +70,19 @@ test("the accessibility map works while the server cannot be reached", async ({ 
 })
 
 test("a sentence with wrongly heard names: asks only where it is unsure, then one tap finds the routes", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
   await page.goto("/plan")
   const sentence = page.getByRole("textbox", { name: "Your trip in one sentence" })
   await sentence.fill("take me to magestic from silk bored, my leg is broken")
   await sentence.press("Enter")
-  await page.getByRole("group", { name: "Which place did you mean?" }).getByRole("button", { name: "Silk Board", exact: true }).click()
+  // On a phone the answer must not open behind the page's own "Find Routes" bar.
+  const silkBoard = page.getByRole("group", { name: "Which place did you mean?" }).getByRole("button", { name: "Silk Board", exact: true })
+  await silkBoard.waitFor()
+  expect(await silkBoard.evaluate((button) => {
+    const { x, y, width, height } = button.getBoundingClientRect()
+    return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  }), "the answer is hidden").toBe(true)
+  await silkBoard.click()
   const heard = page.getByRole("group", { name: "I understood:" })
   await expect(heard).toContainText("From Silk Board")
   await expect(heard).toContainText("To Majestic")

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { MessageCircle, Mic, MicOff } from "lucide-react"
 import { useVoiceInput } from "../../hooks/useVoiceInput"
 import type { TextKey } from "../../i18n/en"
@@ -43,6 +43,9 @@ export default function TalkToPlan({ origin, onFill }: Props) {
   const [state, setState] = useState<State>({ kind: "idle" })
   const boxId = useId()
   const latest = useRef(0)
+  // On a phone the answer would open behind the page's "Find Routes" bar: bring it to the middle of the screen.
+  const answer = useRef<HTMLDivElement>(null)
+  useEffect(() => { answer.current?.scrollIntoView?.({ block: "center" }) }, [state])
   /** "From Silk Board" was said first; the next sentence says where to. */
   const start = useRef<Found | undefined>(undefined)
 
@@ -150,7 +153,7 @@ export default function TalkToPlan({ origin, onFill }: Props) {
           {listening ? t("voice.listening") : state.kind === "finding" ? t("talk.finding") : state.kind === "message" ? state.text : state.kind === "idle" ? spoken : ""}
         </p>
         {state.kind === "choose" && (
-          <div role="group" aria-labelledby={`${boxId}-ask`} className="space-y-2 rounded-control border border-brand-200 bg-brand-50 p-3 text-sm text-navy-900">
+          <div ref={answer} role="group" aria-labelledby={`${boxId}-ask`} className="space-y-2 rounded-control border border-brand-200 bg-brand-50 p-3 text-sm text-navy-900">
             <p id={`${boxId}-ask`} className="font-semibold">{state.question}</p>
             <div className="flex flex-wrap gap-2">
               {state.options.map((hit) => <Button key={hit.id} type="button" size="sm" className="min-h-11" onClick={() => state.pick(hit)}>{hit.name}</Button>)}
@@ -159,7 +162,7 @@ export default function TalkToPlan({ origin, onFill }: Props) {
           </div>
         )}
         {trip && (
-          <div role="group" aria-labelledby={`${boxId}-heard`} className="space-y-2 rounded-control border border-brand-200 bg-brand-50 p-3 text-sm text-navy-900">
+          <div ref={answer} role="group" aria-labelledby={`${boxId}-heard`} className="space-y-2 rounded-control border border-brand-200 bg-brand-50 p-3 text-sm text-navy-900">
             <p id={`${boxId}-heard`} className="font-semibold">{t("talk.understood")}</p>
             <ul className="space-y-0.5">
               {trip.origin && <li>{t("talk.from", { place: trip.origin.name })}</li>}
