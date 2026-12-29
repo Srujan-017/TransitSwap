@@ -43,9 +43,17 @@ export default function TalkToPlan({ origin, onFill }: Props) {
   const [state, setState] = useState<State>({ kind: "idle" })
   const boxId = useId()
   const latest = useRef(0)
-  // On a phone the answer would open behind the page's "Find Routes" bar: bring it to the middle of the screen.
+  // On a phone the answer would open behind the page's "Find Routes" bar: bring it to the middle of the panel around it.
+  // Only that panel moves (scrollIntoView would move the whole page too).
   const answer = useRef<HTMLDivElement>(null)
-  useEffect(() => { answer.current?.scrollIntoView?.({ block: "center" }) }, [state])
+  useEffect(() => {
+    const box = answer.current
+    let panel = box?.parentElement
+    while (panel && !(panel.scrollHeight > panel.clientHeight && /auto|scroll/.test(getComputedStyle(panel).overflowY))) panel = panel.parentElement
+    if (!box || !panel || panel === document.documentElement) return
+    const at = box.getBoundingClientRect(), around = panel.getBoundingClientRect()
+    panel.scrollTop += at.top + at.height / 2 - (around.top + around.height / 2)
+  }, [state])
   /** "From Silk Board" was said first; the next sentence says where to. */
   const start = useRef<Found | undefined>(undefined)
 

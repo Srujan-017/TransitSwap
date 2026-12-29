@@ -82,6 +82,7 @@ test("a sentence with wrongly heard names: asks only where it is unsure, then on
     const { x, y, width, height } = button.getBoundingClientRect()
     return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
   }), "the answer is hidden").toBe(true)
+  expect(await page.evaluate(() => window.scrollY), "only the panel moves, not the page").toBe(0)
   await silkBoard.click()
   const heard = page.getByRole("group", { name: "I understood:" })
   await expect(heard).toContainText("From Silk Board")
