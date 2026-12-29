@@ -112,12 +112,13 @@ function BusLeg({ seg, crowd }: { seg: RouteSegment; crowd?: LegCrowd }) {
       <div className="min-w-0 flex-1 space-y-0.5 text-xs text-navy-700">
         <p className="font-semibold text-navy-900">
           {d.towards ? t("step.towards", { place: d.towards }) : d.lineName}
-          {crowd?.level && (
+          {crowd?.level && crowd.source !== "RIDER_ANSWER" && (
             <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${CROWD_CHIP[crowd.level]}`}>
               Crowd: {t(`crowd.${crowd.level}` as "crowd.LOW")}
             </span>
           )}
         </p>
+        {crowd?.source === "RIDER_ANSWER" && <p className="font-medium">{t(crowd.level === "LOW" ? "card.saidQuiet" : "card.saidCrowded")}</p>}
         <p>
           {language === "kn" ? <span className="font-medium">{t("step.board", { place: place(seg.from) })}</span> : <>Board at <span className="font-medium">{seg.from.name}</span></>}
           {d.estimatedBoardingTime ? (

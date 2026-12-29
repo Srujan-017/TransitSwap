@@ -18,7 +18,8 @@ export interface ProfileFit {
   reasons: string[]
   tips: string[]
 }
-export type DataSource = "LIVE_USER_REPORT" | "RECENT_USER_REPORT" | "HISTORICAL_DATA" | "DEMO_DATA" | "UNAVAILABLE" | "NOT_APPLICABLE"
+// RIDER_ANSWER: the rider's own answer to "Are the buses crowded?", for this one search.
+export type DataSource = "LIVE_USER_REPORT" | "RECENT_USER_REPORT" | "HISTORICAL_DATA" | "RIDER_ANSWER" | "DEMO_DATA" | "UNAVAILABLE" | "NOT_APPLICABLE"
 export type WeatherImpactLevel = "low" | "medium" | "high" | "unavailable"
 
 export interface WeatherData {
@@ -170,6 +171,8 @@ export interface LegCrowd {
   /** Metro legs with real data: riders an hour on the busiest stretch of the ride, and which stretch that is. */
   onboardRidersPerHour?: number
   busiestStretch?: string
+  /** Metro legs with real data: how full the train is on that stretch, in percent of its comfortable capacity. */
+  fullPercent?: number
   /** Metro legs with real data: train load (0..1) on this ride for every hour of the day type, for the day's curve. */
   hourlyLoads?: number[]
 }

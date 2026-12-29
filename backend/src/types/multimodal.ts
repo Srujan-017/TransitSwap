@@ -146,6 +146,9 @@ export interface WeatherSeen {
   forecastFor?: string
 }
 
+/** The rider's answer to "Are the buses crowded?". Left out: the app predicts from sample data. */
+export type BusCrowdAnswer = "quiet" | "crowded"
+
 export interface MultimodalRequest {
   simulate?: { outages?: SimulatedOutage[] }
   /**
@@ -158,6 +161,9 @@ export interface MultimodalRequest {
    * accessibility profile, with how many. The route then suits every one of them, and fares are for the whole group.
    */
   travellers?: Array<{ profile: string; count?: number }>
+  busCrowd?: BusCrowdAnswer
+  /** The wheelchair folds and its user can sit in an auto, so autos replace the accessible cabs. */
+  wheelchairFolds?: boolean
   origin: { name?: string; latitude: number; longitude: number }
   destination: { name?: string; latitude: number; longitude: number }
   profile?: AccessibilityProfile | "fastest" | "cheapest" | "comfort"

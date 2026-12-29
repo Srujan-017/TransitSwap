@@ -9,6 +9,7 @@ import Badge from "../components/ui/Badge"
 import SegmentedControl from "../components/ui/SegmentedControl"
 import PlannerSheet, { atLeast, type SheetSnap } from "../components/planner/PlannerSheet"
 import ProfilePicker from "../components/planner/ProfilePicker"
+import ProfileQuestions, { answersFor } from "../components/planner/ProfileQuestions"
 import TravellersPicker, { type Companion } from "../components/planner/TravellersPicker"
 import DepartureControl from "../components/planner/DepartureControl"
 import DemoTrips from "../components/planner/DemoTrips"
@@ -35,7 +36,7 @@ import { useGeolocation } from "../hooks/useGeolocation"
 import { useAuthContext } from "../context/AuthContext"
 import { buildLocalDepartureDateTime } from "../utils/formatters"
 import type { GeoLocation, RouteResult, RouteStatus, TransportMode } from "../types/map"
-import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, NoMetro, SwapContext, SwapReason, Traveller, WeatherEffect } from "../types/multimodal"
+import type { ExcludedRoute, GroupInfo, MonsoonInfo, MultimodalRoute, NoMetro, RiderAnswers, SwapContext, SwapReason, Traveller, WeatherEffect } from "../types/multimodal"
 import { intelligenceService } from "../services/intelligenceService"
 import type { TextKey } from "../i18n/en"
 import { useT } from "../i18n/I18nProvider"
@@ -131,6 +132,8 @@ export default function PlanTripPage() {
   })
   // Travel Together: who is coming along (the rider is always in the group, with the profile chosen above).
   const [companions, setCompanions]   = useState<Companion[]>([])
+  // What the rider said about the buses and the wheelchair (only the answers to questions on screen are sent).
+  const [answers, setAnswers]         = useState<RiderAnswers>({})
   const [group, setGroup]             = useState<GroupInfo | undefined>(undefined)
   // Monsoon mode: what the rain or riders' flood reports changed, and the flooding spots to draw.
   const [monsoon, setMonsoon]         = useState<MonsoonInfo | undefined>(undefined)
@@ -269,6 +272,8 @@ export default function PlanTripPage() {
     return [{ profile: me, count: 1 }, ...companions]
   }
 
+  const riderAnswers = () => answersFor(profile, companions, answers)
+
   const validate = (): string => {
     if (!origin) return t("plan.needOrigin")
     if (!destination) return t("plan.needDestination")
@@ -311,9 +316,9 @@ export default function PlanTripPage() {
         // Problem 13 — combine date + time into one local datetime; undefined
         // (not "now") when the user hasn't picked a time yet.
         const departureTime = buildLocalDepartureDateTime(date, time)
-        const result = await multimodalService.getRoutes(origin!, destination!, profile, departureTime, weatherMode, travellers())
+        const result = await multimodalService.getRoutes(origin!, destination!, profile, departureTime, weatherMode, travellers(), riderAnswers())
         setMultimodalRoutes(result.routes)
-        setPlannedTrip({ origin: origin!, destination: destination!, profile, departureTime, weather: weatherMode, travellers: travellers() })
+        setPlannedTrip({ origin: origin!, destination: destination!, profile, departureTime, weather: weatherMode, travellers: travellers(), ...riderAnswers() })
         setGroup(result.group)
         setMonsoon(result.monsoon)
         setWeatherReport(result.weather)
@@ -425,6 +430,7 @@ export default function PlanTripPage() {
           departureTime,
           weatherMode,
           travellers(),
+          riderAnswers(),
         )
         const next = result.routes[0]
         if (!next) return false
@@ -435,18 +441,18 @@ export default function PlanTripPage() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [destination, profile, weatherMode, companions],
+    [destination, profile, weatherMode, companions, answers],
   )
 
   // Swap Now: a Plan B from `from` (the trip's start, or where the rider is during a journey), leaving at `at`.
   const planSwap = useCallback(
     async (reason: SwapReason, context: SwapContext, from: GeoLocation, at?: string): Promise<SwapOutcome> => {
       if (!destination) throw new Error("Choose a destination first.")
-      const result = await multimodalService.swap(from, destination, profile, reason, context, at, weatherMode, travellers())
+      const result = await multimodalService.swap(from, destination, profile, reason, context, at, weatherMode, travellers(), riderAnswers())
       return { routes: result.routes, swap: result.swap, noMetro: result.noMetro }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [destination, profile, weatherMode, companions],
+    [destination, profile, weatherMode, companions, answers],
   )
   const localDateTime = (at: Date) => {
     const pad = (n: number) => String(n).padStart(2, "0")
@@ -602,6 +608,10 @@ export default function PlanTripPage() {
             <DepartureControl date={date} time={time} onChange={({ date: d, time: t }) => { setDate(d); setTime(t) }} />
 
             <ProfilePicker profiles={PROFILES.map((p) => ({ ...p, description: t(`profile.${p.id}.hint`) }))} value={profile} onChange={(id) => setProfile(id as RoutingProfile)} />
+
+            {routingMode === "multimodal" && (
+              <ProfileQuestions profile={profile} companions={companions} answers={answers} onChange={setAnswers} />
+            )}
 
             {/* Travel Together: one route that suits everyone coming along */}
             {routingMode === "multimodal" && (
@@ -774,7 +784,7 @@ export default function PlanTripPage() {
                   setTime(t)
                   setRetimeTo(t)
                 }}
-                onCompareProfiles={() => multimodalService.compareProfiles(origin, destination, buildLocalDepartureDateTime(date, time), weatherMode)}
+                onCompareProfiles={() => multimodalService.compareProfiles(origin, destination, buildLocalDepartureDateTime(date, time), weatherMode, riderAnswers())}
                 excludedRoutes={excludedRoutes}
                 profileLabel={PROFILES.find((p) => p.id === profile)?.label ?? profile}
                 onSwap={(route) => setSwapFor(route)}

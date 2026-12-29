@@ -126,6 +126,17 @@ export const en = {
   "plan.save": "Save",
   "plan.loading": "Loading…",
 
+  // ── What only the rider can know ──
+  "ask.buses": "Are the buses crowded?",
+  "ask.predict": "Let the app predict",
+  "ask.quiet": "Not crowded",
+  "ask.crowded": "Crowded",
+  "ask.busSample": "Sample data. Busiest on weekdays: 8 to 10 AM and 5 to 8 PM. Quietest: 11 AM to 4 PM.",
+  "ask.busAnswered": "Your answer is used for this trip, not the sample data.",
+  "ask.folds": "My wheelchair folds and I can sit in an auto",
+  "card.saidQuiet": "You said the buses are not crowded",
+  "card.saidCrowded": "You said the buses are crowded",
+
   // ── Companions ──
   "with.senior": "Senior",
   "with.stroller": "Baby in a stroller",

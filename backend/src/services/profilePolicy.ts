@@ -135,7 +135,11 @@ export function evaluatePolicy(
     if (policy.bus === "never") {
       return { blocked: true, reasonType: "mode", reason: `${label} is not suggested for ${policy.noun}: buses are avoided for this profile (autos and metro only).` }
     }
-    const level = legLevel(crowd, segment)
+    const leg = crowd?.legs?.find((l) => l.segmentId === segment.id)
+    if (leg?.level === "HIGH" && leg.source === "RIDER_ANSWER") {
+      return { blocked: true, reasonType: "crowd", reason: `You said the buses are crowded. ${label} is only suggested for ${policy.noun} when it is not.` }
+    }
+    const level = leg?.level
     if (level !== "LOW") {
       return { blocked: true, reasonType: "crowd", reason: `${label} is ${level ?? "of unknown"} crowd; buses are only suggested for ${policy.noun} when they are not crowded.` }
     }

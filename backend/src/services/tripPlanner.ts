@@ -142,7 +142,7 @@ async function chooseFromPool(
     }
   }
 
-  const withCrowd = await Promise.all(feasible.map(async (route) => ({ route, crowd: await crowdService.routeSummary(route, travelTime) })))
+  const withCrowd = await Promise.all(feasible.map(async (route) => ({ route, crowd: await crowdService.routeSummary(route, travelTime, { busCrowd: body.busCrowd }) })))
   const suitable: Array<{ route: (typeof feasible)[number]; crowd: RouteCrowdSummary; key: number[]; seat: SeatLikelihood; stations: StationNeedVerdict }> = []
   const exclude = (route: MultimodalRoute, reasonType: ExcludedRouteSummary["reasonType"], reason: string) => excludedAll.push({
     summary: describeRoute(route),
@@ -567,7 +567,7 @@ async function planWithin(body: MultimodalRequest, options: PlanOptions): Promis
             route.totalWalkingMeters,
             allWalkingMeters.filter((_, otherIndex) => otherIndex !== index),
           ),
-          crowd: precomputedCrowd.get(route.id) ?? (await crowdService.routeSummary(route, travelTime)),
+          crowd: precomputedCrowd.get(route.id) ?? (await crowdService.routeSummary(route, travelTime, { busCrowd: body.busCrowd })),
         }
 
         // Bug fix — confirmed by manually testing every profile: a route

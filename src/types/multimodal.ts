@@ -80,7 +80,8 @@ export interface RouteSegment {
 
 export type RouteLabel = "FASTEST" | "CHEAPEST" | "MIN_WALKING" | "BALANCED"
 export type CrowdLevel = "LOW" | "MEDIUM" | "HIGH"
-export type DataSource = "LIVE_USER_REPORT" | "RECENT_USER_REPORT" | "HISTORICAL_DATA" | "DEMO_DATA" | "UNAVAILABLE" | "NOT_APPLICABLE"
+// RIDER_ANSWER: the rider's own answer to "Are the buses crowded?", for this one search.
+export type DataSource = "LIVE_USER_REPORT" | "RECENT_USER_REPORT" | "HISTORICAL_DATA" | "RIDER_ANSWER" | "DEMO_DATA" | "UNAVAILABLE" | "NOT_APPLICABLE"
 export type AccessibilityStatus = "accessible" | "partially_accessible" | "not_accessible" | "unknown"
 
 export interface WeatherImpact {
@@ -137,9 +138,10 @@ export interface LegCrowd {
   boardLevel?: CrowdLevel
   alightLevel?: CrowdLevel
   onboardLevel?: CrowdLevel
-  // Metro legs with real BMRCL data: riders an hour on the busiest stretch, which stretch, and the day's curve.
+  // Metro legs with real BMRCL data: riders an hour on the busiest stretch, which stretch, how full it is, and the day's curve.
   onboardRidersPerHour?: number
   busiestStretch?: string
+  fullPercent?: number
   hourlyLoads?: number[]
 }
 
@@ -269,6 +271,12 @@ export interface GroupInfo {
 export interface Traveller {
   profile: string
   count: number
+}
+
+/** What only the rider can know, for one search. Left out: the app predicts bus crowding, and books an accessible cab. */
+export interface RiderAnswers {
+  busCrowd?: "quiet" | "crowded"
+  wheelchairFolds?: boolean
 }
 
 /** Monsoon mode: a flooding spot on a route (BBMP's known spot in rain, or a rider's live report). */

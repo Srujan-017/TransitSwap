@@ -8,7 +8,7 @@ import { AppError } from "../middleware/errorHandler"
 import { currentTime } from "../utils/clock"
 import { oncePerPlan } from "../utils/planScope"
 import type { CrowdLevel, CrowdStationEstimate, LegCrowd, RouteCrowdSummary } from "../types/intelligence"
-import type { MultimodalRoute, RouteSegment } from "../types/multimodal"
+import type { BusCrowdAnswer, MultimodalRoute, RouteSegment } from "../types/multimodal"
 
 const LEVEL_SCORE: Record<CrowdLevel, number> = { LOW: 1, MEDIUM: 2, HIGH: 3 }
 const SCORE_LEVEL: Record<number, CrowdLevel> = { 1: "LOW", 2: "MEDIUM", 3: "HIGH" }
@@ -61,21 +61,13 @@ const recentReports = () => oncePerPlan("crowd-reports", () =>
   CrowdReport.find({ reportedAt: { $gte: new Date(currentTime().getTime() - RECENT_REPORT_WINDOW_MS) }, status: "accepted" })
     .sort({ reportedAt: -1 }).select("stationId stationName crowdLevel -_id").lean<StationReport[]>().exec())
 
-// Index of the built-in hourly table by station + day type, so a lookup does not scan
-// every record (the table has one record per station, day type and hour).
-const DEMO_INDEX = new Map<string, DemoCrowdRecord[]>()
-for (const record of DEMO_CROWD_DATA) {
-  const key = `${record.stationId}|${record.dayType}`
-  const list = DEMO_INDEX.get(key)
-  if (list) list.push(record)
-  else DEMO_INDEX.set(key, [record])
-}
+// The built-in table by station, day type and hour: it has one record for each, so a lookup need not scan them.
+const HOURLY = new Map(DEMO_CROWD_DATA.map((record) => [`${record.stationId}|${record.dayType}|${Number(record.timeSlot.slice(0, 2))}`, record]))
 
 /**
- * The reading for a station at a time: the station's reading nearest in time on the same
- * day type, accepted only within SLOT_WINDOW_MINUTES. With the full hourly table every
- * station in the network always has one; a station with no records at all (or a custom,
- * sparse `records` set — the window rule was written for those) gets undefined.
+ * The reading for a station at a time. The built-in table has one for every hour, and each stands for that whole hour, as
+ * BMRCL counts its riders: at 3:40 PM it is the reading of 3 PM. A custom, sparse `records` set has a few spot readings:
+ * there the nearest one of the same day type counts, within SLOT_WINDOW_MINUTES. A station with no records gets undefined.
  */
 export function findDemoCrowdRecord(
   stationId: string,
@@ -83,11 +75,11 @@ export function findDemoCrowdRecord(
   records: DemoCrowdRecord[] = DEMO_CROWD_DATA,
 ): DemoCrowdRecord | undefined {
   const dayType = currentDayType(when)
+  if (records === DEMO_CROWD_DATA) return HOURLY.get(`${stationId}|${dayType}|${when.getHours()}`)
   const nowMinutes = when.getHours() * 60 + when.getMinutes()
-  const candidates = records === DEMO_CROWD_DATA ? (DEMO_INDEX.get(`${stationId}|${dayType}`) ?? []) : records
   let best: DemoCrowdRecord | undefined
   let bestGap = Infinity
-  for (const record of candidates) {
+  for (const record of records) {
     if (record.stationId !== stationId || record.dayType !== dayType) continue
     const gap = circularGapMinutes(nowMinutes, slotMinutes(record.timeSlot))
     if (gap < bestGap) {
@@ -295,8 +287,11 @@ export const crowdService = {
    * that bus route at that hour. A leg's crowd is its worst point; the route's crowd is its most
    * crowded leg — one packed station is not averaged away by quiet ones. A route with no metro or
    * bus leg (walk/auto only) has no transit crowd at all.
+   *
+   * `busCrowd` is the rider's own answer about the buses. It replaces the sample data and reports for every bus leg, and
+   * never touches a metro leg.
    */
-  async routeSummary(route: MultimodalRoute, when = currentTime()): Promise<RouteCrowdSummary> {
+  async routeSummary(route: MultimodalRoute, when = currentTime(), { busCrowd }: { busCrowd?: BusCrowdAnswer } = {}): Promise<RouteCrowdSummary> {
     interface Visit { name: string; stationId: string; time: Date }
     interface RawLeg { segment: RouteSegment; board: Visit; alight: Visit }
 
@@ -345,8 +340,17 @@ export const crowdService = {
         if (!stations.some((s) => s.stationId === estimate.stationId)) stations.push(estimate)
       }
 
+      if (segment.mode === "bus" && busCrowd) {
+        const number = segment.transitDetails?.routeNumber
+        return {
+          segmentId: segment.id, mode: "bus", label: number ? `Bus ${number}` : "Bus", from: segment.from.name, to: segment.to.name,
+          level: busCrowd === "quiet" ? "LOW" : "HIGH", source: "RIDER_ANSWER",
+        }
+      }
+
       let onboardLevel: CrowdLevel | undefined
       let onboardRidersPerHour: number | undefined
+      let fullPercent: number | undefined
       let busiestStretch: string | undefined
       let hourlyLoads: number[] | undefined
       let label = segment.transitDetails?.lineName ?? "Metro"
@@ -362,6 +366,7 @@ export const crowdService = {
           onboardLevel = onboard.level
           onboardRidersPerHour = onboard.ridersPerHour
           busiestStretch = onboard.busiestStretch
+          fullPercent = Math.round(onboard.load * 100)
           hourlyLoads = metroOnboardCurve(board.stationId, alight.stationId, currentDayType(board.time))?.map((load) => Math.round(load * 1000) / 1000)
         }
       }
@@ -388,7 +393,7 @@ export const crowdService = {
         boardLevel: boardEstimate.crowdLevel,
         alightLevel: alightEstimate.crowdLevel,
         onboardLevel,
-        ...(onboardRidersPerHour !== undefined ? { onboardRidersPerHour, busiestStretch } : {}),
+        ...(onboardRidersPerHour !== undefined ? { onboardRidersPerHour, busiestStretch, fullPercent } : {}),
         ...(hourlyLoads ? { hourlyLoads } : {}),
       }
     })
@@ -399,12 +404,16 @@ export const crowdService = {
       ? "RECENT_USER_REPORT"
       : legs.some((leg) => leg.source === "HISTORICAL_DATA")
         ? "HISTORICAL_DATA"
-        : legs.some((leg) => leg.source === "DEMO_DATA")
-          ? "DEMO_DATA"
-          : "UNAVAILABLE"
+        : legs.some((leg) => leg.source === "RIDER_ANSWER")
+          ? "RIDER_ANSWER"
+          : legs.some((leg) => leg.source === "DEMO_DATA")
+            ? "DEMO_DATA"
+            : "UNAVAILABLE"
     const evidence = worst?.onboardRidersPerHour !== undefined
       ? ` About ${worst.onboardRidersPerHour.toLocaleString("en-IN")} riders an hour ride ${worst.busiestStretch} at that time (${REAL_METRO_LABEL}).`
-      : ""
+      : worst?.source === "RIDER_ANSWER"
+        ? ` You said the buses are ${busCrowd === "quiet" ? "not crowded" : "crowded"}.`
+        : ""
     return {
       level,
       source,

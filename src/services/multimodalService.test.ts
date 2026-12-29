@@ -29,6 +29,26 @@ describe("multimodalService.getRoutes weather", () => {
     expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ weather: "heavy_rain" })
   })
 
+  it("sends what the rider said about the buses and the wheelchair with every kind of plan", async () => {
+    const answers = { busCrowd: "crowded", wheelchairFolds: true } as const
+    const sent = () => vi.mocked(api.post).mock.calls.at(-1)!.slice(0, 2)
+    await multimodalService.getRoutes(place, place, "senior", undefined, "live", [], answers)
+    expect(sent()).toEqual(["/routes/multimodal", expect.objectContaining(answers)])
+    await multimodalService.swap(place, place, "senior", "too_crowded", {}, undefined, "live", [], answers)
+    expect(sent()).toEqual(["/routes/swap", expect.objectContaining(answers)])
+    await multimodalService.compareProfiles(place, place, undefined, "live", answers)
+    expect(sent()).toEqual(["/routes/multimodal/compare-profiles", expect.objectContaining(answers)])
+    await multimodalService.failSafe({ origin: place, destination: place, profile: "senior", ...answers }, { segments: [] } as never)
+    expect(sent()).toEqual(["/routes/fail-safe", expect.objectContaining(answers)])
+  })
+
+  it("sends no answer the rider did not give", async () => {
+    await multimodalService.getRoutes(place, place, "senior", undefined, "live", [], {})
+    const body = vi.mocked(api.post).mock.calls[0][1]
+    expect(body).not.toHaveProperty("busCrowd")
+    expect(body).not.toHaveProperty("wheelchairFolds")
+  })
+
   it("returns the weather report from the response", async () => {
     const result = await multimodalService.getRoutes(place, place, "wheelchair", undefined, "rain")
     expect(result.weather?.bad).toBe(true)

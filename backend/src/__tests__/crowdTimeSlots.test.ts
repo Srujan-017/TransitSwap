@@ -18,7 +18,7 @@ import type { MultimodalRoute } from "../types/multimodal"
  * nearest-reading rule (same day type, within 2 hours). That rule is written for a SPARSE
  * table, so parts 1-6 exercise it against the original 16 spot readings (LEGACY_CROWD_DATA)
  * and pin the old bug: a station's first reading used at every hour, so MG Road looked
- * "HIGH" at 9:36 pm.
+ * "HIGH" at 9:36 pm. In the complete hourly table a reading stands for its whole hour (part 7).
  *
  * Feature-upgrade phase 2: the built-in table is now a complete hourly profile for every
  * metro station and bus stop, so crowd is never "unavailable" inside the network, and a
@@ -116,6 +116,9 @@ async function run() {
     }
   }
   assert(uncovered === 0, `no station/stop is ever without a reading (uncovered lookups: ${uncovered})`)
+  // Each reading stands for its whole hour, as BMRCL counts it: at 3:59 PM it is still the reading of 3 PM.
+  const wrongHour = places.filter((id) => [8, 15, 23].some((h) => [0, 31, 59].some((m) => findDemoCrowdRecord(id, weekday(h, m))?.timeSlot !== `${String(h).padStart(2, "0")}:00`)))
+  assert(wrongHour.length === 0, `at 8:59, 15:59 and 23:59 the reading is the one of that hour, not of the next (wrong for ${wrongHour.length} places)`)
   const unavailable = await Promise.all(places.map((id) => crowdService.stationEstimate(id, undefined, weekday(3, 15))))
   // Metro stations BMRCL's ridership covers are real; the Pink Line (opened Nov 2026, after that data) and bus stops use
   // the labelled demo model.

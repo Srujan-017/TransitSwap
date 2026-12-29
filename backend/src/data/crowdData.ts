@@ -35,7 +35,8 @@ export interface DemoCrowdRecord {
 //      corridors empty out at weekends;
 //   3. a small stable per-station/hour offset (+-0.04) stops every station of a
 //      type from showing identical levels;
-//   4. the original spot readings are kept as fixed anchors at their hour.
+//   4. the original spot readings are kept as fixed anchors at their hour;
+//   5. BUS STOPS between the two rush hours (11:00 to 15:59) use their own, quieter values (BUS_MIDDAY).
 // Load -> level: below 0.40 LOW, below 0.74 MEDIUM, otherwise HIGH.
 
 export const LOW_BELOW = 0.4
@@ -107,6 +108,16 @@ const CURVES: Record<StationType, Record<DayType, number[]>> = {
   },
 }
 
+// Bus stops from 11:00 to 15:59, every day: between the two rush hours the buses are quiet. Sample values like the curves
+// above (nobody counted); index 0 is 11:00. Metro stations are not touched: they have BMRCL's figures or the curves.
+const BUS_MIDDAY_FROM = 11
+const BUS_MIDDAY: Record<StationType, number[]> = {
+  cbd: [0.3, 0.28, 0.27, 0.27, 0.3],
+  interchange: [0.32, 0.29, 0.28, 0.28, 0.32],
+  it: [0.3, 0.28, 0.27, 0.26, 0.29],
+  residential: [0.29, 0.27, 0.26, 0.26, 0.29],
+}
+
 // 32-bit FNV-1a, mapped to [-1, 1].
 function stableUnit(text: string): number {
   let h = 0x811c9dc5
@@ -127,7 +138,9 @@ export function levelFromLoad(load: number): CrowdLevel {
 export function stationLoad(stationId: string, dayType: DayType, hour: number): number {
   const real = REAL_STATIONS[stationId]
   if (real) return real[dayType][hour]
-  const base = CURVES[stationTypeOf(stationId)][dayType][hour]
+  const type = stationTypeOf(stationId)
+  const midday = stationId.startsWith("b-") ? BUS_MIDDAY[type][hour - BUS_MIDDAY_FROM] : undefined
+  const base = midday ?? CURVES[type][dayType][hour]
   return Math.max(0, Math.min(1, base + stableUnit(`${stationId}|${dayType}|${hour}`) * 0.04))
 }
 

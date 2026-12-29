@@ -1,10 +1,10 @@
 import api from "./api"
 import { weatherFields } from "./riderWeather"
 import type { GeoLocation } from "../types/map"
-import type { ExcludedRoute, FailSafeReport, GroupInfo, LegPath, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, NoMetro, ProfileComparison, RouteSegment, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
+import type { ExcludedRoute, FailSafeReport, GroupInfo, LegPath, MonsoonInfo, MultimodalRoute, NearbyTransitResponse, NoMetro, ProfileComparison, RiderAnswers, RouteSegment, SwapContext, SwapInfo, SwapReason, Traveller, WeatherEffect, WeatherMode, WeatherReport } from "../types/multimodal"
 
 /** What a set of routes was planned for. */
-export interface PlannedTrip {
+export interface PlannedTrip extends RiderAnswers {
   origin: GeoLocation
   destination: GeoLocation
   profile?: string
@@ -21,6 +21,7 @@ export const multimodalService = {
     departureTime?: string,
     weather?: WeatherMode,
     travellers?: Traveller[],
+    answers?: RiderAnswers,
   ): Promise<{ routes: MultimodalRoute[]; busAlternativeNote?: string; excludedRoutes?: ExcludedRoute[]; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; group?: GroupInfo; monsoon?: MonsoonInfo; noMetro?: NoMetro }> {
     const { data } = await api.post<{
       success: boolean
@@ -44,6 +45,7 @@ export const multimodalService = {
         ...(await weatherFields(weather, departureTime)),
         // Travel Together: everyone in the group (the rider included); sent only when someone comes along.
         ...(travellers && travellers.length > 0 ? { travellers } : {}),
+        ...answers,
       },
       // A plan normally takes a few seconds, but the hosted server may first have to wake up (up to half a minute).
       { timeout: 45000 },
@@ -64,6 +66,7 @@ export const multimodalService = {
     departureTime?: string,
     weather?: WeatherMode,
     travellers?: Traveller[],
+    answers?: RiderAnswers,
   ): Promise<{ routes: MultimodalRoute[]; swap: SwapInfo; weather?: WeatherReport; profileRules?: string[]; weatherEffect?: WeatherEffect; excludedRoutes?: ExcludedRoute[]; noMetro?: NoMetro }> {
     const { data } = await api.post<{
       success: boolean
@@ -85,6 +88,7 @@ export const multimodalService = {
         context,
         ...(await weatherFields(weather, departureTime)),
         ...(travellers && travellers.length > 0 ? { travellers } : {}),
+        ...answers,
       },
       { timeout: 45000 },
     )
@@ -103,6 +107,8 @@ export const multimodalService = {
         departureTime: trip.departureTime,
         ...(await weatherFields(trip.weather, trip.departureTime)),
         ...(trip.travellers && trip.travellers.length > 0 ? { travellers: trip.travellers } : {}),
+        busCrowd: trip.busCrowd,
+        wheelchairFolds: trip.wheelchairFolds,
         legs: route.segments.map((s) => ({
           mode: s.mode,
           from: place(s.from),
@@ -132,7 +138,7 @@ export const multimodalService = {
   },
 
   /** The same trip planned for every profile — what each chose and how it differs from Standard. */
-  async compareProfiles(origin: GeoLocation, destination: GeoLocation, departureTime?: string, weather?: WeatherMode): Promise<ProfileComparison> {
+  async compareProfiles(origin: GeoLocation, destination: GeoLocation, departureTime?: string, weather?: WeatherMode, answers?: RiderAnswers): Promise<ProfileComparison> {
     const { data } = await api.post<{ success: boolean; data: ProfileComparison }>(
       "/routes/multimodal/compare-profiles",
       {
@@ -140,6 +146,7 @@ export const multimodalService = {
         destination: { name: destination.name, latitude: destination.latitude, longitude: destination.longitude },
         departureTime,
         ...(await weatherFields(weather, departureTime)),
+        ...answers,
       },
       { timeout: 60000 },
     )

@@ -41,11 +41,12 @@ const CROWD_CHIP: Record<string, string> = {
 
 // Crowd on a metro/bus leg. The level is always spelled out ("Crowd: HIGH"), never colour alone.
 function CrowdChip({ crowd }: { crowd?: LegCrowd }) {
+  const { t } = useT()
   if (!crowd || !crowd.level) return null
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${CROWD_CHIP[crowd.level]}`}
-      title={`Boarding ${crowd.boardLevel ?? "unknown"}, getting off ${crowd.alightLevel ?? "unknown"}${crowd.onboardLevel ? `, on board ${crowd.onboardLevel}` : ""} (demo data)`}
+      title={crowd.source === "RIDER_ANSWER" ? t(crowd.level === "LOW" ? "card.saidQuiet" : "card.saidCrowded") : `Boarding ${crowd.boardLevel ?? "unknown"}, getting off ${crowd.alightLevel ?? "unknown"}${crowd.onboardLevel ? `, on board ${crowd.onboardLevel}` : ""} (demo data)`}
     >
       Crowd: {crowd.level}
     </span>

@@ -108,6 +108,7 @@ const CROWD_OPTIONS: Array<{ value: CrowdLevel; label: string; icon: typeof Armc
 function sourceLabel(source?: string) {
   if (source === "RECENT_USER_REPORT") return "Recent user reports"
   if (source === "LIVE_USER_REPORT") return "User report"
+  if (source === "RIDER_ANSWER") return "Your own answer"
   if (source === "DEMO_DATA") return "Demo data"
   if (source === "HISTORICAL_DATA") return "Historical data"
   if (source === "NOT_APPLICABLE") return "No metro or bus leg"

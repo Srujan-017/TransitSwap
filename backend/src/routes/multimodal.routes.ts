@@ -25,6 +25,9 @@ const multimodalValidation = [
   body("travellers").optional().isArray({ max: 7 }),
   body("travellers.*.profile").optional().isIn(["standard", "wheelchair", "senior", "pregnant", "stroller", "luggage", "reduced_mobility"]),
   body("travellers.*.count").optional().isInt({ min: 1, max: 6 }),
+  // The rider's own answers for this search: are the buses crowded, and does the wheelchair fold (types/multimodal.ts).
+  body("busCrowd").optional().isIn(["quiet", "crowded"]).withMessage("busCrowd must be quiet or crowded"),
+  body("wheelchairFolds").optional().isBoolean({ strict: true }).withMessage("wheelchairFolds must be true or false"),
   body("origin.latitude")
     .isFloat({ min: -90, max: 90 })
     .withMessage("Origin latitude must be between -90 and 90"),

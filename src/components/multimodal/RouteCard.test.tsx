@@ -52,6 +52,19 @@ describe("RouteCard bus leg", () => {
     expect(screen.queryByText(/next ~/)).toBeNull()
   })
 
+  it("says it was the rider's own answer, not sample data, that decided how full the bus is", () => {
+    const answered = (level: "LOW" | "HIGH") => {
+      const r = route(true)
+      r.crowd!.legs![0] = { ...r.crowd!.legs![0], level, source: "RIDER_ANSWER" }
+      return r
+    }
+    const { rerender } = render(<RouteCard route={answered("LOW")} selected={false} onSelect={() => {}} index={0} />)
+    expect(screen.getByText("You said the buses are not crowded")).toBeInTheDocument()
+    expect(screen.queryByText(/Crowd: LOW/)).toBeNull()
+    rerender(<RouteCard route={answered("HIGH")} selected={false} onSelect={() => {}} index={0} />)
+    expect(screen.getByText("You said the buses are crowded")).toBeInTheDocument()
+  })
+
   it("shows nothing bus-specific for a route without a bus", () => {
     const r = route(true)
     r.segments = r.segments.filter((s) => s.mode !== "bus")

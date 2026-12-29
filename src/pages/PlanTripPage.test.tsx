@@ -136,6 +136,31 @@ describe("PlanTripPage", () => {
     expect(travellers).toEqual([{ profile: "standard", count: 1 }, { profile: "senior", count: 1 }])
   })
 
+  it("sends the rider's answer about the buses only while the question is on screen", async () => {
+    const user = userEvent.setup()
+    const getRoutes = vi.mocked(multimodalService.getRoutes)
+    getRoutes.mockReset()
+    getRoutes.mockResolvedValue({ routes: [] } as never)
+    vi.mocked(multimodalService.getNearbyTransit).mockResolvedValue({ metro: null, bus: null } as never)
+    renderPlanTripPage()
+    const answers = () => getRoutes.mock.calls.at(-1)![6]
+    const find = () => user.click(screen.getByRole("button", { name: /Find Routes/i }))
+
+    await user.click(screen.getByRole("button", { name: /Hoodi → MG Road/ }))
+    expect(screen.queryByRole("group", { name: "Are the buses crowded?" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Senior" }))
+    await find()
+    expect(answers()).toEqual({}) // nothing said: the app predicts
+    await user.click(screen.getByRole("button", { name: "Crowded" }))
+    await find()
+    expect(answers()).toEqual({ busCrowd: "crowded" })
+
+    await user.click(screen.getByRole("button", { name: "Wheelchair" }))
+    await user.click(screen.getByRole("switch", { name: "My wheelchair folds and I can sit in an auto" }))
+    await find()
+    expect(answers()).toEqual({ wheelchairFolds: true })
+  })
+
   it("says why the metro is missing at night, and drops the line with the next search", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T00:44:00+05:30") })
     const user = userEvent.setup()
